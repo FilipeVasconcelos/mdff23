@@ -1,0 +1,128 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+#include <math.h>
+#include <time.h>
+#ifdef MPI
+#include <mpi.h>
+#endif
+#ifdef OMP
+#include <omp.h>
+#endif
+#include "io.h"
+#include "timing.h"
+#include "colors.h"
+
+/******************************************************************************/
+int main(int argc, char *argv[])
+{
+    time_t startingDate, finishingDate;
+    char *pstartingDate, *pfinishingDate;
+    startingDate = time(NULL);
+    pstartingDate=strdup(asctime(localtime(&startingDate)));
+
+    int myrank;
+    int numprocs;
+    bool ionode;
+#ifdef MPI
+    MPI_Init(NULL,NULL);
+    double startingTime, finishingTime;
+    startingTime = MPI_Wtime();
+    MPI_Comm_rank(MPI_COMM_WORLD,&myrank);
+    MPI_Comm_size(MPI_COMM_WORLD,&numprocs);
+    ionode=get_ionode(myrank);
+    io_node printf("ionode : %d myrank : %d\n",ionode,myrank);
+#elif OMP
+    double startingTime,finishingTime;
+    startingTime = omp_get_wtime();
+    ionode=true;
+#else
+    clock_t startingTime=clock();
+    ionode=true;
+#endif
+    // init random number generator (velocities)
+    //init_rand(startingDate);
+    // main constants of the code
+    //gen_constants();
+
+    if(argc < 2)
+    {
+        SEPARATOR; 
+        io_node printf(BLU"Usage :"RES" ./mdff23.x <filename>\n");
+#ifdef MPI
+        MPI_Finalize();
+#endif
+        exit(-1);
+    }
+    /*
+    //io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
+    SEPARATOR; 
+    //main control file
+    controlfn=argv[1];
+    // header output à la MDFF
+    headerstdout(pstartingDate,numprocs);
+    // inititialisation of global parameters (main calculation) 
+    init_global(controlfn);
+    //read configuration from file POSFF
+    //allocate main quantities when nion is known
+    read_config();
+    // main md parameters
+    init_md(controlfn);
+    // main field parameters
+    init_field(controlfn);
+    init_config();
+    // parallelization atom decomposition
+    do_split(nion,numprocs,myrank,&atomDec,"atoms");
+    do_split(kcoul.nk,numprocs,myrank,&kcoul.kptDec,"k-points");
+    // verlet list
+    if (lverletL) check_verletlist();
+    if ( !lstatic && !lrdf ) {
+        //lets give ions some velocities
+        init_velocities();
+        // main md function
+        run_md();
+    }
+    else if (lstatic) {
+        e_kin=calc_kin();
+        io_node printf("  static properties\n");
+        // energie, force and pressure 
+        engforce();
+        if(ionode){
+            SEPARATOR;
+            printf("  properties at t=0\n");
+            SEPARATOR;
+            putchar('\n');
+            write_config("CONTFF",'w');
+            info_thermo(0,NULL);
+        }
+    }
+    else if (lrdf) {
+        init_rdf(controlfn);
+    }
+    */
+    info_timing(ionode);
+    finishingDate = time(NULL);
+    pfinishingDate=strdup(asctime(localtime(&finishingDate)));
+    if (ionode) {
+        printf("\n");
+        SEPARATOR;
+#ifdef MPI
+        finishingTime = MPI_Wtime();
+        double elapsedTime=finishingTime-startingTime;
+#elif OMP
+        finishingTime = omp_get_wtime();
+        double elapsedTime=finishingTime-startingTime;
+#else
+        double elapsedTime=((double) clock()-startingTime)/CLOCKS_PER_SEC;
+#endif
+        printf("Elapsed time : %5.3f (s)\n", elapsedTime );
+        printf("Date         : %s", pfinishingDate);
+    }
+    free(pstartingDate);
+    free(pfinishingDate);
+#ifdef MPI
+    MPI_Finalize();
+#endif
+    return EXIT_SUCCESS;
+}
