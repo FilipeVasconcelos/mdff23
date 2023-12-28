@@ -1,6 +1,4 @@
 #include<stdio.h>
-#include "io.h"
-#include "config.h"
 #include "field.h"
 //
 //    bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */

@@ -11,10 +11,12 @@
 #include <omp.h>
 #endif
 #include "io.h"
+#include "cell.h"
 #include "timing.h"
 #include "colors.h"
 #include "config.h"
 #include "field.h"
+#include "md.h"
 
 #define MAX_LEN 256
 
@@ -89,8 +91,8 @@ int main(int argc, char *argv[])
     init_field(ionode,control_filename,&field,types);
     field_info(ionode,ntype,field,types);
     init_iontype(ionode,nion,ntype,types,ions,field);
-    // main md parameters
-    //init_md(controlfn);
+    MDInfo md;
+    init_md(ionode,control_filename,&md);
     /*
     // main field parameters
     init_field(controlfn);

@@ -4,8 +4,9 @@
 #include <mpi.h>
 #include "constants.h"
 #include "io.h"
-#include "config.h"
+#include "cell.h"
 #include "field.h"
+#include "config.h"
 
 //-----------------------------------------------------------------------------
 void init_iontype(bool ionode,size_t nion, size_t ntype, IonType* types, Ion* ions, FieldInfo field){
