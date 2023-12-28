@@ -13,6 +13,10 @@
 #include "io.h"
 #include "timing.h"
 #include "colors.h"
+#include "config.h"
+#include "field.h"
+
+#define MAX_LEN 256
 
 /******************************************************************************/
 int main(int argc, char *argv[])
@@ -26,7 +30,7 @@ int main(int argc, char *argv[])
     int numprocs;
     bool ionode;
 #ifdef MPI
-    MPI_Init(NULL,NULL);
+    MPI_Init(&argc, &argv);
     double startingTime, finishingTime;
     startingTime = MPI_Wtime();
     MPI_Comm_rank(MPI_COMM_WORLD,&myrank);
@@ -50,25 +54,44 @@ int main(int argc, char *argv[])
     {
         SEPARATOR; 
         io_node printf(BLU"Usage :"RES" ./mdff23.x <filename>\n");
+        int error=1;
 #ifdef MPI
         MPI_Finalize();
 #endif
-        exit(-1);
+        exit(error);
     }
-    /*
-    //io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
+    char* control_filename;
+    control_filename=argv[1];
+    io_node printf("control file name: %s\n",control_filename);
+    io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
     SEPARATOR; 
     //main control file
-    controlfn=argv[1];
+
     // header output à la MDFF
-    headerstdout(pstartingDate,numprocs);
-    // inititialisation of global parameters (main calculation) 
-    init_global(controlfn);
-    //read configuration from file POSFF
+    headerstdout(pstartingDate,numprocs,ionode);
+    
     //allocate main quantities when nion is known
-    read_config();
+    size_t nion;
+    size_t ntype;
+    double rhoN;
+    char configname[MAX_LEN+1];
+    Cell simuCell;
+    IonType types[NTYPEMAX];
+    
+    //read configuration from file POSFF
+    read_header(ionode, "POSFF",&nion,&ntype, configname, &simuCell, types);
+    rhoN=(double)nion * simuCell.inveOmega;
+    info_config(ionode,configname,ntype,nion,rhoN);
+    Ion * ions=malloc(nion*sizeof(Ion));
+    read_config(ionode, "POSFF", nion, ntype, simuCell, ions);
+
+    FieldInfo field;
+    init_field(ionode,control_filename,&field,types);
+    field_info(ionode,ntype,field,types);
+    init_iontype(ionode,nion,ntype,types,ions,field);
     // main md parameters
-    init_md(controlfn);
+    //init_md(controlfn);
+    /*
     // main field parameters
     init_field(controlfn);
     init_config();

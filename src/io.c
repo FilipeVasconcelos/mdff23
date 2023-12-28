@@ -7,6 +7,93 @@
 #ifdef MPI
 #include <mpi.h>
 #endif
+#include "io.h"
+#include "colors.h"
+#include "check_string.h"
+
+// ****************************************************************************
+FILE* fopenp(bool ionode, char* filename,char* option){
+    FILE * fp;
+    fp = fopen (filename, option);
+    if (NULL == fp ) {
+        pError("file");
+        printf("%s not found\n",filename);
+#ifdef MPI
+        MPI_Finalize();
+#endif
+        exit(1);
+    }
+    return fp;
+}
+// ****************************************************************************
+void fclosep(bool ionode, FILE* fp) {
+    if (fclose(fp))     {
+       io_node printf("error closing file.");
+#ifdef MPI
+        MPI_Finalize();
+#endif
+       exit(2);
+    }
+}
+
+void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, char* strvar, double* var){
+    if (strcmp(buffer,strvar) == 0 ) {
+        if (fscanf(fp,"%lf",var)!=EOF){
+            (*index)++;
+        }
+        else {
+            pErrorVar("reading variable",strvar);
+            exit(1);
+        }
+    }
+}
+/******************************************************************************/
+void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool* var){
+    if (strcmp(buffer,strvar) == 0 ) {
+        if (fscanf(fp,"%s",buffer)!=EOF) {
+            *var=check_boolstring(ionode,strvar,buffer);
+        }
+        else {
+            pErrorVar("reading variable",strvar);
+            exit(1);
+        }
+    }
+}
+
+/******************************************************************************/
+void headerstdout(char *starting_time, int numprocs, bool ionode){
+
+    char *username = getenv("USER");
+    char *plural;
+    plural = ((numprocs>1) ? "s" : "\0");
+    struct utsname hostname;
+    uname(&hostname);
+
+    if (ionode) {
+
+        printf("                            \\\\|//                          \n");
+        printf("                           -(o o)-                           \n");
+        printf("========================oOO==(_)==OOo========================\n");
+        printf(" ____    ____  ______   ________  ________                 \n");
+        printf("|_   \\  /   _||_   _ `.|_   __  ||_   __  |                \n");
+        printf("  |   \\/   |    | | `. \\ | |_ \\_|  | |_ \\_|_____   ______  \n");
+        printf("  | |\\  /| |    | |  | | |  _|     |  _|  / ___ `./ ____ `.\n");
+        printf(" _| |_\\/_| |_  _| |_.' /_| |_     _| |   |_/___) |`'  __) |\n");
+        printf("|_____||_____||______.'|_____|   |_____|  .'____.'_  |__ '.\n");
+        printf("                                         / /_____| \\____) |\n");
+        printf("                                         |_______|\\______.'\n");
+        printf("\n");
+        SEPARATOR;
+        printf("MOLECULAR DYNAMICS ...for fun in 202X ... but now in C ;)    \n");
+        printf("filipe.manuel.vasconcelos@gmail.com                          \n");
+        printf("Running on : %d node%s\n",numprocs,plural);
+        printf("by user    : %s\n",username);
+        printf("host       : %s %s %s\n",hostname.nodename,
+                                       hostname.sysname,
+                                       hostname.machine);
+        printf("Date       : %s", starting_time);
+    }
+}
 
 /******************************************************************************/
 bool get_ionode(int myrank){

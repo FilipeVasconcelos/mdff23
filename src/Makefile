@@ -24,7 +24,7 @@ $(info LDFLAGS   $(LDFLAGS))
 #INC= constants.h rand.h read_posff.h \
     cell.h config.h md.h kinetic.h thermo.h field.h
 
-OBJ=mdff23.o io.o timing.o
+OBJ=mdff23.o io.o timing.o check_string.o mathff.o cell.o config.o field.o md.o
 
 
 # --------------------------------------------------------------------------- 

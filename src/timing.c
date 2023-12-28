@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include "io.h"
-#include "timing.h"
 
 /******************************************************************************/
 void info_timing(bool ionode){
