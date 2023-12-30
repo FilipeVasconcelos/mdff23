@@ -2,6 +2,7 @@
 #define FIELD_H
 #include "io.h"
 #include "constants.h"
+#include "config.h"
 typedef struct FieldInfo{
     bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */
     bool       lsymmetric; /* are those non bonded potentials symmetric */
@@ -25,6 +26,7 @@ typedef struct FieldInfo{
     double        srcutsq; /* shortrange cut ^2 */
     double        lrcutsq; /* longrange cut ^2 */
 } FieldInfo;
+void update_iontype_from_field(bool ionode,Global simu, IonType* types, Ion* ions, FieldInfo field);
 void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types);
-void field_info(bool ionode, size_t ntype, FieldInfo field, IonType* types);
+void field_info(bool ionode, Global simu, FieldInfo field, IonType* types);
 #endif

@@ -1,5 +1,5 @@
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
 #include <math.h>
@@ -12,17 +12,22 @@
 #endif
 #include "io.h"
 #include "cell.h"
+#include "global.h"
 #include "timing.h"
 #include "colors.h"
 #include "config.h"
 #include "field.h"
+#include "thermo.h"
 #include "md.h"
+#include "kinetic.h"
+#include "mpiff.h"
 
-#define MAX_LEN 256
+
 
 /******************************************************************************/
 int main(int argc, char *argv[])
 {
+
     time_t startingDate, finishingDate;
     char *pstartingDate, *pfinishingDate;
     startingDate = time(NULL);
@@ -72,41 +77,52 @@ int main(int argc, char *argv[])
     // header output à la MDFF
     headerstdout(pstartingDate,numprocs,ionode);
     
-    //allocate main quantities when nion is known
-    size_t nion;
-    size_t ntype;
-    double rhoN;
-    char configname[MAX_LEN+1];
     Cell simuCell;
     IonType types[NTYPEMAX];
     
-    //read configuration from file POSFF
-    read_header(ionode, "POSFF",&nion,&ntype, configname, &simuCell, types);
-    rhoN=(double)nion * simuCell.inveOmega;
-    info_config(ionode,configname,ntype,nion,rhoN);
-    Ion * ions=malloc(nion*sizeof(Ion));
-    read_config(ionode, "POSFF", nion, ntype, simuCell, ions);
+    //read header gets nion, ntype configname and simuCell from POSFF
+    size_t nion;
+    size_t ntype;
+    char configname[MAX_LEN+1];
+    read_header(ionode, "POSFF",&nion, &ntype, configname, &simuCell, types);
+    // we can now set some global parameters of the simulation
+    Global simu = init_global(nion,ntype,configname,simuCell);
+    info_global(ionode,simu);
 
+    // allocate ions and read configuration
+    Ion * ions=malloc(simu.nion*sizeof(Ion));
+    read_config(ionode, "POSFF", simu, simuCell, ions);
+
+    DEC atomDec;
+    do_split(ionode,simu.nion,numprocs,myrank,&atomDec,"atoms");
+    //do_split(ionode,kcoul.nk,numprocs,myrank,&kcoul.kptDec,"k-points");
+
+    // read field information
     FieldInfo field;
     init_field(ionode,control_filename,&field,types);
-    field_info(ionode,ntype,field,types);
-    init_iontype(ionode,nion,ntype,types,ions,field);
+    field_info(ionode,simu,field,types);
+    update_iontype_from_field(ionode,simu,types,ions,field);
+
+
+    ThermoInfo thermo;
+
+    // read MD information
     MDInfo md;
-    init_md(ionode,control_filename,&md);
+    init_md(ionode,control_filename,&md,types);
+    info_md(ionode, md);
+    init_velocities(ionode, true, simu, md, ions);
+
+
+    run_md(ionode, simu, md, &ions, &thermo);
+
+    
     /*
-    // main field parameters
-    init_field(controlfn);
-    init_config();
     // parallelization atom decomposition
-    do_split(nion,numprocs,myrank,&atomDec,"atoms");
-    do_split(kcoul.nk,numprocs,myrank,&kcoul.kptDec,"k-points");
     // verlet list
     if (lverletL) check_verletlist();
     if ( !lstatic && !lrdf ) {
         //lets give ions some velocities
-        init_velocities();
         // main md function
-        run_md();
     }
     else if (lstatic) {
         e_kin=calc_kin();

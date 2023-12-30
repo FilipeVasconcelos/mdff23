@@ -20,12 +20,20 @@ typedef struct MDInfo{
     double                 temp; /* temperature */
     double                   dt; /* time step */
     double        tauTberendsen; /* berendsen thermostat period */
-    int                 egrator; /* int version of */
+    int                 egrator; /* int version of integrator */
     bool             lleapequi; /* true if integrator == nve-lf and nequil > 0 */
     bool       rescale_allowed;
-    int  yosh_allowed[ALLWD_YOSH_PARAM];
+    //int  yosh_allowed[ALLWD_YOSH_PARAM]; 1 3 5 6 7 9 
     char allwd_integrator[ALLWD_INTEGRATOR_STR][MAX_LEN+1];
     int  allwd_rescale_integrator[ALLWD_RESCALE_INTEGRATOR];
+    /*****************************************************************************/
+    /*                  Nose-Hoover Chain related parameters                     */
+    /*****************************************************************************/
+    double       timesca_thermo; /* time scale of thermostat */
+    double         timesca_baro; /* time scale of barostat */
+    int          nhc_yosh_order; /* order of the yoshida integrator */
+    int               nhc_mults; /* number of multiple timesteps  */
+    int                   nhc_n; /* length of the Nose-Hoover chain */
 }MDInfo;
 
 
@@ -33,6 +41,7 @@ typedef struct MDInfo{
 /*                                prototypes                                  */
 /* ****************************************************************************/
 int read_md();
-void init_md();
-void info_md();
+void init_md(bool ionode, char* filename, MDInfo* md, IonType* types);
+void info_md(bool ionode, MDInfo md);
+void run_md(bool ionode, Global simu, MDInfo md, Ion* ions, ThermoInfo* thermo);
 #endif

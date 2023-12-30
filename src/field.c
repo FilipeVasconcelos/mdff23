@@ -29,13 +29,42 @@
             kqch+=1;
         }
 */
+//-----------------------------------------------------------------------------
+void update_iontype_from_field(bool ionode,Global simu, IonType* types, Ion* ions, FieldInfo field){
+
+    size_t ccs,cc;
+    cc=0;
+    for ( size_t it=0; it <= (simu.ntype-1);it++) {
+        types[it].invenionit=1./types[it].nionit;
+        ccs = cc;
+        cc  = cc + types[it].nionit;
+        for ( size_t ia=ccs;ia<=(cc-1);ia++) {
+            /***********************************/
+            /*        global i                 */
+            /***********************************/
+            ions[ia].typia      = it;
+            ions[ia].massia     = types[it].massit;
+            ions[ia].invemassia = 1.0/types[it].massit;
+            /***********************************/
+            /*       coulombic field           */
+            /***********************************/
+            //if ( field.lcoulombic ) {
+            //    ions[ia].qia= types[it].qit;
+           // }
+        }
+    }
+    types[simu.ntype].nionit=simu.nion;
+    types[simu.ntype].invenionit=1./simu.nion;
+}
+
+
 // field read somes ion type info
 void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types){
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
-    size_t kmas;
-    size_t kchg;
+    size_t kmas=0;
+    size_t kchg=0;
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
@@ -47,10 +76,10 @@ void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types){
     fclosep(ionode,fp);
 }
 
-void field_info(bool ionode, size_t ntype, FieldInfo field, IonType* types){
+void field_info(bool ionode, Global simu, FieldInfo field, IonType* types){
     printf("field info :\n");
     printf("lcoulombic : %d\n",field.lcoulombic);
-    for (size_t it=0;it<ntype;it++){
+    for (size_t it=0;it<simu.ntype;it++){
         printf("mass[%s] : %lf\n",types[it].atypit,types[it].massit);
 
     }

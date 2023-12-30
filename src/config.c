@@ -8,51 +8,8 @@
 #include "field.h"
 #include "config.h"
 
-//-----------------------------------------------------------------------------
-void init_iontype(bool ionode,size_t nion, size_t ntype, IonType* types, Ion* ions, FieldInfo field){
-
-    size_t ccs,cc;
-    cc=0;
-    for ( size_t it=0; it <= (ntype-1);it++) {
-        types[it].invenionit=1./types[it].nionit;
-        ccs = cc;
-        cc  = cc + types[it].nionit;
-        for ( size_t ia=ccs;ia<=(cc-1);ia++) {
-            /***********************************/
-            /*        global i                 */
-            /***********************************/
-            ions[ia].typia      = it;
-            ions[ia].massia     = types[it].massit;
-            ions[ia].invemassia = 1.0/types[it].massit;
-            /***********************************/
-            /*       coulombic field           */
-            /***********************************/
-            //if ( field.lcoulombic ) {
-            //    ions[ia].qia= types[it].qit;
-           // }
-        }
-    }
-    types[ntype].nionit=nion;
-    types[ntype].invenionit=1./nion;
-}
-
-
 // ****************************************************************************
-void info_config(bool ionode,char* configname, size_t ntype, size_t nion, double rhoN){
-    if (ionode) {
-        SEPARATOR;
-        LSEPARATOR;
-        printf("configname                      : %s\n",configname);
-        printf("number of types  (ntype)        : %zu\n",ntype);
-        printf("number of ions   (nion)         : %zu\n",nion);
-        printf("number density   (rhoN)         : %lf\n",rhoN);
-        putchar('\n');
-    }
-}
-
-// ****************************************************************************
-void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, 
-                 char* configname, Cell* simuCell, IonType types[]) {
+void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType types[]) {
 
     FILE* fp=fopenp(ionode, filename,"r");
     //reading nion
@@ -89,7 +46,7 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype,
 }
 
 // ****************************************************************************
-void read_config(bool ionode , char* filename, size_t nion    , size_t ntype,  Cell simuCell, Ion* ions) {
+void read_config(bool ionode , char* filename, Global simu,  Cell simuCell, Ion* ions) {
 
     FILE* fp=fopenp(ionode, filename,"r");
     // HEADER is known at this point//
@@ -100,8 +57,8 @@ void read_config(bool ionode , char* filename, size_t nion    , size_t ntype,  C
     fscanf(fp, "%s", str_) ;
     for(size_t i=0;i<3;i++){for(size_t j=0;j<3;j++){ fscanf(fp, "%lf",&double_);}}
     fscanf(fp, "%zu", &size_t_); 
-    for (size_t it=0;it<ntype;it++) {fscanf(fp,"%s",str_); }
-    for (size_t it=0;it<ntype;it++) {fscanf(fp,"%zu",&size_t_); }
+    for (size_t it=0;it<simu.ntype;it++) {fscanf(fp,"%s",str_); }
+    for (size_t it=0;it<simu.ntype;it++) {fscanf(fp,"%zu",&size_t_); }
 
 
     // Direct or Cartesian
@@ -109,7 +66,7 @@ void read_config(bool ionode , char* filename, size_t nion    , size_t ntype,  C
     fscanf(fp, "%s", cpos);
 
     // reading positions of ions
-    for (size_t ia=0; ia<nion; ia++ ) {
+    for (size_t ia=0; ia< simu.nion; ia++ ) {
         fscanf(fp,"%s ",ions[ia].atypia);
         fscanf(fp,"%lf %lf %lf ",&ions[ia].rx,&ions[ia].ry,&ions[ia].rz);
         //if (Fposff>0) {
@@ -119,12 +76,12 @@ void read_config(bool ionode , char* filename, size_t nion    , size_t ntype,  C
         //    c=fscanf(fp,"%lf %lf %lf ",&fx[ia],&fy[ia],&fz[ia]);
         //}
         //printf("ia %d atypia %s"ee9"\n",ia,atypia[ia],rx[ia],ry[ia],rz[ia],vx[ia],vy[ia],vz[ia],fx[ia],fy[ia],fz[ia]);
-        printf("ia %zu atypia %s"ee3"\n",ia,ions[ia].atypia,ions[ia].rx,ions[ia].ry,ions[ia].rz);
+        printf(ionfee3,ions[ia].atypia,ia,ions[ia].rx,ions[ia].ry,ions[ia].rz);
     }
     // if position are in direct coordinates => cartesian coordinates
     if ((strcmp(cpos,"Direct") == 0 ) || (strcmp(cpos,"D") == 0 )) {
         io_node printf("\natomic positions in Direct coordinates\n");
-        for (size_t ia=0; ia<nion; ia++ ) {
+        for (size_t ia=0; ia<simu.nion; ia++ ) {
             dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz, simuCell.A);
         }
     }
@@ -139,3 +96,4 @@ void read_config(bool ionode , char* filename, size_t nion    , size_t ntype,  C
     //dirkar(nion,rx,ry,rz,simuCell.A);
 
 }
+
