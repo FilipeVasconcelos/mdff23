@@ -14,7 +14,7 @@
     #define DEBUG_VERLET_NB
     #define DEBUG_VERLET_COUL
 #endif
-#define DEBUG_
+//#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_VERLET_NB
 //    #define DEBUG_VERLET_COUL
@@ -70,6 +70,12 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
         verlet_nb->point[k]=0;
     //    verlet_coul->point[k]=0;
     }
+    /***************************************
+            cartesian to direct
+     ***************************************/
+    //for(size_t ia=0; ia < simu->nion; ia++) {
+    //    kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
+    //}
 
     icount_nb=0;
     //icount_coul=0;
@@ -85,7 +91,7 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
                 rxij = rxi - ions[ja].rx;
                 ryij = ryi - ions[ja].ry;
                 rzij = rzi - ions[ja].rz;
-                pbc(&rxij,&ryij,&rzij,simuCell);
+                pbc(&rxij,&ryij,&rzij,simuCell->B);
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                 // non bonded sphere
                 if (rijsq<=rskinsq_nb){
@@ -113,13 +119,26 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
     verlet_nb->point[simu->atomDec->iaEnd]=icount_nb;
   //  verlet_coul->point[simu->atomDec->iaEnd]=icount_coul;
 #ifdef DEBUG_VERLET_NB
-    for(int k=0;k<simu->nion;k++) {printf("verlet list  NB  %d %d\n",k,verlet_nb->list[k]); }
-    for(int k=0;k<simu->nion;k++) {printf("verlet point NB  %d %d\n",k,verlet_nb->point[k]); }
+    for(size_t ia=0;ia<simu->nion;ia++) {
+        printf("ia : %zu nombre de ion dans la sphere NB : %d\n",ia,verlet_nb->point[ia+1]-verlet_nb->point[ia]);
+        printf("index start : %d end: %d\n",verlet_nb->point[ia],verlet_nb->point[ia+1]-1);
+        printf("list NB   : ");
+        for (size_t ja=verlet_nb->point[ia];ja<verlet_nb->point[ia+1];ja++){
+        printf("%4d ",verlet_nb->list[ja]);
+        }
+        putchar('\n');
+    }
 #endif
 #ifdef DEBUG_VERLET_COUL
     for(int k=0;k<simu->nion;k++) {printf("verlet list  COUL%d %d\n",k,verlet_coul->list[k]); }
     for(int k=0;k<simu->nion;k++) {printf("verlet point COUL%d %d\n",k,verlet_coul->point[k]); }
 #endif
+    /***************************************
+              direct to kar
+    ***************************************/
+    //for(size_t ia=0;ia<simu->nion;ia++) {
+    //    dirkar ( &ions[ia].rx, &ions[ia].ry, &ions[ia].rx, simuCell->A ) ;
+    //}
 }
 /*******************************************************************************/
 void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, VerletL* vlist, FieldInfo* field, MDInfo* md){
@@ -130,15 +149,10 @@ void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Verl
 
 //    statime(10);
     for(size_t ia=0;ia<simu->nion;ia++){
-        printf("ia %zu\n",ia);
-        /***************************************
-              cartesian to direct
-        ***************************************/
-        kardir ( &ions[ia].rx, &ions[ia].ry, &ions[ia].rx, simuCell->B ) ;
         rxvl=ions[ia].rx-vlist->xvl[ia];
         ryvl=ions[ia].ry-vlist->yvl[ia];
         rzvl=ions[ia].rz-vlist->zvl[ia];
-        pbc(&rxvl,&ryvl,&rzvl,simuCell);
+        pbc(&rxvl,&ryvl,&rzvl,simuCell->A);
         drnei=sqrt(rxvl*rxvl+ryvl*ryvl+rzvl*rzvl);
         if ( drnei > drneimax ) {
             drneimax2=drneimax;
@@ -160,14 +174,8 @@ void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Verl
         }
     }
     if (vlist->updatevl>1){
-        io_pnode printf("  update verlet list : %d/%d T = %f\n",
+        io_pnode printf("  update verlet list : %zu/%d T = %f\n",
                            vlist->updatevl,md->istep,((double)md->istep/vlist->updatevl));
-    }
-    for(size_t ia=0;ia<simu->nion;ia++){
-        /***************************************
-            direct to cartesian
-        ***************************************/
-        dirkar ( &ions[ia].rx, &ions[ia].ry, &ions[ia].rx, simuCell->A ) ;
     }
 //    statime(11);
 //    mestime(&verletLCPUtime,11,10);

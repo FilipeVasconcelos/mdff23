@@ -8,7 +8,7 @@ typedef struct VERLETL
     double cut;
     char* label;
     double *xvl,*yvl,*zvl; /* last positions when verlet list was updated */
-    int updatevl;
+    size_t updatevl;
 } VerletL;
 
 VerletL* gen_verletlist(bool ionode, Global* simu, char* label, double cut);
