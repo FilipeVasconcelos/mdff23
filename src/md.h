@@ -1,6 +1,6 @@
 #ifndef MD_H
 #define MD_H
-
+#include "config.h"
 #define ALLWD_YOSH_PARAM 5
 #define ALLWD_INTEGRATOR_STR 3
 #define ALLWD_RESCALE_INTEGRATOR 1
@@ -40,8 +40,6 @@ typedef struct MDInfo{
 /* ****************************************************************************/
 /*                                prototypes                                  */
 /* ****************************************************************************/
-int read_md();
 void init_md(bool ionode, char* filename, MDInfo* md, IonType* types);
-void info_md(bool ionode, MDInfo md);
-void run_md(bool ionode, Global simu, MDInfo md, Ion* ions, ThermoInfo* thermo);
+void info_md(bool ionode, MDInfo* md);
 #endif

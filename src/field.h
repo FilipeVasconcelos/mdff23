@@ -3,6 +3,10 @@
 #include "io.h"
 #include "constants.h"
 #include "config.h"
+#include "thermo.h"
+#include "nmlj.h"
+#include "mpiff.h"
+#include "verlet.h"
 typedef struct FieldInfo{
     bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */
     bool       lsymmetric; /* are those non bonded potentials symmetric */
@@ -25,8 +29,14 @@ typedef struct FieldInfo{
     /* ****************************************************************************/
     double        srcutsq; /* shortrange cut ^2 */
     double        lrcutsq; /* longrange cut ^2 */
+
+    NmljInfo*        nmlj;
+    VerletL*        verlet_nb;
+    VerletL*        verlet_coul;
+
 } FieldInfo;
-void update_iontype_from_field(bool ionode,Global simu, IonType* types, Ion* ions, FieldInfo field);
-void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types);
-void field_info(bool ionode, Global simu, FieldInfo field, IonType* types);
+void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* ions, FieldInfo* field);
+void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, IonType* types);
+void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types);
+void engforce(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo);
 #endif

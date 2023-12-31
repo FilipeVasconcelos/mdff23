@@ -1,40 +1,15 @@
 #include<stdio.h>
+#include<stdlib.h>
+#include "nmlj.h"
+#include "thermo.h"
 #include "field.h"
-//
-//    bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */
-//    bool       lsymmetric; /* are those non bonded potentials symmetric */
-//    bool            lnmlj; /* n-m lennard-jones potential */
-//    bool           lbhmft; /* Born Huggins-Meyer potential + Fumi-Tossi */
-//    bool          lbhmftd; /* Born Huggins-Meyer potential + Fumi-Tossi + Damping */
-//    bool       lcoulombic; /* Coulombic/Electrostatic potential */
-//    bool lpolar[NTYPEMAX]; /* induced moment from polarizability for type */
-//    bool             lpim; /* true if one of the above is true */
-//    bool         lpoldamp; /* electric field damping applied to polarizable atoms*/
-//    bool          lautoES; /* auto-determination of Ewald parameter from epsw ( accuracy) */
-//    double           epsw; /* accuracy of the ewald sum */
-//    double        alphaES; /*Ewald sum */
-//    int            kES[3]; /* kmax of ewald sum in reciprocal space */
-//    double        srcutsq; /* shortrange cut ^2 */
-//   double        lrcutsq; /* longrange cut ^2 */
-//
-/*
-        // mass of type
-        if (strcmp(buffer,"massit") == 0 ) {
-            c=fscanf(fp,"%lf",&massit[kmas]);
-            kmas+=1;
-        }
-        // charges on type
-        if (strcmp(buffer,"qit") == 0 ) {
-            c=fscanf(fp,"%lf",&qit[kqch]);
-            kqch+=1;
-        }
-*/
+
 //-----------------------------------------------------------------------------
-void update_iontype_from_field(bool ionode,Global simu, IonType* types, Ion* ions, FieldInfo field){
+void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* ions, FieldInfo* field){
 
     size_t ccs,cc;
     cc=0;
-    for ( size_t it=0; it <= (simu.ntype-1);it++) {
+    for ( size_t it=0; it <= (simu->ntype-1);it++) {
         types[it].invenionit=1./types[it].nionit;
         ccs = cc;
         cc  = cc + types[it].nionit;
@@ -48,18 +23,32 @@ void update_iontype_from_field(bool ionode,Global simu, IonType* types, Ion* ion
             /***********************************/
             /*       coulombic field           */
             /***********************************/
-            //if ( field.lcoulombic ) {
-            //    ions[ia].qia= types[it].qit;
-           // }
+            if ( field->lcoulombic ) {
+                ions[ia].qia= types[it].qit;
+            }
         }
     }
-    types[simu.ntype].nionit=simu.nion;
-    types[simu.ntype].invenionit=1./simu.nion;
+    types[simu->ntype].nionit=simu->nion;
+    types[simu->ntype].invenionit=1./simu->nion;
 }
 
 
 // field read somes ion type info
-void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types){
+void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, IonType* types){
+
+    /* ELECTROSTATIC POTENTIAL */
+    //if (lcoulombic) {
+    //    lrcutsq=cutlongrange*cutlongrange;
+    //    if (lautoES) set_autoES();
+    //    lpim=is_pim();
+    //    init_coulombic();
+    //    init_pim(controlfn);
+    //}
+    // default values
+    field->lcoulombic=false;
+    field->lnonbonded=false;
+    field->lnmlj=false;
+
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
@@ -68,21 +57,89 @@ void init_field(bool ionode, char* filename, FieldInfo* field, IonType* types){
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
-        read_bool(ionode,fp,buffer,"lnonbonded",&field->lnonbonded);
+    //    read_bool(ionode,fp,buffer,"lnonbonded",&field->lnonbonded);
+        read_bool(ionode,fp,buffer,"lsymmetric",&field->lsymmetric);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
     }
     fclosep(ionode,fp);
+
+    /* NON BONDED POTENTIAL */
+    if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) {
+        field->srcutsq=simu->cutshortrange*simu->cutshortrange;
+        field->lnonbonded=true;
+        printf("debug just before gen_verletlist\n");
+        if (simu->lverletL) field->verlet_nb=gen_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
+    }
+    if (field->lcoulombic) {
+        if (simu->lverletL) field->verlet_coul=gen_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange+simu->skindiff);
+    }
 }
 
-void field_info(bool ionode, Global simu, FieldInfo field, IonType* types){
+void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
     printf("field info :\n");
-    printf("lcoulombic : %d\n",field.lcoulombic);
-    for (size_t it=0;it<simu.ntype;it++){
+    printf("lcoulombic : %d\n",field->lcoulombic);
+    for (size_t it=0;it<simu->ntype;it++){
         printf("mass[%s] : %lf\n",types[it].atypit,types[it].massit);
 
     }
 }
 
+/******************************************************************************/
+void engforce(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo){
+    for(int ia=0;ia< simu->nion;ia++){
+        ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
+    }
+    //statime(2);
+    if (field->lnmlj) {
+        engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
+    }
+    //statime(15);
+    //mestime(&engforce_nmljCPUtime,15,2);
+    //if ( (lbhmft) || (lbhmftd) ) {
+    //    engforce_bhmftd_pbc(&u_bhmftd,&pvir_bhmftd,tau_bhmftd);
+    //}
+    //statime(22);
+    //mestime(&engforce_bhmftdCPUtime,22,15);
 
+    /*
+    if (lcoulombic) {
+        double (*mu)[3];
+        double (*ef)[3];
+        double (*efg)[3][3];
+        mu=malloc(nion*sizeof(*mu));
+        ef=malloc(nion*sizeof(*ef));
+        efg=malloc(nion*sizeof(*efg));
+
+        statime(23);
+        get_dipoles(mu,&u_pol);
+        statime(24);
+        mestime(&engforce_getdipolesCPUtime,24,23);
+        multipole_ES(qia,mu,quadia,&u_coul,&pvir_coul,tau_coul,ef,efg,lqch,ldip,lqua,ldmp,
+         do   forces stress ef    efg   dir   rec  inpim  update_sf
+                true,  true,  false, false, true, true, false, !lpim);
+        statime(25);
+        mestime(&engforce_coulCPUtime,25,24);
+#ifdef DEBUG_CONGIG_FIELD_COUL
+        printf("  u_coul %e\n",u_coul);
+        printf("  u_pol %e\n",u_pol);
+        sample_config(0);
+        sample_field_coulombic(ef,efg);
+#endif
+        free(mu);
+        free(ef);
+        free(efg);
+        // check for static dipoles 
+        // note static quadrupole should be check in case of induced quadrupolar 
+        for(int it=0; it< ntype ; it++){
+            for (int j=0;j<3;j++){
+                if (dipit[it][j] != 0.0 ) ldip = true;
+            }
+        }
+
+    }
+    //statime(3);
+    //mestime(&engforceCPUtime,3,2);
+    */
+}

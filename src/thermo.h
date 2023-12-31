@@ -1,5 +1,7 @@
 #ifndef THERMO_H
 #define THERMO_H
+#include "md.h"
+#define OSZHEADER "   step      Time/Temp   Etot/Pressure    Ekin/Pvir_nb  Utot/Pvir_coul      U_nb/Omega     U_coul/Htot\n"
 typedef struct ThermoInfo{
     double            e_kin; /* kinetic energy */
     double            e_nvt; /* Nose Hoover thermostat "energy" (conserved quantity) */
@@ -15,9 +17,10 @@ typedef struct ThermoInfo{
     double   tau_coul[3][3]; /* electrostatic stress tensor */
 } ThermoInfo;
 
-
 /* ****************************************************************************/
 /*                                prototypes                                  */
 /* ****************************************************************************/
-void info_thermo();
+typedef struct FieldInfo FieldInfo;
+ThermoInfo* init_thermo();
+void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, ThermoInfo* Thermo);
 #endif

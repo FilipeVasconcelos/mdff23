@@ -4,7 +4,7 @@
 #include "mpiff.h"
 
 /******************************************************************************/
-int do_split(bool ionode, int n,int np,int mrank, DEC* dec, char* lab){
+int do_split(bool ionode, int n,int np,int mrank, AtomDEC* dec, char* lab){
 
     int x,y;
     int istartV[np], iendV[np];

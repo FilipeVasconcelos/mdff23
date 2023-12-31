@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include <time.h>
+#include <signal.h>
 #ifdef MPI
 #include <mpi.h>
 #endif
@@ -16,11 +17,13 @@
 #include "timing.h"
 #include "colors.h"
 #include "config.h"
-#include "field.h"
 #include "thermo.h"
+#include "field.h"
+#include "nmlj.h"
 #include "md.h"
 #include "kinetic.h"
 #include "mpiff.h"
+#include "run_md.h"
 
 
 
@@ -69,7 +72,7 @@ int main(int argc, char *argv[])
     }
     char* control_filename;
     control_filename=argv[1];
-    io_node printf("control file name: %s\n",control_filename);
+    io_node printf("reading param from %s %p\n",control_filename, control_filename);
     io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
     SEPARATOR; 
     //main control file
@@ -77,44 +80,43 @@ int main(int argc, char *argv[])
     // header output à la MDFF
     headerstdout(pstartingDate,numprocs,ionode);
     
-    Cell simuCell;
+    Cell* simuCell=malloc(sizeof(Cell));
     IonType types[NTYPEMAX];
     
     //read header gets nion, ntype configname and simuCell from POSFF
     size_t nion;
     size_t ntype;
     char configname[MAX_LEN+1];
-    read_header(ionode, "POSFF",&nion, &ntype, configname, &simuCell, types);
+    read_header(ionode, "POSFF",&nion, &ntype, configname, simuCell, types);
     // we can now set some global parameters of the simulation
-    Global simu = init_global(nion,ntype,configname,simuCell);
+    Global* simu = init_global(ionode,nion,ntype,configname,simuCell,control_filename);
     info_global(ionode,simu);
 
     // allocate ions and read configuration
-    Ion * ions=malloc(simu.nion*sizeof(Ion));
+    Ion * ions=malloc(simu->nion*sizeof(Ion));
     read_config(ionode, "POSFF", simu, simuCell, ions);
 
-    DEC atomDec;
-    do_split(ionode,simu.nion,numprocs,myrank,&atomDec,"atoms");
+    simu->atomDec=malloc(sizeof(AtomDEC));
+    do_split(ionode,simu->nion,numprocs,myrank,simu->atomDec,"atoms");
     //do_split(ionode,kcoul.nk,numprocs,myrank,&kcoul.kptDec,"k-points");
 
     // read field information
-    FieldInfo field;
-    init_field(ionode,control_filename,&field,types);
+    FieldInfo* field=malloc(sizeof(FieldInfo));
+    init_field(ionode,control_filename,simu,field,types);
     field_info(ionode,simu,field,types);
     update_iontype_from_field(ionode,simu,types,ions,field);
 
 
-    ThermoInfo thermo;
+    ThermoInfo* thermo=init_thermo(); 
 
     // read MD information
-    MDInfo md;
-    init_md(ionode,control_filename,&md,types);
+    MDInfo* md=malloc(sizeof(MDInfo));
+    init_md(ionode,control_filename,md,types);
     info_md(ionode, md);
     init_velocities(ionode, true, simu, md, ions);
 
 
-    run_md(ionode, simu, md, &ions, &thermo);
-
+    run_md(ionode, simuCell, simu, field, md, ions, types, thermo,control_filename);
     
     /*
     // parallelization atom decomposition
@@ -160,6 +162,17 @@ int main(int argc, char *argv[])
         printf("Elapsed time : %5.3f (s)\n", elapsedTime );
         printf("Date         : %s", pfinishingDate);
     }
+
+    if (simu->lverletL) {
+        if (field->lnonbonded) free_verletlist(field->verlet_nb);
+        if (field->lcoulombic) free_verletlist(field->verlet_coul);
+    }
+    free(thermo);
+    free(md);
+    free(simu->atomDec);
+    free(field);
+    free(simuCell);
+    free(simu);
     free(pstartingDate);
     free(pfinishingDate);
 #ifdef MPI

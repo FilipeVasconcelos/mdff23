@@ -55,6 +55,21 @@ void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, doubl
 }
 
 /******************************************************************************/
+void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype, char* strvar, double var[][NTYPEMAX]){
+    if (strcmp(buffer,strvar) == 0 ) {
+        for(int it=0;it<ntype;it++){
+            for(int jt=0;jt<ntype;jt++){
+                if (jt >= it) {
+                    if (fscanf(fp,"%lf",&var[it][jt])==EOF){
+                        pErrorVar("reading variable",strvar);
+                        exit(1);
+                    }
+                }
+            }
+        }
+    }
+}
+/******************************************************************************/
 void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, char* strvar, double* var){
     if (strcmp(buffer,strvar) == 0 ) {
         if (fscanf(fp,"%lf",var)!=EOF){
@@ -134,12 +149,12 @@ bool get_ionode(int myrank){
 }
 
 /******************************************************************************/
-int iopnode(int step,int npas,int nprint){
+bool iopnode(size_t step,size_t npas,size_t nprint){
     return ( (step % nprint==0 || step == npas ) && (step >= 0) );
 }
 
 /******************************************************************************/
-int iopsnode(int step,int npas,int nprint,int start){
+bool iopsnode(int step,int npas,int nprint,int start){
     return ( (step % nprint==0 || step == npas ) && (step >= start) );
 }
 

@@ -6,11 +6,13 @@
 #include "check_string.h"
 
 
-static size_t size_allowed[ALLWD_STR]={16,3,1};
+static size_t size_allowed[ALLWD_STR]={16,3,1,3,3};
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
     {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"},
     {"nve-lf","nve-vv","nvt-nhcn"},
-    {"nve-vv"}
+    {"nve-vv"},
+    {"no","linear","quadratic"},
+    {"rnn","rvn","rvf"}
 };
 
 /******************************************************************************/

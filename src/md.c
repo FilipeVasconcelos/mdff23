@@ -4,8 +4,9 @@
 #include "io.h"
 #include "constants.h"
 #include "config.h"
-#include "thermo.h"
+#include "kinetic.h"
 #include "md.h"
+#include "thermo.h"
 
 /******************************************************************************/
 void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
@@ -16,6 +17,7 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
     strcpy(md->allwd_integrator[2],"nvt-nhcn");
     /* gen allowed rescale integrator */
     md->allwd_rescale_integrator[0]=1;
+    md->istep=0;
     md->egrator=1; /* nve-vv */
     md->nprint=1;
     md->fprint=1;
@@ -64,6 +66,10 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
     for (int i =0;i<ALLWD_RESCALE_INTEGRATOR;i++){
         if ( md->egrator == md->allwd_rescale_integrator[i] ) md->rescale_allowed=true;
     }
+    if (!md->fprint) {
+        md->fprint=1;
+        printf("fprint : cannot be 0 changed to 1\n");
+    }
     //if (lrdf) return 0;
     //if ( tprint > 0  && access( "TRAJFF", F_OK ) == 0 ) {
     // if trajectory requested and TRAJFF exists
@@ -72,108 +78,21 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
 
 }
 /******************************************************************************/
-void info_md(bool ionode, MDInfo md){
+void info_md(bool ionode, MDInfo* md){
     if (ionode) {
         SEPARATOR;
         printf("md info \n");
         LSEPARATOR;
-        printf("egrator               = %d\n", md.egrator);
-        printf("integrator            = %s\n", md.allwd_integrator[md.egrator]);
-        printf("temperature           = %.5f (K) \n", md.temp/BOLTZ_UNIT);
-        printf("dt                    = %.5f (ps)\n", md.dt/TIME_UNIT);
-        printf("tauTberendsen         = %.5f (ps)\n", md.tauTberendsen/TIME_UNIT);
-        printf("npas                  = %d \n", md.npas );
-        printf("nprint                = %d \n", md.nprint );
-        printf("nequil                = %d \n", md.nequil );
-        printf("nequilT               = %d \n", md.nequilT );
+        printf("egrator               = %d\n", md->egrator);
+        printf("integrator            = %s\n", md->allwd_integrator[md->egrator]);
+        printf("temperature           = %.5f (K) \n", md->temp/BOLTZ_UNIT);
+        printf("dt                    = %.5f (ps)\n", md->dt/TIME_UNIT);
+        printf("tauTberendsen         = %.5f (ps)\n", md->tauTberendsen/TIME_UNIT);
+        printf("npas                  = %d \n", md->npas );
+        printf("nprint                = %d \n", md->nprint );
+        printf("nequil                = %d \n", md->nequil );
+        printf("nequilT               = %d \n", md->nequilT );
         putchar('\n');
     }
 }
-
-/******************************************************************************/
-void run_md(bool ionode, Global simu, MDInfo md, Ion* ions, ThermoInfo* thermo){
-
-    thermo->e_kin=calc_kin(simu.nion,ions);
-
-#ifdef DEBUG_MD
-    sample_config(0);
-#endif
-
-    if(ionode){
-        SEPARATOR;
-        printf("properties at t=0\n");
-        SEPARATOR;
-        putchar('\n');
-    }
-    /* energy, field, forces */
-//    engforce();
-
-//    info_thermo(0,NULL); /* at t=0 */
-
-    if( (ionode) && (md.npas>0)){
-        SEPARATOR;
-        printf("starting main MD loop\n");
-        SEPARATOR;
-        putchar('\n');
-    }
-    FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
-    /* ----------------------------------------------------*/
-    /*                  MAIN LOOP                          */
-    /* ----------------------------------------------------*/
-    //statime(0); /* md */
-    for(md.istep=1; md.istep < md.npas+1; md.istep++) {
-
-#ifdef DEBUG_MD
-    sample_config(0);
-#endif
-        /* --------------------------------- */
-        /*     integration / propagators     */
-        /* --------------------------------- */
-     //   prop_agate(istep);
-        /* --------------------------------- */
-        /*     check_verlet_list             */
-        /* --------------------------------- */
-    //    if (lverletL) check_verletlist();
-        /* --------------------------------- */
-        /*     rescale velocities in "NVE"   */
-        /* --------------------------------- */
-        if ( ( md.rescale_allowed    ) &&
-             ( md.istep < md.nequil     ) &&
-             ( md.istep%md.nequilT == 0 ) ) rescale_velocities(ionode,false,simu,md,ions); 
-        /* --------------------------------- */
-        /*          stdout info              */
-        /* --------------------------------- */
-        if ( iopnode(md.istep,md.npas,md.nprint) ) {
-            // md step timing info
-//            statime(1);
-//            mestime(&mdstepCPUtime,1,0);
-//            writime("MD",istep,1,0);
-//            statime(0);
-            // md step thermodynamic info
-            info_thermo(0,NULL); /*STDOUT*/
-        }
-        /* --------------------------------- */
-        /*          OSZIFF info              */
-        /* --------------------------------- */
-        if ( iopnode(md.istep,md.npas,md.fprint) ) {
-            info_thermo(1,fpOSZIFF);         /* OSZIFF */
-        }
-        /* --------------------------------- */
-        /*          CONTFF info              */
-        /* --------------------------------- */
-        if ( iopnode(md.istep,md.npas,md.cprint) ) {
-            write_config("CONTFF",'w');
-        }
-        /* --------------------------------- */
-        /*          TRAJFF info              */
-        /* --------------------------------- */
-        if ( iopsnode(md.istep,md.npas,md.tprint,md.tstart) ) {
-            write_config("TRAJFF",'a');         /* TRAJFF */
-        }
-    }
-    /* ----------------------------------------------------*/
-    write_config("CONTFF",'w');
-    fclosep(ionode,fpOSZIFF);
-}
-
 
