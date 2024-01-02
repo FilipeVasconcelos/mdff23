@@ -9,8 +9,8 @@ $(info installation dir $(shell readlink -f $(INSTALL_DIR)) )
 # List of executable to be built within the package
 EXE= mdff23.x
 
-#CC=gcc
-CC=mpicc
+CC=gcc
+#CC=mpicc
 #CC=clang -fopenmp=libomp 
 $(info CC  $(shell which $(CC) ))
 
