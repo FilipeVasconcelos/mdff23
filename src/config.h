@@ -27,8 +27,8 @@ double                          invemassia; /* inverse of masse of ion */
 char                             atypia[3]; /* string type of ion */
 size_t                               typia; /* type of ion */
 double                                 qia; /* charge of ion */
-
 } Ion;
+
 void info_config(bool ionode, Global simu);
 void sample_config(bool inode, Global* simu,Ion* ions, char* label);
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType* types);
