@@ -189,13 +189,13 @@ void info_simuCell(bool ionode, Cell C){
 
 /******************************************************************************/
 //minimum image convention
-void pbc(double *rxij,double *ryij,double *rzij, Cell* simuCell){
+void pbc(double *rxij,double *ryij,double *rzij, double basis[3][3]){
     double sxij = *rxij - nint(*rxij);
     double syij = *ryij - nint(*ryij);
     double szij = *rzij - nint(*rzij);
-    *rxij = sxij * simuCell->A[0][0] + syij * simuCell->A[1][0] + szij * simuCell->A[2][0];
-    *ryij = sxij * simuCell->A[0][1] + syij * simuCell->A[1][1] + szij * simuCell->A[2][1];
-    *rzij = sxij * simuCell->A[0][2] + syij * simuCell->A[1][2] + szij * simuCell->A[2][2];
+    *rxij = sxij * basis[0][0] + syij * basis[1][0] + szij * basis[2][0];
+    *ryij = sxij * basis[0][1] + syij * basis[1][1] + szij * basis[2][1];
+    *rzij = sxij * basis[0][2] + syij * basis[1][2] + szij * basis[2][2];
 }
 
 

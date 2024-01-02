@@ -18,7 +18,7 @@
 #endif
 
 /******************************************************************************/
-void prop_velocity_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+void prop_velocity_verlet(bool ionode, Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
 
     //printf("debug inside prop_velocity_verlet\n");
 //    statime(23);
@@ -39,7 +39,7 @@ void prop_velocity_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* fiel
 //    mestime(&velocityverletCPUtime,24,23);
 // ------------------
     //printf("debug before forces");
-    engforce(simu, simuCell, ions, field, thermo);
+    engforce(ionode, simu, simuCell, ions, field, thermo);
     //printf("debug after forces");
 // ------------------
 //    statime(23);
@@ -62,7 +62,7 @@ void prop_velocity_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* fiel
 }
 
 /******************************************************************************/
-void prop_pos_vel_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field ,MDInfo* md, ThermoInfo* thermo, double* kin){
+void prop_pos_vel_verlet(bool ionode, Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field ,MDInfo* md, ThermoInfo* thermo, double* kin){
 
     double dt2 = md->dt * 0.5;
 
@@ -76,7 +76,7 @@ void prop_pos_vel_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field
     }
 
     /********************/
-    engforce(simu, simuCell, ions, field, thermo);
+    engforce(ionode, simu, simuCell, ions, field, thermo);
     /********************/
     *kin=0.0;
     for(int ia=0;ia<simu->nion;ia++){
@@ -89,9 +89,9 @@ void prop_pos_vel_verlet(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field
 }
 
 /******************************************************************************/
-void prop_leap_frog(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field ,MDInfo* md, ThermoInfo* thermo){
+void prop_leap_frog(bool ionode, Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field ,MDInfo* md, ThermoInfo* thermo){
 
-    engforce(simu, simuCell, ions, field, thermo);
+    engforce(ionode,simu, simuCell, ions, field, thermo);
 
     //statime(12);
     double dtsq = md->dt * md->dt ;
@@ -137,7 +137,7 @@ void prop_leap_frog(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field ,MDI
 
 
 /******************************************************************************/
-void prop_agate(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
 
     //printf("debug inside prop_agate\n");
 //    statime(12);
@@ -162,8 +162,7 @@ void prop_agate(Global* simu,Cell* simuCell,Ion* ions, FieldInfo* field, MDInfo*
 //            prop_leap_frog();
             break;
         case 1: /* nve-vv */
-//            printf("debug just before prop_velocity_verlet");
-            prop_velocity_verlet(simu,simuCell,ions,field,md,thermo);
+            prop_velocity_verlet(ionode, simu,simuCell,ions,field,md,thermo);
             break;
         case 2: /* nvt-nhc_n*/
 //            nhcn();

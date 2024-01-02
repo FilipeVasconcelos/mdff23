@@ -24,10 +24,12 @@ void headerstdout(char *starting_time, int numprocs, bool ionode);
 bool iopnode(size_t step,size_t npas, size_t nprint);
 bool iopsnode(int step,int npas, int nprint,int start);
 
+void printlabel(bool ionode, char* label);
 void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, int* var, Strings kind);
 void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var);
 void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, double* var);
 void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, char* strvar, double* var);
 void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype, char* strvar, double var[][NTYPEMAX]);
 void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool* var);
+int get_int_control(bool ionode, char* control_filename, char* strvar);
 #endif

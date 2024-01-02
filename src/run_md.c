@@ -12,7 +12,7 @@
 //#include <signal.h>
 
 /******************************************************************************/
-void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo, char* controlfile){
+void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo){
 
     //printf("debug inside run_md\n");
     thermo->e_kin=calc_kin(simu->nion,ions);
@@ -21,30 +21,13 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     sample_config(0);
 #endif
 
-    if(ionode){
-        SEPARATOR;
-        printf("properties at t=0\n");
-        SEPARATOR;
-        putchar('\n');
-    }
 
-    field->nmlj=malloc(sizeof(NmljInfo));
-    if ( field->lnmlj) init_nmlj(ionode, controlfile, simu, simuCell, types, field, thermo);
-    if (simu->lverletL) {
-        if (field->lnonbonded) check_verletlist(ionode, simu, simuCell, ions, field->verlet_nb, field, md);
-    }
-    //if ( (fiel->lbhmft) || (field->lbhmftd) ) init_bhmftd(controlfn);
-    /* energy, field, forces */
-    engforce(simu, simuCell, ions, field, thermo);
+    engforce(ionode,simu, simuCell, ions, field, thermo);
 
+    printlabel(ionode, "properties at t=0");
     info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
+    printlabel(ionode, "starting main MD loop");
 
-    if( (ionode) && (md->npas>0)){
-        SEPARATOR;
-        printf("starting main MD loop\n");
-        SEPARATOR;
-        putchar('\n');
-    }
     FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
     /* ----------------------------------------------------*/
     /*                  MAIN LOOP                          */
@@ -58,7 +41,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         /*     integration / propagators     */
         /* --------------------------------- */
-        prop_agate(simu,simuCell,ions,field,md,thermo);
+        prop_agate(ionode,simu,simuCell,ions,field,md,thermo);
         /* --------------------------------- */
         /*     check_verlet_list             */
         /* --------------------------------- */

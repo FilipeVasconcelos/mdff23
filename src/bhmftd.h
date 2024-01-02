@@ -1,7 +1,8 @@
 #ifndef BHMFTD_H
-#define BHMFTDH
+#define BHMFTD_H
 #define NTYPEMAX 16
 #include <stdbool.h>
+typedef struct BhmftdInfo {
 /* -------------------------------*/
 // from input 
 double Abhmftd  [NTYPEMAX][NTYPEMAX] ;
@@ -15,9 +16,12 @@ double BDbhmftd [NTYPEMAX][NTYPEMAX] ;
 int    trunctyp                      ;  
 double utail                         ; /* long range correction to energy   */
 double ptail                         ; /* long range correction to pressure */
+bool  damping ; // is bhmftd (with damping)
+} BhmftdInfo;
 
 /* function prototypes */
-void init_bhmftd(char* controlfn)    ;
-void info_bhmftd()                   ;
-void engforce_bhmftd_pbc(double *u, double *pvir, double tau[3][3])            ;
+void init_bhmftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, FieldInfo* field, ThermoInfo* thermo); 
+void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types);
+void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) ;
+void default_bhmftd(Global* simu,BhmftdInfo* bhmftd);
 #endif

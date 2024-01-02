@@ -63,7 +63,7 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
         md->egrator=1; /* switch to nve-vv */
     }
     md->rescale_allowed=false;
-    for (int i =0;i<ALLWD_RESCALE_INTEGRATOR;i++){
+    for (size_t i =0;i<ALLWD_RESCALE_INTEGRATOR;i++){
         if ( md->egrator == md->allwd_rescale_integrator[i] ) md->rescale_allowed=true;
     }
     if (!md->fprint) {

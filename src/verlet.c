@@ -14,7 +14,7 @@
     #define DEBUG_VERLET_NB
     #define DEBUG_VERLET_COUL
 #endif
-//#define DEBUG_
+#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_VERLET_NB
 //    #define DEBUG_VERLET_COUL
@@ -143,7 +143,7 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
 /*******************************************************************************/
 void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, VerletL* vlist, FieldInfo* field, MDInfo* md){
 
-    printf("debug : inside check_verletlist\n");
+    //printf("debug : inside check_verletlist\n");
     double drneimax=0.0,drneimax2=0.0,drnei;
     double rxvl,ryvl,rzvl;
 

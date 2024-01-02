@@ -5,6 +5,7 @@
 #include "config.h"
 #include "thermo.h"
 #include "nmlj.h"
+#include "bhmftd.h"
 #include "mpiff.h"
 #include "verlet.h"
 typedef struct FieldInfo{
@@ -31,6 +32,7 @@ typedef struct FieldInfo{
     double        lrcutsq; /* longrange cut ^2 */
 
     NmljInfo*        nmlj;
+    BhmftdInfo*     bhmftd;
     VerletL*        verlet_nb;
     VerletL*        verlet_coul;
 
@@ -38,5 +40,5 @@ typedef struct FieldInfo{
 void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* ions, FieldInfo* field);
 void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, IonType* types);
 void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types);
-void engforce(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo);
+void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo);
 #endif

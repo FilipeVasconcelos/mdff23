@@ -93,9 +93,15 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
     io_node putchar('\n');
 
     fclosep(ionode,fp);
-    //kardir(nion,rx,ry,rz,simuCell->B);
-    //replace_pbc(nion,rx,ry,rz);
-    //dirkar(nion,rx,ry,rz,simuCell->A);
+
+
+    for (size_t ia=0; ia< simu->nion; ia++ ) {
+        kardir(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz,simuCell->B);
+        ions[ia].rx -= nint (ions[ia].rx);
+        ions[ia].ry -= nint (ions[ia].ry);
+        ions[ia].rz -= nint (ions[ia].rz);
+        dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz,simuCell->A);
+    }
 
 }
 
@@ -123,8 +129,9 @@ void write_config(bool ionode, char* filename, char* opt, Cell* simuCell, Global
     zzz= malloc(simu->nion*sizeof(*zzz));
     for(int ia=0;ia<simu->nion;ia++){
         xxx[ia]=ions[ia].rx;yyy[ia]=ions[ia].ry;zzz[ia]=ions[ia].rz;
+
         /***************************************/
-        /* Periodic Boundaries Conditions      */
+        /*  minimum image convention  */
         /***************************************/
         kardir ( xxx , yyy , zzz , simuCell->B ) ;
         xxx[ia] -= nint (xxx[ia]);
@@ -163,4 +170,30 @@ void write_config(bool ionode, char* filename, char* opt, Cell* simuCell, Global
     free(xxx);
     free(yyy);
     free(zzz);
+}
+
+/*-----------------------------------------------------------------------------*/
+#define DEFAULT_HEAD_SAMPLE_CONFIG 5 
+void sample_config(bool ionode, Global* simu,Ion* ions, char* label){
+    int n;
+    n= (simu->nion <  DEFAULT_HEAD_SAMPLE_CONFIG) ? simu->nion: DEFAULT_HEAD_SAMPLE_CONFIG;
+    if ( ionode ) {
+        LSEPARATOR;
+        printf("              Configuration sample (first %d)   [%s]\n",n,label);
+        LSEPARATOR;
+        printf("   ia atype              rx              vx              fx\n");
+        for (int ia=0;ia<n;ia++){
+            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].rx,ions[ia].vx,ions[ia].fx);
+        }
+        printf("   ia atype              ry              vy              fy\n");
+        for (int ia=0;ia<n;ia++){
+            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].ry,ions[ia].vy,ions[ia].fy);
+        }
+        printf("   ia atype              rz              vz              fz\n");
+        for (int ia=0;ia<n;ia++){
+            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].rz,ions[ia].vz,ions[ia].fz);
+        }
+        LSEPARATOR;
+        putchar('\n');
+    }
 }

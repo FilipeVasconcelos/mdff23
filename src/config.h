@@ -30,7 +30,7 @@ double                                 qia; /* charge of ion */
 
 } Ion;
 void info_config(bool ionode, Global simu);
-void sample_config(bool ionode, int key);
+void sample_config(bool inode, Global* simu,Ion* ions, char* label);
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType* types);
 void read_config(bool ionode     , char* filename, Global* simu, Cell* simuCell,Ion* ions) ;
 void write_config(bool ionode, char* filename, char* opt, Cell* simuCell, Global* simu, IonType* types, Ion* ions);

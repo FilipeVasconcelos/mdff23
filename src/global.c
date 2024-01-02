@@ -22,9 +22,9 @@ Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Ce
     strcpy(simu->allwd_fposff[2],"rvf"); /* positions + velocities + forces */
     simu->skindiff=0.15;
     simu->lstatic=false;
+    simu->lverletL=true;
     simu->lpstress=false;
     simu->lrdf=false;
-    simu->lverletL=true;
     global_controlf(ionode,filename,simu);
     return simu;
 }
@@ -45,6 +45,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_double(ionode,fp,buffer,"cutlongrange",&simu->cutlongrange);
     }
     fclosep(ionode,fp);
+    if (simu->lstatic) simu->lverletL=false;
 
 }
 

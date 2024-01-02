@@ -18,7 +18,7 @@
 #ifdef DEBUG
     #define DEBUG_NMLJ
 #endif
-//#define DEBUG_
+#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_NMLJ
 #endif
@@ -54,7 +54,6 @@ void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonTyp
 
     NmljInfo* nmlj=field->nmlj;
     printf("inside init_nmlj\n");
-    printf("reading param from %s\n",filename);
     double srcut3,pp,qq,ppqq,ut,pt,epsppqq,srq,srp,sr,sr2,qq3,pp3;
     double one16 = (1.0 / 6.0) ;
     double two16 = pow(2.0,one16);
@@ -204,39 +203,41 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
     double rijsq;
     double wij;
     double sr2,srp,srq;
+    double *sumfx;
+    double *sumfy;
+    double *sumfz;
+    sumfx=malloc(simu->nion*sizeof(*sumfx));
+    sumfy=malloc(simu->nion*sizeof(*sumfy));
+    sumfz=malloc(simu->nion*sizeof(*sumfz));
 
     int p1,p2;
     double uu =0.0;
     double ttau[3][3];
-    int ia,j1,ja,jb,je;
+    size_t ia,j1,ja,jb,je;
 
     for (int i=0;i<3;i++){
         for(int j=i;j<3;j++){
             ttau[i][j]=0.0;
         }
     }
-    /***************************************
-            cartesian to direct
-     ***************************************/
     for(size_t ia=0; ia < simu->nion; ia++) {
+        sumfx[ia]=0.0; sumfy[ia]=0.0; sumfz[ia]=0.0;
         kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
     }
 
 #ifdef DEBUG_NMLJ
-    int counttest=0;
+    size_t counttest=0;
 #endif
 
-    #pragma omp parallel default(none) \
-                         shared(uu,ttau,simu,field,ions,simuCell,nmlj,thermo) \
-                         private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij)
+    #pragma omp parallel default(none) shared(uu,ttau,simu,field,ions,simuCell,nmlj,thermo,sumfx,sumfy,sumfz)  private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij,counttest)
     {
-        #pragma omp for reduction (+:uu,ttau) schedule(dynamic,16)
+        #pragma omp for reduction (+:uu,ttau,sumfx[:simu->nion],sumfy[:simu->nion],sumfz[:simu->nion]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
+        //for(ia=0;ia<simu->nion;ia++) {
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
             rzi = ions[ia].rz;
             if (simu->lverletL) {
-            //    printf("inside lverletL true\n");
                 jb=field->verlet_nb->point[ia];
                 je=field->verlet_nb->point[ia+1];
             }
@@ -255,12 +256,12 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                      (( ja !=ia ) &&  simu->lverletL) )  {
 #ifdef DEBUG_NMLJ
                     counttest+=1;
-                    printf("in nmlj main loop %d %d %d %d\n",ia,ja,jb,je);
+                    printf("in nmlj main loop %zu %zu %zu %zu\n",ia,ja,jb,je);
 #endif
                     rxij = rxi - ions[ja].rx;
                     ryij = ryi - ions[ja].ry;
                     rzij = rzi - ions[ja].rz;
-                    pbc(&rxij,&ryij,&rzij,simuCell);
+                    pbc(&rxij,&ryij,&rzij,simuCell->A);
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                     if ( rijsq < field->srcutsq ) {
                         p1 = ions[ia].typia;
@@ -276,12 +277,18 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                         // Pvirial;
                         //pvv += wij * rijsq;
                         // forces
-           	            ions[ia].fx +=  fxij;
-                        ions[ia].fy +=  fyij;
-                        ions[ia].fz +=  fzij;
-                        ions[ja].fx += -fxij;
-                        ions[ja].fy += -fyij;
-                        ions[ja].fz += -fzij;
+                        sumfx[ia]    +=  fxij;
+                        sumfy[ia]    +=  fyij;
+                        sumfz[ia]    +=  fzij;
+                        sumfx[ja]    += -fxij;
+                        sumfy[ja]    += -fyij;
+                        sumfz[ja]    += -fzij;
+           	         //   ions[ia].fx +=  fxij;
+                     //   ions[ia].fy +=  fyij;
+                     //   ions[ia].fz +=  fzij;
+                     //   ions[ja].fx += -fxij;
+                     //   ions[ja].fy += -fyij;
+                     //   ions[ja].fz += -fzij;
                         // stress tensor (symmetric!)
                         ttau[0][0] += (rxij*fxij + rxij*fxij)*0.5;
                         ttau[0][1] += (rxij*fyij + ryij*fxij)*0.5;
@@ -293,7 +300,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                 }
             }
         }
-    }
+    } //omp
     ttau[1][0]=ttau[0][1];
     ttau[2][0]=ttau[0][2];
     ttau[2][1]=ttau[1][2];
@@ -312,9 +319,9 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
     MPI_Allreduce_sumDouble(&thermo->u_lj,1);
     MPI_Allreduce_sumDouble(&thermo->pvir_lj,1);
     for (size_t ia=0; ia < simu->nion; ia++) {
-        MPI_Allreduce_sumDouble(&ions[ia].fx,1);
-        MPI_Allreduce_sumDouble(&ions[ia].fy,1);
-        MPI_Allreduce_sumDouble(&ions[ia].fz,1);
+        MPI_Allreduce_sumDouble(&sumfx[ia],1);
+        MPI_Allreduce_sumDouble(&sumfy[ia],1);
+        MPI_Allreduce_sumDouble(&sumfz[ia],1);
     }
     MPI_Allreduce_sumDouble(thermo->tau_lj[0],3);
     MPI_Allreduce_sumDouble(thermo->tau_lj[1],3);
@@ -326,11 +333,15 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
             direct to cartesian
      ***************************************/
     for(size_t ia=0; ia < simu->nion; ia++) {
+        ions[ia].fx += sumfx[ia]; ions[ia].fy += sumfy[ia]; ions[ia].fz += sumfz[ia];
         dirkar ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->A ) ;
     }
 #ifdef DEBUG_NMLJ
-    printf("exiting nmlj engforce count pairs %d %d\n",counttest,(simu->nion*(simu->nion-1))/2);
+    printf("exiting nmlj engforce count pairs %zu %zu\n",counttest,(simu->nion*(simu->nion-1))/2);
 #endif
+    free(sumfx);
+    free(sumfy);
+    free(sumfz);
 
 }
 

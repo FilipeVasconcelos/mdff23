@@ -158,5 +158,26 @@ bool iopsnode(int step,int npas,int nprint,int start){
     return ( (step % nprint==0 || step == npas ) && (step >= start) );
 }
 
+/******************************************************************************/
+void printlabel(bool ionode, char* label){
+    if(ionode){
+        SEPARATOR;
+        printf("%s\n",label);
+        SEPARATOR;
+        putchar('\n');
+    }
+}
 
+int get_int_control(bool ionode, char* control_filename, char* strvar){
+    printf("in get_int_control\n");
+    int var=1;
+    FILE* fp=fopenp(ionode, control_filename,"r");
+    char buffer[MAX_LEN+1];
+    while (EOF != fscanf(fp, "%s\n", buffer)) {
+        read_int(ionode, fp,buffer,strvar, &var);
+    }
 
+    fclosep(ionode,fp);
+    printf("in get_int_control %d\n",var);
+    return var ;
+}

@@ -60,6 +60,8 @@ void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, Ion
     //    read_bool(ionode,fp,buffer,"lnonbonded",&field->lnonbonded);
         read_bool(ionode,fp,buffer,"lsymmetric",&field->lsymmetric);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
+        read_bool(ionode,fp,buffer,"lbhmft",&field->lbhmft);
+        read_bool(ionode,fp,buffer,"lbhmftd",&field->lbhmftd);
         read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
     }
@@ -73,7 +75,7 @@ void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, Ion
         if (simu->lverletL) field->verlet_nb=gen_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
     }
     if (field->lcoulombic) {
-        if (simu->lverletL) field->verlet_coul=gen_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange+simu->skindiff);
+        if (simu->lverletL) field->verlet_coul=gen_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
     }
 }
 
@@ -87,19 +89,21 @@ void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
 }
 
 /******************************************************************************/
-void engforce(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo){
+void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo){
     for(int ia=0;ia< simu->nion;ia++){
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
     }
     //statime(2);
     if (field->lnmlj) {
+        sample_config(ionode,simu,ions,"inside engforce before nmlj");
         engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
+        sample_config(ionode,simu,ions,"inside engforce after nmlj");
     }
     //statime(15);
     //mestime(&engforce_nmljCPUtime,15,2);
-    //if ( (lbhmft) || (lbhmftd) ) {
-    //    engforce_bhmftd_pbc(&u_bhmftd,&pvir_bhmftd,tau_bhmftd);
-    //}
+    if ( (field->lbhmft) || (field->lbhmftd) ) {
+        engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
+    }
     //statime(22);
     //mestime(&engforce_bhmftdCPUtime,22,15);
 

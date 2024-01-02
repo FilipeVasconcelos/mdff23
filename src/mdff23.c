@@ -20,6 +20,8 @@
 #include "thermo.h"
 #include "field.h"
 #include "nmlj.h"
+#include "bhmftd.h"
+#include "tt_damp.h"
 #include "md.h"
 #include "kinetic.h"
 #include "mpiff.h"
@@ -95,6 +97,7 @@ int main(int argc, char *argv[])
     // allocate ions and read configuration
     Ion * ions=malloc(simu->nion*sizeof(Ion));
     read_config(ionode, "POSFF", simu, simuCell, ions);
+    sample_config(ionode,simu,ions,"just ager read_config");
 
     simu->atomDec=malloc(sizeof(AtomDEC));
     do_split(ionode,simu->nion,numprocs,myrank,simu->atomDec,"atoms");
@@ -106,17 +109,46 @@ int main(int argc, char *argv[])
     field_info(ionode,simu,field,types);
     update_iontype_from_field(ionode,simu,types,ions,field);
 
-
     ThermoInfo* thermo=init_thermo(); 
-
-    // read MD information
     MDInfo* md=malloc(sizeof(MDInfo));
-    init_md(ionode,control_filename,md,types);
-    info_md(ionode, md);
-    init_velocities(ionode, true, simu, md, ions);
 
+    int npas;
+    npas=get_int_control(ionode, control_filename, "npas");
+    printf("ddddd %d\n",npas);
+    if ( (simu->lstatic) || ( ! npas ) )  {
 
-    run_md(ionode, simuCell, simu, field, md, ions, types, thermo,control_filename);
+        printf("npas tmp %d\n",npas);
+        if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
+        if (field->lnmlj) {
+            field->nmlj=malloc(sizeof(NmljInfo));
+            init_nmlj(ionode, control_filename, simu, simuCell, types, field, thermo);
+        }
+        if ( (field->lbhmft) || (field->lbhmftd) ) {
+            field->bhmftd=malloc(sizeof(BhmftdInfo));
+            init_bhmftd(ionode, control_filename, simu, simuCell, types, field, thermo);
+        }
+        engforce(ionode, simu, simuCell, ions, field, thermo);
+        printlabel(ionode, "static properties");
+        md->istep=0;
+        info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
+        write_config(ionode, "CONTFF", "w", simuCell, simu, types, ions);
+    }
+    else {
+        // read MD information
+        init_md(ionode,control_filename,md,types);
+        info_md(ionode, md);
+        init_velocities(ionode, true, simu, md, ions);
+        if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
+        if (field->lnmlj) {
+            field->nmlj=malloc(sizeof(NmljInfo));
+            init_nmlj(ionode, control_filename, simu, simuCell, types, field, thermo);
+        }
+        if ( (field->lbhmft) || (field->lbhmftd) ) {
+            field->bhmftd=malloc(sizeof(BhmftdInfo));
+            init_bhmftd(ionode, control_filename, simu, simuCell, types, field, thermo);
+        }
+        run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
+    }
     
     /*
     // parallelization atom decomposition
