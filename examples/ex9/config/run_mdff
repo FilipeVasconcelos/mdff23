@@ -1,0 +1,4 @@
+#!/bin/bash
+EXEMDFF=$1
+$EXEMDFF control.s > log
+echo " mdff calc completed"
