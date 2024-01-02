@@ -111,8 +111,9 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
 #endif
 
     #pragma omp parallel default(none)\
-                         shared(bhmftd,field,ions,simuCell,simu,uu,ttau,sumfx,sumfy,sumfz)  private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,wij,\
-                                 fxij,fyij,fzij,ir2,d,erh,ir6,ir8,ir6d,ir8d,f6,f8,fdiff6,fdiff8,ir7,ir9)
+                         shared(bhmftd,field,ions,simuCell,simu,uu,ttau,sumfx,sumfy,sumfz)\
+                         private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,wij,\
+                         fxij,fyij,fzij,ir2,d,erh,ir6,ir8,ir6d,ir8d,f6,f8,fdiff6,fdiff8,ir7,ir9)
     {
         #pragma omp for reduction (+:uu,ttau,sumfx[:simu->nion],sumfy[:simu->nion],sumfz[:simu->nion]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
@@ -186,12 +187,6 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                         sumfx[ja]    += -fxij;
                         sumfy[ja]    += -fyij;
                         sumfz[ja]    += -fzij;
-                        //fx[ia] +=  fxij;
-                        //fy[ia] +=  fyij;
-                        //fz[ia] +=  fzij;
-                        //fx[ja] += -fxij;
-                        //fy[ja] += -fyij;
-                        //fz[ja] += -fzij;
                         // stress tensor (symmetric!)
                         ttau[0][0] += (rxij*fxij + rxij*fxij)*0.5;
                         ttau[0][1] += (rxij*fyij + ryij*fxij)*0.5;

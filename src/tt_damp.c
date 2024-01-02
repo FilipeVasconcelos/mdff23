@@ -21,7 +21,6 @@ void TT_damping_functions(double b,double c,double r,double *f,double *fd,int or
 
     br = b * r;
     expbdr = exp(-br) * c;
-
     ff = E_TT[order];
     for (int k=order-1;k>-1;k--){
         ff = ff * br + E_TT[k];
@@ -29,7 +28,6 @@ void TT_damping_functions(double b,double c,double r,double *f,double *fd,int or
     *f = 1.0 - ff * expbdr;
     //derivative of f checked on sage 18/02/14 worksheet BMHFTD
     *fd = E_TT[order] * pow(br,order) * expbdr * b;
-
 }
 
 void get_TT_damp(){

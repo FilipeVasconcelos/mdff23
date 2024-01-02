@@ -91,7 +91,6 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     write_config(ionode, "CONTFF", "w", simuCell, simu, types, ions);
     fclosep(ionode,fpOSZIFF);
 
-    free(field->nmlj);
 }
 
 

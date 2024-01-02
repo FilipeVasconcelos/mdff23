@@ -88,6 +88,10 @@ void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
     }
 }
 
+void update_field()
+{
+}
+
 /******************************************************************************/
 void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo){
     for(int ia=0;ia< simu->nion;ia++){

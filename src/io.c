@@ -109,16 +109,14 @@ void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, in
 }
 
 /******************************************************************************/
-void headerstdout(char *starting_time, int numprocs, bool ionode){
+void headerstdout(bool ionode, char *starting_time, int numprocs){
 
     char *username = getenv("USER");
     char *plural;
     plural = ((numprocs>1) ? "s" : "\0");
     struct utsname hostname;
     uname(&hostname);
-
     if (ionode) {
-
         printf("                            \\\\|//                          \n");
         printf("                           -(o o)-                           \n");
         printf("========================oOO==(_)==OOo========================\n");

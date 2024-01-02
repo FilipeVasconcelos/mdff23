@@ -21,6 +21,7 @@
 #include "field.h"
 #include "nmlj.h"
 #include "bhmftd.h"
+#include "mathff.h"
 #include "tt_damp.h"
 #include "md.h"
 #include "kinetic.h"
@@ -28,77 +29,74 @@
 #include "run_md.h"
 
 
-
 /******************************************************************************/
 int main(int argc, char *argv[])
 {
 
-    time_t startingDate, finishingDate;
-    char *pstartingDate, *pfinishingDate;
+    time_t startingDate;
+    char *pstartingDate;
     startingDate = time(NULL);
     pstartingDate=strdup(asctime(localtime(&startingDate)));
 
-    int myrank;
-    int numprocs;
+    int myrank=0;
+    int numprocs=1;
     bool ionode;
 #ifdef MPI
     MPI_Init(&argc, &argv);
-    double startingTime, finishingTime;
+    double startingTime;
     startingTime = MPI_Wtime();
     MPI_Comm_rank(MPI_COMM_WORLD,&myrank);
     MPI_Comm_size(MPI_COMM_WORLD,&numprocs);
     ionode=get_ionode(myrank);
     io_node printf("ionode : %d myrank : %d\n",ionode,myrank);
 #elif OMP
-    double startingTime,finishingTime;
+    double startingTime;
     startingTime = omp_get_wtime();
     ionode=true;
 #else
     clock_t startingTime=clock();
     ionode=true;
 #endif
-    // init random number generator (velocities)
-    //init_rand(startingDate);
-    // main constants of the code
-    //gen_constants();
 
+    // init random number generator (velocities)
+    init_rand(startingDate);
+
+    //main control file name from argv
+    char* control_filename;
     if(argc < 2)
     {
         SEPARATOR; 
         io_node printf(BLU"Usage :"RES" ./mdff23.x <filename>\n");
-        int error=1;
 #ifdef MPI
         MPI_Finalize();
 #endif
-        exit(error);
+        exit(1);
     }
-    char* control_filename;
     control_filename=argv[1];
     io_node printf("reading param from %s %p\n",control_filename, control_filename);
     io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
     SEPARATOR; 
-    //main control file
 
     // header output à la MDFF
-    headerstdout(pstartingDate,numprocs,ionode);
+    headerstdout(ionode,pstartingDate,numprocs);
     
     Cell* simuCell=malloc(sizeof(Cell));
     IonType types[NTYPEMAX];
-    
-    //read header gets nion, ntype configname and simuCell from POSFF
     size_t nion;
     size_t ntype;
     char configname[MAX_LEN+1];
+    //read header gets nion, ntype configname and simuCell from POSFF
     read_header(ionode, "POSFF",&nion, &ntype, configname, simuCell, types);
     // we can now set some global parameters of the simulation
     Global* simu = init_global(ionode,nion,ntype,configname,simuCell,control_filename);
     info_global(ionode,simu);
 
-    // allocate ions and read configuration
+    // allocate ions and read ions configuration
     Ion * ions=malloc(simu->nion*sizeof(Ion));
     read_config(ionode, "POSFF", simu, simuCell, ions);
-    sample_config(ionode,simu,ions,"just ager read_config");
+    sample_config(ionode,simu,ions,"just after read_config");
 
+    // Atomic decomposision for parallelization
     simu->atomDec=malloc(sizeof(AtomDEC));
     do_split(ionode,simu->nion,numprocs,myrank,simu->atomDec,"atoms");
     //do_split(ionode,kcoul.nk,numprocs,myrank,&kcoul.kptDec,"k-points");
@@ -109,35 +107,48 @@ int main(int argc, char *argv[])
     field_info(ionode,simu,field,types);
     update_iontype_from_field(ionode,simu,types,ions,field);
 
+    // Thermodynamic quantities
     ThermoInfo* thermo=init_thermo(); 
+    // Molecular Dynamics quantities
     MDInfo* md=malloc(sizeof(MDInfo));
+    init_md(ionode,control_filename,md,types);
 
-    int npas;
-    npas=get_int_control(ionode, control_filename, "npas");
-    printf("ddddd %d\n",npas);
-    if ( (simu->lstatic) || ( ! npas ) )  {
+    // if static or npas == 0 : ions do not move
+    if ( (simu->lstatic) || ( ! md->npas) )  {
 
-        printf("npas tmp %d\n",npas);
+        // verlet
         if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
+        // init non bonded potential
+        // n-m lennard jones potential
         if (field->lnmlj) {
             field->nmlj=malloc(sizeof(NmljInfo));
             init_nmlj(ionode, control_filename, simu, simuCell, types, field, thermo);
         }
+        // Born-Huggins-Meyer Fumi Tosi Dumping
         if ( (field->lbhmft) || (field->lbhmftd) ) {
             field->bhmftd=malloc(sizeof(BhmftdInfo));
             init_bhmftd(ionode, control_filename, simu, simuCell, types, field, thermo);
         }
+        // Force/Energy calculation 
         engforce(ionode, simu, simuCell, ions, field, thermo);
         printlabel(ionode, "static properties");
         md->istep=0;
         info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
         write_config(ionode, "CONTFF", "w", simuCell, simu, types, ions);
     }
+    // if radial_distribution functions
+    else if (simu->lrdf) {
+        printf("not implemented");
+        //init_rdf(controlfn);
+    }
+    // MD run 
     else {
-        // read MD information
-        init_md(ionode,control_filename,md,types);
+        // print some md information
         info_md(ionode, md);
+        // give some velocities to ions according to temperature
         init_velocities(ionode, true, simu, md, ions);
+
+        // same as in static give it a function ... update_field init_field_2 ?
         if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
         if (field->lnmlj) {
             field->nmlj=malloc(sizeof(NmljInfo));
@@ -147,54 +158,14 @@ int main(int argc, char *argv[])
             field->bhmftd=malloc(sizeof(BhmftdInfo));
             init_bhmftd(ionode, control_filename, simu, simuCell, types, field, thermo);
         }
+        // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
     }
-    
-    /*
-    // parallelization atom decomposition
-    // verlet list
-    if (lverletL) check_verletlist();
-    if ( !lstatic && !lrdf ) {
-        //lets give ions some velocities
-        // main md function
-    }
-    else if (lstatic) {
-        e_kin=calc_kin();
-        io_node printf("  static properties\n");
-        // energie, force and pressure 
-        engforce();
-        if(ionode){
-            SEPARATOR;
-            printf("  properties at t=0\n");
-            SEPARATOR;
-            putchar('\n');
-            write_config("CONTFF",'w');
-            info_thermo(0,NULL);
-        }
-    }
-    else if (lrdf) {
-        init_rdf(controlfn);
-    }
-    */
-    info_timing(ionode);
-    finishingDate = time(NULL);
-    pfinishingDate=strdup(asctime(localtime(&finishingDate)));
-    if (ionode) {
-        printf("\n");
-        SEPARATOR;
-#ifdef MPI
-        finishingTime = MPI_Wtime();
-        double elapsedTime=finishingTime-startingTime;
-#elif OMP
-        finishingTime = omp_get_wtime();
-        double elapsedTime=finishingTime-startingTime;
-#else
-        double elapsedTime=((double) clock()-startingTime)/CLOCKS_PER_SEC;
-#endif
-        printf("Elapsed time : %5.3f (s)\n", elapsedTime );
-        printf("Date         : %s", pfinishingDate);
-    }
 
+    // end of main calculation
+    info_timing(ionode, startingTime);
+
+    // free some memory
     if (simu->lverletL) {
         if (field->lnonbonded) free_verletlist(field->verlet_nb);
         if (field->lcoulombic) free_verletlist(field->verlet_coul);
@@ -202,11 +173,12 @@ int main(int argc, char *argv[])
     free(thermo);
     free(md);
     free(simu->atomDec);
+    if (field->lnmlj) free(field->nmlj);
+    if ( (field->lbhmft) || (field->lbhmftd)) free(field->bhmftd);
     free(field);
     free(simuCell);
     free(simu);
     free(pstartingDate);
-    free(pfinishingDate);
 #ifdef MPI
     MPI_Finalize();
 #endif

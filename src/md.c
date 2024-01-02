@@ -17,6 +17,7 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
     strcpy(md->allwd_integrator[2],"nvt-nhcn");
     /* gen allowed rescale integrator */
     md->allwd_rescale_integrator[0]=1;
+    md->npas=0;
     md->istep=0;
     md->egrator=1; /* nve-vv */
     md->nprint=1;

@@ -14,7 +14,7 @@
     #define DEBUG_VERLET_NB
     #define DEBUG_VERLET_COUL
 #endif
-#define DEBUG_
+//#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_VERLET_NB
 //    #define DEBUG_VERLET_COUL
@@ -52,7 +52,6 @@ void free_verletlist(VerletL* vlist){
 void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field){
 
     VerletL* verlet_nb=field->verlet_nb;
-    printf("debug : cut off %lf\n",verlet_nb->cut);
    // if (field->lcoulombic) VerletL* verlet_coul=field->verlet_coul;
     double rskinsq_nb=verlet_nb->cut*verlet_nb->cut;
     //double rskinsq_coul=verlet_coul->cut*verlet_coul->cut;
