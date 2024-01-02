@@ -20,7 +20,7 @@
 FILE* fopenp(bool ionode, char* filename,char* option);
 void fclosep(bool ionode, FILE* fp);
 bool get_ionode(int myrank);
-void headerstdout(char *starting_time, int numprocs, bool ionode);
+void headerstdout(bool ionode, char *starting_time, int numprocs);
 bool iopnode(size_t step,size_t npas, size_t nprint);
 bool iopsnode(int step,int npas, int nprint,int start);
 
