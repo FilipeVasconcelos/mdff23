@@ -4,9 +4,10 @@
 # ============================
 lnmlj   true
 cutshortrange 10.0 
-lverletL  true 
-trunc no
-skindiff 1.5
+#lverletL false 
+lverletL true 
+trunc no 
+skindiff  1.0
 # ============================
 # md parameters 
 # ============================

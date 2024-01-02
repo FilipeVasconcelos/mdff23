@@ -16,7 +16,7 @@ EXEMDFF=/home/filipe/dev/mdff23/src/mdff23.x
 CONTROLFF=control.s
 
 do_cp2k=true
-do_dlpoly=false
+do_dlpoly=true
 
 # =====================================================
 
