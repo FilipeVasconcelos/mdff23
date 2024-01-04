@@ -1,0 +1,823 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <float.h>
+#include "coulombic.h"
+#include "ewald.h"
+#include "field.h"
+#include "pim.h"
+//#define DEBUG_DIPOLE
+//#define DEBUG_EFIELD_SCF_PIM
+#define DEBUG_ASPC
+
+/******************************************************************************/
+/* SCF kO algo                                                                */
+/* by Kirill Okhotnikov  somewhere in 2014                                    */
+/* the main idea is to perform most of calculation in real space (ewal_dir)   */
+/* as the electric dipole are shorter ranged copare to charges                */
+/******************************************************************************/
+void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
+                   PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol)
+{
+
+#ifdef DEBUG_SCF
+    printf("inside momentpolaSCF \n");
+#endif
+    int it;
+    int iscf;
+    double rmsd;
+    double (*ef)[3];
+    double (*ef_stat)[3];
+    double (*ef_ind)[3];
+    double (*f_ind)[3];
+    double (*dmu_ind)[3];
+    double u_coul_stat,u_coul_ind;
+    double u_coul_pol;
+    ef=malloc(simu->nion*sizeof(*ef));
+    ef_stat=malloc(simu->nion*sizeof(*ef_stat));
+    ef_ind=malloc(simu->nion*sizeof(*ef_ind));
+    f_ind=malloc(simu->nion*sizeof(*f_ind));
+    dmu_ind=malloc(simu->nion*sizeof(*dmu_ind));
+    for(int ia=0;ia<simu->nion;ia++){
+        for(int i=0;i<3;i++){
+            ef[ia][i]=0.0;
+            ef_stat[ia][i]=0.0;
+            ef_ind[ia][i]=0.0;
+            f_ind[ia][i]=0.0;
+            dmu_ind[ia][i]=0.0;
+        }
+    }
+
+    /* static electric field from
+     * charges+dipoles+quadrupoles
+     * and damping
+    */
+                                                            //          forces stress    ef    efg   dir   rec  inpim  update_sf
+    multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &u_coul_stat, ef_stat, false,  false,  true, false, true, true, false, true);
+
+    /* first electric field is static */
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ef[ia][i]=ef_stat[ia][i];
+            f_ind[ia][i]=ef_stat[ia][i];
+        }
+    }
+    /* SCF LOOP */
+    iscf=0;
+    rmsd=DBL_MAX;
+    if ( ( ionode) && ( iopnode(md->istep,md->npas,md->nprint) ) ) {
+        printf("  -----------------------------------------------------------\n");
+        printf("                 PIM :     self consistent (kOv1)            \n");
+        printf("  -----------------------------------------------------------\n");
+        printf("        iter          u_pol          u_coul            rmsd  \n");
+        printf("  -----------------------------------------------------------\n");
+    }
+
+    double uupol=0.0;
+    while ( ( (iscf<pim->max_scf_pim_iter) && (rmsd>pim->conv_tol_ind))  || (iscf<pim->min_scf_pim_iter) ) {
+
+        /* predictor */
+        if ( ( ! iscf ) && (md->istep>1) ) {
+            extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,1);
+        }
+        else {
+            induced_moment_inner_kO(true,simu, simuCell, ions, types, field, thermo,pim, md, dmu_ind, f_ind);
+            for (int ia=0;ia<simu->nion;ia++){
+                for (int i=0;i<3;i++){
+                    mu_ind[ia][i] += dmu_ind[ia][i];
+                }
+            }
+        }
+        uupol=get_upol(simu,ions,mu_ind);
+
+        /* induced electric field from only induced dipoles */
+        /* quadia -> quad_ind if induce electric field gradient is wanted  */
+        for (int ia=0;ia<simu->nion;ia++){
+            for (int i=0;i<3;i++){
+                ions[ia].muia[i]=mu_ind[ia][i];
+            }
+        }
+        bool lqch_=field->coul->lqch;
+        bool ldip_=field->coul->ldip;
+        bool lqua_=field->coul->lqua;
+        bool ldmp_=field->coul->ldmp;
+        field->coul->lqch=false;
+        field->coul->ldip=true;
+        field->coul->lqua=false;
+        field->coul->ldmp=false;
+                                                                //                       forces stress    ef    efg   dir   rec  inpim  update_sf
+        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &u_coul_ind, ef_ind, false,  false,  true, false, true, true, true, false);
+        field->coul->lqch=lqch_;
+        field->coul->ldip=ldip_;
+        field->coul->lqua=lqua_;
+        field->coul->ldmp=ldmp_;
+        /* ef = ef_stat + ef_ind */
+        for (int ia=0;ia<simu->nion;ia++){
+            for (int i=0;i<3;i++){
+                ef[ia][i] = ef_stat[ia][i] + ef_ind[ia][i];
+            }                                             
+        }
+        u_coul_pol = u_coul_stat - u_coul_ind;
+
+        /* corrector */
+        //if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,2);
+
+        rmsd=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef);
+        /* kO */
+        for (int ia=0;ia<simu->nion;ia++){
+            for (int i=0;i<3;i++){
+                it = ions[ia].typia;
+                if (!types[it].lpolar) continue;
+                f_ind[ia][i] = ef[ia][i] - mu_ind[ia][i]*ions[ia].invepolia[i][i];
+            }
+        }
+        /* kO */
+        if ( ( ionode ) && ( iopnode(md->istep,md->npas, md->nprint ) ) )  {
+            printf("  scf: %5d  "ee3"\n",iscf+1,uupol*COUL_UNIT,u_coul_pol*COUL_UNIT,rmsd);
+        }
+        iscf+=1;
+    }
+
+    //store induced dipole at t
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ions[ia].dipia_ind[0][i]=mu_ind[ia][i];
+        }
+    }
+    if ( ( ionode ) && ( iopnode(md->istep,md->npas,md->nprint ) ) )  {
+        putchar('\n');
+        printf("  scf converged in %d iterations, rmsd "ee"\n",iscf,rmsd);
+        putchar('\n');
+#ifdef DEBUG_ASPC
+        printf("  ASPC scf dipia_ind ");
+        for (int k=0;k<pim->extrapolate_order;k++){
+            printf("%e ",ions[0].dipia_ind[k][0]);
+        }
+        printf("-> mu_ind %e\n",mu_ind[0][0]);
+#endif
+    }
+    *upol=uupol*COUL_UNIT;
+    free(ef);
+    free(ef_stat);
+    free(ef_ind);
+    free(f_ind);
+    free(dmu_ind);
+
+}
+/******************************************************************************/
+/* get induced electric dipole from real part sum only                        */
+/* author : kO                                                                */
+/******************************************************************************/
+void induced_moment_inner_kO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, PIMInfo* pim, MDInfo* md,
+                             double (*mu_ind)[3], double (*ef_ext)[3])
+{
+
+#ifdef DEBUG_INNER_KO
+    printf("inside induced_moment_inner_kO\n");
+#endif
+    int iscf_inner;
+    double rmsd_inner,rmsd_ext;
+    double alphaES_save;
+    iscf_inner=0;
+    rmsd_inner=DBL_MAX;
+    alphaES_save = field->ewald->alphaES;
+    double (*mu_prev)[3],(*zerovec)[3],(*ef_tot)[3],(*ef_ind)[3];
+    double udummy;
+    mu_prev=malloc(simu->nion*sizeof(*mu_prev));
+    zerovec=malloc(simu->nion*sizeof(*zerovec));
+    ef_tot=malloc(simu->nion*sizeof(*ef_tot));
+    ef_ind=malloc(simu->nion*sizeof(*ef_ind));
+    for(int ia=0;ia<simu->nion;ia++){
+        for(int i=0;i<3;i++){
+            mu_prev[ia][i]=0.0;
+            zerovec[ia][i]=0.0;
+            ef_tot[ia][i]=ef_ext[ia][i];
+            ef_ind[ia][i]=0.0;
+        }
+    }
+    rmsd_ext=get_rmsd_mu(simu->nion, ions,types, zerovec, ef_tot);
+    induced_moment(simu->nion, ions, types, mu_ind, ef_tot);
+
+    for(int ia=0;ia<simu->nion;ia++){
+        for(int i=0;i<3;i++){
+            mu_ind[ia][i]*=pim->omegakO;
+        }
+    }
+    field->ewald->alphaES = 0.001;
+
+    /* inner loop */
+    while ((iscf_inner <=20) && (rmsd_inner > 0.1*rmsd_ext) ) {
+
+        iscf_inner+=1;
+        /* alpha is reduced for the short-range dipole-dipole interaction
+         only real part is calculated in the inner loop*/
+
+        for(int ia=0;ia<simu->nion;ia++){
+            for(int i=0;i<3;i++){
+                mu_prev[ia][i]=mu_ind[ia][i];
+            }
+        }
+
+        /* induced electric field from only induced dipoles */
+        /* quadia -> quad_ind if induce electric field gradient is wanted  */
+        //save some coul info
+        bool lqch_=field->coul->lqch;
+        bool ldip_=field->coul->ldip;
+        bool lqua_=field->coul->lqua;
+        bool ldmp_=field->coul->ldmp;
+        field->coul->lqch=false;
+        field->coul->ldip=true;
+        field->coul->lqua=false;
+        field->coul->ldmp=false;
+        double* save_qia=malloc(simu->nion*sizeof(*save_qia));
+        for(int ia=0;ia<simu->nion;ia++){
+            save_qia[ia]=ions[ia].qia;
+            ions[ia].qia=0.0;
+            for (int i=0;i<3;i++){
+                ions[ia].muia[i]=mu_ind[ia][i];
+            }
+        }
+                                                            //                       forces stress    ef    efg   dir   rec  inpim  update_sf
+        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &udummy, ef_ind, false,  false,  true, false, true, false, true, false);
+        for(int ia=0;ia<simu->nion;ia++){
+            ions[ia].qia=save_qia[ia];
+        }
+        free(save_qia);
+        field->coul->lqch=lqch_;
+        field->coul->ldip=ldip_;
+        field->coul->lqua=lqua_;
+        field->coul->ldmp=ldmp_;
+
+        for(int ia=0;ia<simu->nion;ia++){
+            for(int i=0;i<3;i++){
+                ef_tot[ia][i] = ef_ext[ia][i] + ef_ind[ia][i];
+            }
+        }
+
+        rmsd_inner=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef_tot);
+        induced_moment(simu->nion, ions, types, mu_ind, ef_tot);
+        for(int ia=0;ia<simu->nion;ia++){
+            for(int i=0;i<3;i++){
+                mu_ind[ia][i]= (1-pim->omegakO)*mu_prev[ia][i] + pim->omegakO*mu_ind[ia][i] ;
+            }
+        }
+    }
+#ifdef DEBUG_INNER_KO
+    if ( ( ionode ) && ( iopnode(md->istep,md->npas,md->nprint ) ) )  {
+        printf("  inner converged in %d steps     rmsd_inner = %15.8e \n",iscf_inner,rmsd_inner);
+    }
+#endif
+    /* restore alphaES */
+    field->ewald->alphaES= alphaES_save;;
+
+    free(mu_prev);
+    free(zerovec);
+    free(ef_tot);
+    free(ef_ind);
+#ifdef DEBUG_INNER_KO
+    printf("out of induced_moment_inner_kO\n");
+#endif
+}
+
+/*****************************************************************************/
+void find_min(Global* simu, Ion* ions, IonType* types, double (*ef0)[3], double (*ef1)[3],double (*mu0)[3], double (*mu1)[3])
+{ 
+    int it;
+    double alpha;
+    double ef0sq;         // ef0^2
+    double ef0ef1mef0;    // ef0*(ef1-ef0)
+    ef0sq=0.0;
+    ef0ef1mef0=0.0;
+    for(int ia=0;ia<simu->nion;ia++){
+        it=ions[ia].typia;
+        if (!types[it].lpolar) continue;
+        for (int i=0;i<3;i++){
+            ef0sq      += ef0[ia][i] * ef0[ia][i];
+            ef0ef1mef0 += ef0[ia][i] * (ef1[ia][i] - ef0[ia][i]) ;
+        }
+    }
+    // alpha = - ef0^2 / ( ef0 ( ef0 - ef1 ) )
+    alpha = - ef0sq / ef0ef1mef0 ;
+    if ( fabs(ef0ef1mef0) < 1e-10) alpha = 1.0;
+
+    for(int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ef0[ia][i] +=   alpha * ( ef1[ia][i] - ef0[ia][i] );
+            mu0[ia][i]  =   alpha * ( mu1[ia][i] - mu0[ia][i] ); 
+        }
+    }
+}
+
+/*****************************************************************************
+     ---------------------------------------------------------------
+          u_pol = 1/ ( 2 alpha  ) * | mu_ind | ^ 2
+     ---------------------------------------------------------------
+     note on units :
+        [ poldipia  ] = A ^ 3
+        [ mu_ind ] = e A
+        [ u_pol  ] = e^2 / A ! electrostatic internal energy
+*****************************************************************************/
+double get_upol(Global* simu, Ion* ions, double (*mu)[3]){
+    double upol=0.0;
+    for(int ia=0;ia<simu->nion;ia++){
+        for(int i=0;i<3;i++){
+            for(int j=0;j<3;j++){
+                upol+= mu[ia][i]*ions[ia].invepolia[i][j]*mu[ia][j];
+#ifdef NON_DIAGONAL_POLIA
+                if ( fabs(polia[ia][i][j]) > 1e-12 ) {
+                   printf("test invepolia %e\n",1.0/polia[ia][i][j]);
+                    upol+= mu[ia][i]*(1.0/polia[ia][i][j])*mu[ia][j];
+                }
+#endif
+            }
+        }
+    }
+    return upol*0.5;
+}
+
+/******************************************************************************/
+/* simple implementation of the self consistent algorithm :                   */
+/*
+ * Main Goal is to get induced electric field self consistently               */
+/* Step 1 : Get the electrostatic field (ef_stat)
+ *          from static charges and dipoles                                   */
+/* Step 2 : Get the induced electric dipole (mu_ind) (self consistent)
+ *          from electric field ef (ef=ef_stat) for the first iteration       */
+/* Step 3 : Get the induced electric field (ef_ind) from induced
+ *          electric dipole only
+ * Step 4 : Calculate ef = ef_stat + ef_ind                                   */
+/* Step 5 : if not converged go to Step 2                                     */
+/*                                                                            */
+/******************************************************************************/
+void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
+                   PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol){
+
+#ifdef DEBUG_SCF
+    printf("inside momentpolaSCF \n");
+#endif
+    int iscf;
+    double rmsd;
+    double (*ef)[3];
+    double (*ef_stat)[3];
+    double (*ef_ind)[3];
+    double u_coul_stat,u_coul_ind;
+    double u_coul_pol;
+    ef=malloc(simu->nion*sizeof(*ef));
+    ef_stat=malloc(simu->nion*sizeof(*ef_stat));
+    ef_ind=malloc(simu->nion*sizeof(*ef_ind));
+    for(int ia=0;ia<simu->nion;ia++){
+        for(int i=0;i<3;i++){
+            ef[ia][i]=0.0;
+            ef_stat[ia][i]=0.0;
+            ef_ind[ia][i]=0.0;
+        }
+    }
+
+    /* static electric field from
+     * charges+dipoles+quadrupoles
+     * and damping
+    */
+                                                            //          forces stress    ef    efg   dir   rec  inpim  update_sf
+    multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &u_coul_stat, ef_stat, false,  false,  true, false, true, true, false, true);
+
+    /* first electric field is static */
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ef[ia][i]=ef_stat[ia][i];
+        }
+    }
+    /* SCF LOOP */
+    iscf=0;
+    rmsd=DBL_MAX;
+    if ( iopnode(md->istep,md->npas,md->nprint) ) {
+        printf("  -----------------------------------------------------------\n");
+        printf("                 PIM :     self consistent                   \n");
+        printf("  -----------------------------------------------------------\n");
+        printf("        iter          u_pol          u_coul            rmsd  \n");
+        printf("  -----------------------------------------------------------\n");
+    }
+    double uupol=0.0;
+    while ( ( (iscf<pim->max_scf_pim_iter) && (rmsd>pim->conv_tol_ind))  || (iscf<pim->min_scf_pim_iter) ) {
+
+        for (int ia=0;ia<simu->nion;ia++){
+            mu_ind[ia][0]=0.0;
+            mu_ind[ia][1]=0.0;
+            mu_ind[ia][2]=0.0;
+            ef_ind[ia][0]=0.0;
+            ef_ind[ia][1]=0.0;
+            ef_ind[ia][2]=0.0;
+        }
+        /* predictor */
+        if ( ( iscf > 0 ) && (md->npas))  {
+        //    printf("extrapolate :");
+            extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,1);
+        }
+        else {
+       //     printf("induced :");
+            induced_moment(simu->nion, ions, types, mu_ind, ef);
+        }
+        //for(size_t i=0;i<3;i++){
+        //    printf(ee,mu_ind[0][i]);
+       // }
+        //putchar('\n');
+        //exit(1);
+        uupol=get_upol(simu,ions,mu_ind);
+
+        /* induced electric field from only induced dipoles */
+        /* quadia -> quad_ind if induce electric field gradient is wanted  */
+        for (int ia=0;ia<simu->nion;ia++){
+            for(size_t i=0;i<3;i++){
+                ions[ia].muia[i]=mu_ind[ia][i];
+            }
+        }
+        //save some coul info
+        bool lqch_=field->coul->lqch;
+        bool ldip_=field->coul->ldip;
+        bool lqua_=field->coul->lqua;
+        bool ldmp_=field->coul->ldmp;
+        field->coul->lqch=false;
+        field->coul->ldip=true;
+        field->coul->lqua=false;
+        field->coul->ldmp=false;
+                                                                //                       forces stress    ef    efg   dir   rec  inpim  update_sf
+        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &u_coul_ind, ef_ind, false,  false,  true, false, true, true, true, false);
+        field->coul->lqch=lqch_;
+        field->coul->ldip=ldip_;
+        field->coul->lqua=lqua_;
+        field->coul->ldmp=ldmp_;
+
+        /* ef = ef_stat + ef_ind */
+        for (int ia=0;ia<simu->nion;ia++){
+            for (int i=0;i<3;i++){
+                ef[ia][i] = ef_stat[ia][i] + ef_ind[ia][i];
+            }
+        }
+#ifdef DEBUG_EFIELD_SCF_PIM
+#define SAMPLE 10
+        for(size_t ia=0;ia<SAMPLE;ia++){
+            printf("ef_stat : ");
+            for (size_t k=0;k<3;k++){
+                printf(ee,ef_stat[ia][k]);
+            }
+            printf("ef_ind : ");
+            for (size_t k=0;k<3;k++){
+                printf(ee,ef_ind[ia][k]);
+            }
+            printf("ef : ");
+            for (size_t k=0;k<3;k++){
+                printf(ee,ef[ia][k]);
+            }
+            putchar('\n');
+        }
+#endif
+        u_coul_pol = u_coul_stat - u_coul_ind;
+
+        /* corrector */
+        if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions,types,pim,md,mu_ind,ef,2);
+
+
+        rmsd=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef);
+        if ( iopnode(md->istep,md->npas,md->nprint ) )  {
+            printf("  scf: %5d  "ee3"\n",iscf+1,uupol*COUL_UNIT,u_coul_pol*COUL_UNIT,rmsd);
+        }
+        iscf+=1;
+    }
+
+    //store induced dipole at t
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ions[ia].dipia_ind[0][i]=mu_ind[ia][i];
+        }
+    }
+    if ( iopnode(md->istep,md->npas,md->nprint ) )  {
+        putchar('\n');
+        printf("  scf converged in %d iterations, rmsd %e\n",iscf,rmsd);
+        putchar('\n');
+#ifdef DEBUG_ASPC
+        printf("  ASPC scf dipia_ind ");
+        for (int k=0;k<pim->extrapolate_order;k++){
+            printf("%e ",ions[0].dipia_ind[k][0]);
+        }
+        printf("-> mu_ind %e\n",mu_ind[0][0]);
+#endif
+    }
+
+    *upol=uupol*COUL_UNIT;
+    free(ef);
+    free(ef_stat);
+    free(ef_ind);
+
+}
+
+/******************************************************************************/
+/*  order of extrapolation is k+1 of Kolafa original derivation.              */
+/*  zero order is simply the previous step                                    */
+/*  if key == 1 => predictor                                                  */
+/*  if key == 2 => corrector                                                  */
+/******************************************************************************/
+void extrapolate_dipole_aspc(bool ionode, size_t nion, Ion* ions, IonType* types, PIMInfo* pim, MDInfo* md, double (*mu_ind)[3] , double (*ef)[3], int key ){
+
+    double B_ASPC[MAX_EXTRAPOLATE_ORDER+1], W_ASPC;
+    int ext_ord;
+
+    double (*mu_save)[3];
+    mu_save=malloc(nion*sizeof(*mu_save));
+
+    // switch to lower order of extrapolation
+    // if time step is not large enough to store previous dipoles steps
+    if ( md->istep >= pim->extrapolate_order+1 ) {
+        ext_ord = pim->extrapolate_order;
+    }
+    else {
+        if ( ! md->istep ) { //if istep > 0
+            ext_ord = 0;
+        }
+        else {
+          ext_ord = md->istep - 1;
+        }
+    }
+    switch (ext_ord) {
+        default:
+            pError("value of aspc extrapolation order not available should be 0<= extrapolate_order <= 5\n");
+            exit(-1);
+            break;
+        case 0:
+            B_ASPC[0] = 1.0;
+            W_ASPC    = 0.0;
+            break;
+        case 1:
+            B_ASPC[0] =  2.0;
+            B_ASPC[1] = -1.0;
+            W_ASPC    =  2.0/3.0;
+            break;
+        case 2:
+            B_ASPC[0] =  2.5;
+            B_ASPC[1] = -2.0;
+            B_ASPC[2] =  0.5;
+            W_ASPC    =  0.6;
+            break;
+        case 3:
+            B_ASPC[0] =  2.8;
+            B_ASPC[1] = -2.8;
+            B_ASPC[2] =  1.2;
+            B_ASPC[3] = -0.2;
+            W_ASPC    =  4.0/7.0;
+            break;
+        case 4:
+            B_ASPC[0] =  3.0;
+            B_ASPC[1] = -24.0/7.0;
+            B_ASPC[2] =  27.0/14.0;
+            B_ASPC[3] = -4.0/7.0;
+            B_ASPC[4] =  1.0/14.0;
+            W_ASPC    =  5.0/9.0;
+            break;
+        case 5 :
+            B_ASPC[0] =  22.0/7.0;
+            B_ASPC[1] = -55.0/14.0;
+            B_ASPC[2] =  55.0/21.0;
+            B_ASPC[3] = -22.0/21.0;
+            B_ASPC[4] =  5.0/21.0;
+            B_ASPC[5] = -1.0/42.0;
+            W_ASPC    =  6.0/11.0;
+            break;
+    }
+
+    /* predictor */
+    if (key == 1) {
+
+        for (int ia=0;ia<nion;ia++){
+            for (int i=0;i<3;i++){
+                mu_ind[ia][i]=0.0;
+            }
+            for (int k=0;k<ext_ord+1;k++){
+                for (int i=0;i<3;i++){
+                    mu_ind[ia][i]+=B_ASPC[k]*ions[ia].dipia_ind[k][i];
+                }
+            //    if (!ia) printf("inside predictor %d %lf %lf\n",k,ions[ia].dipia_ind[k][0],mu_ind[k][0]);
+            }
+            for (int k=ext_ord+1;k>0;k--){
+                for (int i=0;i<3;i++){
+                    ions[ia].dipia_ind[k][i]=ions[ia].dipia_ind[k-1][i];
+                }
+            }
+        }
+    }
+
+    /* corrector */
+    if (key == 2) {
+        /* -------------------------*/
+        /* save induced moment      */
+        for (int ia=0;ia<nion;ia++){
+            for (int i=0;i<3;i++){
+                mu_save[ia][i] = mu_ind[ia][i];
+            }
+        }
+        /* -------------------------*/
+        induced_moment(nion, ions, types, mu_ind, ef);
+        /* -------------------------*/
+        /* correction mu_ind = W mu_ind + (1-W) mu_prev */
+        for (int ia=0;ia<nion;ia++){
+            for (int i=0;i<3;i++){
+                mu_ind[ia][i] = mu_ind[ia][i]*W_ASPC + (1.0 - W_ASPC)*mu_save[ia][i];
+            }
+        }
+    }
+
+    free(mu_save);
+
+}
+
+/******************************************************************************/
+/* Root mean square deviation :                                               */
+/*          mu = alpha E                                                      */
+/*      rmsd = sqrt ((mu/alpha -E)^2/ npol )                                  */
+/******************************************************************************/
+double get_rmsd_mu(size_t nion, Ion* ions, IonType* types, double (*mu)[3], double (*ef)[3]){
+
+    double rmsd=0.0;
+    int npol=0;
+    int it;
+
+    for (int ia=0;ia<nion;ia++){
+        it = ions[ia].typia;
+        if (!types[it].lpolar) continue;
+        npol += 1;
+        for (int i=0;i<3;i++){
+            if (ions[ia].polia[i][i] != 0.0 ){
+                rmsd+= (mu[ia][i] / ions[ia].polia[i][i] - ef[ia][i])*
+                       (mu[ia][i] / ions[ia].polia[i][i] - ef[ia][i]);
+            }
+        }
+    }
+    return sqrt(rmsd/(double)npol);
+}
+
+/******************************************************************************/
+/* this subroutine calculates the induced moment from the total electric
+   field and the polarizability tensor
+   Basically used in the SCF loop to get induced_moment.
+
+   \f$ \mu_{i,\alpha} =  p_{i,\alpha,\beta} * E_{i,\beta} \f$
+
+   in  : ef electric field vector define at ion position
+   out : mu_ind induced electric dipole define at ion position
+   polia is the polarizability tensor
+ ******************************************************************************/
+void induced_moment(size_t nion, Ion* ions, IonType* types, double (*mu_ind)[3], double (*ef)[3]){
+
+    int it;
+    /*
+    ---------------------------------------------------------------
+    \mu_{i,\alpha} =  alpha_{i,\alpha,\beta} * E_{i,\beta}
+    ---------------------------------------------------------------
+    note on units :
+    everything are in internal units :
+        [ Efield ] = e / A^2
+        [ polia  ] = A ^ 3
+        [ mu_ind ] = e A
+    ---------------------------------------------------------------
+    */
+    for (int ia=0;ia<nion;ia++){
+        it = ions[ia].typia;
+        if (!types[it].lpolar) continue;
+        for (int i=0;i<3;i++){
+            mu_ind[ia][i]=0.0;
+            for (int j=0;j<3;j++){
+                mu_ind[ia][i] += ions[ia].polia[j][i]*ef[ia][j];
+            }
+        }
+    //    fprintf(stderr,"inside induced_moment"ee3,mu_ind[ia][0],mu_ind[ia][1],mu_ind[ia][2]);
+    //    fprintf(stderr,"\n");
+    }
+}
+
+/******************************************************************************/
+void info_pim(bool ionode, PIMInfo* pim){
+    if (ionode) {
+        printlabel(true, "PIM info");
+        switch (pim->algo) {
+            case 0 :
+                printf("SCF algorithm\n");
+                putchar('\n');
+                printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
+                printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
+                break;
+            case 1 :
+                printf("SCF algorithm by kO\n");
+                printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
+                printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
+                printf("omegakO               : %e\n",pim->omegakO);
+
+                break;
+        }
+        switch (pim->algo_extrapolate_dipole) {
+            case 0 :
+                printf("polynomial extrapolation\n");
+                break;
+            case 1 :
+                printf("ASPC (Always Stable Predictor Corrector) extrapolation\n");
+                putchar('\n');
+                printf("extrapolate order : %d\n",pim->extrapolate_order);
+                break;
+        }
+        printf("convergence tolerance : %e\n",pim->conv_tol_ind);
+    }
+}
+
+
+/******************************************************************************/
+void init_pim(bool ionode, char* filename, PIMInfo* pim){
+
+    // default values
+    //allwd_algo
+    for (size_t k=0;k<SIZE_ALLOWED_PIM;k++){
+        strcpy_allwd(k,pim->allwd_algo[k],PIM);
+    }
+    //allwd_algo_extrapolate_dipole
+    for (size_t k=0;k<SIZE_ALLOWED_EXTRAPOLATE_DIPOLE;k++){
+        strcpy_allwd(k,pim->allwd_algo[k],EXTRAPOLATE_DIPOLE);
+    }
+    char buffer[MAX_LEN+1];
+    FILE* fp=fopenp(ionode, filename,"r");
+
+    while (EOF != fscanf(fp, "%s\n", buffer)) {
+        read_double(ionode,fp,buffer,"omegakO",&pim->omegakO);
+        read_double(ionode,fp,buffer,"conv_tol_ind",&pim->conv_tol_ind);
+        read_int(ionode,fp,buffer,"extrapolate_order",&pim->extrapolate_order);
+        read_int(ionode,fp,buffer,"min_scf_pim_iter",&pim->min_scf_pim_iter);
+        read_int(ionode,fp,buffer,"max_scf_pim_iter",&pim->max_scf_pim_iter);
+        read_string(ionode,fp,buffer,"algo_pim",&pim->algo, PIM);
+        read_string(ionode,fp,buffer,"algo_extrapolate_dipole",&pim->algo_extrapolate_dipole, EXTRAPOLATE_DIPOLE);
+        //algo_pim scfkO
+        //omegakO 0.7
+        //conv_tol_ind  1e-6
+        //algo_extrapolate_dipole aspc
+        //extrapolate_order 2
+        //min_scf_pim_iter 10
+        //max_scf_pim_iter 100
+    }
+    fclosep(ionode,fp);
+    if (pim->extrapolate_order>MAX_EXTRAPOLATE_ORDER) {
+        if ( ionode ) printf("WARNING : extrapolate_order (PIM) will be changed according to MAX_EXTRAPOLATE_ORDER value\n");
+        if ( ionode ) printf("extapolate_order %d -> %d \n",pim->extrapolate_order,MAX_EXTRAPOLATE_ORDER);
+        pim->extrapolate_order=5;
+    }
+    info_pim(ionode,pim);
+}
+/******************************************************************************/
+void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, PIMInfo* pim, MDInfo* md, double *upol){
+
+#ifdef DEBUG_DIPOLE
+    printf("inside get_dipoles\n");
+#endif
+    // save current forces
+    double *fx_s,*fy_s,*fz_s;
+    fx_s=malloc(simu->nion*sizeof(*fx_s));
+    fy_s=malloc(simu->nion*sizeof(*fy_s));
+    fz_s=malloc(simu->nion*sizeof(*fz_s));
+    for (int ia=0;ia<simu->nion;ia++){
+        fx_s[ia]=ions[ia].fx;
+        fy_s[ia]=ions[ia].fy;
+        fz_s[ia]=ions[ia].fz;
+    }
+    // allocate and set to zero
+    double (*mu_ind)[3];
+    mu_ind=malloc(simu->nion*sizeof(*mu_ind));
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            mu_ind[ia][i]=0.0;
+        }
+    }
+    //pim algo !
+    switch (pim->algo) {
+        case 0 :
+            momentpolaSCF(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, upol);
+            break;
+        case 1 :
+            momentpolaSCFkO(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, upol);
+            break;
+    }
+    // induced dipoles + static dipoles 
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ions[ia].muia[i] = ions[ia].dipia[i] + mu_ind[ia][i];
+        }
+#ifdef DEBUG_DIPOLE
+            printf("ia %d mu_ind %e %e %e\n",ia,mu_ind[ia][0],mu_ind[ia][1],mu_ind[ia][2]);
+#endif
+    }
+    free(mu_ind);
+    //restore current forces
+    for (int ia=0;ia<simu->nion;ia++){
+        ions[ia].fx=fx_s[ia];
+        ions[ia].fy=fy_s[ia];
+        ions[ia].fz=fz_s[ia];
+    }
+    free(fx_s);
+    free(fy_s);
+    free(fz_s);
+#ifdef DEBUG_DIPOLE
+    printf("out of get_dipoles\n");
+#endif
+}
+
