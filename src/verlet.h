@@ -11,7 +11,7 @@ typedef struct VERLETL
     size_t updatevl;
 } VerletL;
 
-VerletL* gen_verletlist(bool ionode, Global* simu, char* label, double cut);
+VerletL* init_verletlist(bool ionode, Global* simu, char* label, double cut);
 void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field);
 void free_verletlist(VerletL* vlist);
 void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, VerletL* vlist, FieldInfo* field, MDInfo* md);

@@ -18,6 +18,25 @@
     #define DEBUG_DIPOLE
 #endif
 
+void updateCoulInfo(CoulInfo* coul,bool lqch, bool ldip, bool ldmp, bool lqua, bool lpim)
+{
+    coul->lqch=lqch;
+    coul->ldip=ldip;
+    coul->ldmp=ldmp;
+    coul->lqua=lqua;
+    coul->lpim=lpim;
+}
+
+void copyCoulInfo(CoulInfo source, CoulInfo* destination)
+{
+    destination->lqch=source.lqch;
+    destination->ldip=source.ldip;
+    destination->ldmp=source.ldmp;
+    destination->lqua=source.lqua;
+    destination->lpim=source.lpim;
+}
+
+
 /******************************************************************************/
 void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, CoulInfo* coul){
 
@@ -92,15 +111,13 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
         }
     }
     for (int it =0; it<simu->ntype; it++){
-        for (int jt =0; jt<simu->ntype; jt++){
             for (int kt =0; kt<simu->ntype; kt++){
-                if(types[jt].lpoldamping[it][kt]) coul->ldmp=true;
-                types[jt].lpoldamping[kt][it] = types[jt].lpoldamping[it][kt];
-                types[jt].pol_damp_b[kt][it] = types[jt].pol_damp_b[it][kt];
-                types[jt].pol_damp_c[kt][it] = types[jt].pol_damp_c[it][kt];
-                types[jt].pol_damp_k[kt][it] = types[jt].pol_damp_k[it][kt];
+                if(types[it].lpoldamping[it][kt]) coul->ldmp=true;
+                types[it].lpoldamping[kt][it] = types[it].lpoldamping[it][kt];
+                types[it].pol_damp_b[kt][it] = types[it].pol_damp_b[it][kt];
+                types[it].pol_damp_c[kt][it] = types[it].pol_damp_c[it][kt];
+                types[it].pol_damp_k[kt][it] = types[it].pol_damp_k[it][kt];
             }
-        }
     }
 
     if (coul->ldmp)  get_TT_damp();
@@ -110,18 +127,23 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
         exit(-1);
     }
 
-    info_coulombic(ionode, coul);
+    info_coulombic(ionode, simu, types, coul);
 }
 /******************************************************************************/
-void info_coulombic(bool ionode, CoulInfo* coul){
+void info_coulombic(bool ionode, Global* simu, IonType* types, CoulInfo* coul){
+    double qtot=0.0;
+    double qtot2=0.0;
+    double qit;
+    for (size_t it=0;it<simu->ntype;it++){
+        qit=types[it].qit*types[it].nionit;
+        qtot+=qit;
+        qtot2+=qit*qit;    
+    }
     if (ionode) {
-        SEPARATOR;
-        printf("coulombic field info\n");
-        LSEPARATOR;
-        printf("coulombic potential\n");
-        LSEPARATOR;
-        putchar('\n');
+        printlabel(true, "Coulombic potential");
         if ( (coul->ldip) || (coul->lqch) ) {
+            printf("total charge q   : %lf\n",qtot);
+            printf("total charge q^2 : %lf\n",qtot2);
             if (coul->lqch) {
                 printf("charge-charge interaction : \n");
                 putchar('\n');
@@ -147,6 +169,29 @@ void info_coulombic(bool ionode, CoulInfo* coul){
                 printf(" Vij =  ---------------- \n");
                 printf("             rij^3       \n");
                 putchar('\n');
+            }
+            if ( coul->lpim) {
+                printf("polarizabilities on atoms\n");
+                if ( coul->ldmp ) printf("electric field damping applied to polarizable atoms\n");
+                for (size_t it=0;it<simu->ntype;it++){
+                    if (types[it].lpolar) {
+                        printf("polarizability on type %s : \n",types[it].atypit);
+                        print_tensor(true, "polit", types[it].polit, 1.0);
+
+                        if ( coul->ldmp ) {
+                            printf("damping functions :\n");
+                            printf("                    b           c              k\n");
+                            for (size_t jt=0;jt<simu->ntype;jt++){ 
+                                printf("%s - %s : \n",types[it].atypit,types[jt].atypit);
+                                printf("        %12.4lf %12.4lf %12d \n",types[it].pol_damp_b[it][jt], types[it].pol_damp_c[it][jt], types[it].pol_damp_k[it][jt]);
+                                printf("     (  %12.4lf %12.4lf %12d)\n",types[it].pol_damp_b[jt][it], types[it].pol_damp_c[jt][it], types[it].pol_damp_k[jt][it]);
+                            }
+                        }
+                        putchar('\n');
+                    } else {
+                        printf("no polarizability on type %s \n",types[it].atypit);
+                    }
+                }
             }
         }
     }

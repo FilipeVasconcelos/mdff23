@@ -3,7 +3,7 @@
 #define CONSTANTS_H
 
 #define MAX_LEN 256 
-#define NTYPEMAX 16
+#define NTYPEMAX 8 
 #define NPAIRSMAX 136 
 #define LOWERCASE 97
 /*
@@ -45,9 +45,10 @@ density       : atomic mass unit / angstrom^3
 #define TIME_UNIT  98.2269514139276       // unit of time picosecond => angstrom * ( atomicmassunit / eV ) ** 0.5
 #define PRESS_UNIT  0.00624150964712042   // GPa => internal unit of pressure (eV/A^3)
 #define RHO_UNIT    1.660538782         
-#define COUl_UNI   14.3996441494161    
+#define COUL_UNIT   14.3996441494161    
 
-#define PI         3.1415926535897932384626433832795028841971693993751 /* pi  */
+//#define PI         3.1415926535897932384626433832795028841971693993751 /* pi  */
+#define PI         3.14159265358979323846264338327950L
 #define TPI        6.2831853071795864769252867665590057683943387987502  /* 2pi */
 #define SQRT_PI    1.7724538509055160272981674833411451827975494561224  /* sqrt(pi) */
 

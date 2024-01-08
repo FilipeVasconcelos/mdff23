@@ -16,16 +16,20 @@ Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Ce
     simu->rhoN=(double)simu->nion * C->inveOmega;
     strcpy(simu->configname,configname);
     simu->fposff=0;
+    simu->ftrajff=0;
     /* gen allowed input strings for integrator */
-    strcpy(simu->allwd_fposff[0],"rnn"); /* only positions */
-    strcpy(simu->allwd_fposff[1],"rvn"); /* positions + velocities */
-    strcpy(simu->allwd_fposff[2],"rvf"); /* positions + velocities + forces */
+    for (size_t k=0;k<SIZE_ALLOWED_FORMAT_FF;k++){
+        strcpy_allwd(k,simu->allwd_format_ff[k],FORMAT_FF);
+    }
     simu->skindiff=0.15;
     simu->lstatic=false;
     simu->lverletL=true;
     simu->lpstress=false;
     simu->lrdf=false;
+    simu->lmd=true;
     global_controlf(ionode,filename,simu);
+    simu->cutlrsq=simu->cutlongrange*simu->cutlongrange;
+    simu->cutsrsq=simu->cutshortrange*simu->cutshortrange;
     return simu;
 }
 // ****************************************************************************
@@ -34,7 +38,8 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     FILE* fp=fopenp(ionode, filename,"r");
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
-        read_string(ionode,fp,buffer,"fposff",&simu->fposff, FPOSFF);
+        read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
+        read_string(ionode,fp,buffer,"ftrajff",&simu->ftrajff, FORMAT_FF);
         read_bool(ionode,fp,buffer,"lverletL",&simu->lverletL);
         read_bool(ionode,fp,buffer,"lstatic",&simu->lstatic);
         read_bool(ionode,fp,buffer,"lreduced",&simu->lreduced);
@@ -52,12 +57,18 @@ void global_controlf(bool ionode,char* filename,Global* simu){
 // ****************************************************************************
 void info_global(bool ionode, Global* simu){
     if (ionode) {
-        SEPARATOR;
-        LSEPARATOR;
-        printf("configname                      : %s\n",simu->configname);
-        printf("number of types  (ntype)        : %zu\n",simu->ntype);
-        printf("number of ions   (nion)         : %zu\n",simu->nion);
-        printf("number density   (rhoN)         : %lf\n",simu->rhoN);
+        printlabel(true, "Global information");
+        if (simu->lrdf) {
+            printf("Radial Distribution calculation  lrdf : \n");
+        }
+        else if ((simu->lstatic) || (simu->lmd))  { 
+            printf("configname                      : %s \n",simu->configname);
+            printf("number of types  (ntype)        : %zu\n",simu->ntype);
+            printf("number of ions   (nion)         : %zu\n",simu->nion);
+            printf("number density   (rhoN)         : %lf\n",simu->rhoN);
+            printf("format input/output POSFF       : %s \n",simu->allwd_format_ff[simu->fposff]);
+            printf("format input/output TRAJFF      : %s \n",simu->allwd_format_ff[simu->ftrajff]);
+        }
         putchar('\n');
     }
 }

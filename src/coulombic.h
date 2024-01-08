@@ -17,5 +17,7 @@ typedef struct CoulInfo {
 /* ****************************************************************************/
 void sample_field_coulombic(bool ionode, Global* simu,Ion* ions, char* label, double (*ef)[3],double (*efg)[3][3]);
 void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, CoulInfo* coul);
-void info_coulombic(bool ionode, CoulInfo* coul);
+void info_coulombic(bool ionode, Global* simu, IonType* types, CoulInfo* coul);
+void copyCoulInfo(CoulInfo source, CoulInfo* destination);
+void updateCoulInfo(CoulInfo* coul,bool lqch, bool ldip, bool ldmp, bool lqua, bool lpim);
 #endif

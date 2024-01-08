@@ -18,7 +18,7 @@
 #ifdef DEBUG
     #define DEBUG_NMLJ
 #endif
-#define DEBUG_
+//#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_NMLJ
 #endif
@@ -38,6 +38,10 @@ double addtruncU(int p1 , int p2, double srp, double srq, NmljInfo* nmlj){
 
 /******************************************************************************/
 void default_nmlj(Global* simu,NmljInfo* nmlj){
+    //trunclabel 
+    for (size_t k=0;k<SIZE_ALLOWED_TRUNCATION;k++){
+        strcpy_allwd(k,nmlj->allwd_truncation[k],TRUNCATION);
+    }
     for ( int it=0;it<simu->ntype; it++){
         for ( int jt=0; jt<simu->ntype; jt++){
             nmlj->plj[it][jt]=6.0;
@@ -57,10 +61,6 @@ void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonTyp
     double srcut3,pp,qq,ppqq,ut,pt,epsppqq,srq,srp,sr,sr2,qq3,pp3;
     double one16 = (1.0 / 6.0) ;
     double two16 = pow(2.0,one16);
-
-    strcpy(nmlj->trunclabel[0],"no");
-    strcpy(nmlj->trunclabel[1],"linear");
-    strcpy(nmlj->trunclabel[2],"quadratic");
 
     default_nmlj(simu,nmlj);
 
@@ -147,7 +147,7 @@ V  =   ------- |  p | ------- |    -  q  | --------|    |   +  c1 r^2  -  c2 wit
                 nmlj->sigmalj[jt][it]=nmlj->sigmalj[it][jt];
                 nmlj->epslj[jt][it]=nmlj->epslj[it][jt];
             }
-            srcut3=field->srcutsq*simu->cutshortrange;
+            srcut3=simu->cutsrsq*simu->cutshortrange;
             pp=nmlj->plj[it][jt];qq=nmlj->qlj[it][jt];
             pp3=pp-3.0; qq3=qq-3.0;
 
@@ -167,14 +167,14 @@ V  =   ------- |  p | ------- |    -  q  | --------|    |   +  c1 r^2  -  c2 wit
             // p*q
             epsppqq=nmlj->epsqp[it][jt];
             ppqq = pp * qq;
-            sr2=nmlj->sigsq[it][jt]/field->srcutsq;
+            sr2=nmlj->sigsq[it][jt]/simu->cutsrsq;
             sr=sqrt(sr2);
             srp=pow(sr,pp);
             srq=pow(sr,qq);
             //trunctype = 1
             nmlj->uc[it][jt]=epsppqq*(pp*srq-qq*srp);
             //trunctype = 2
-            nmlj->c1[it][jt]=epsppqq*ppqq/(2.0*field->srcutsq) * (srq-srp);
+            nmlj->c1[it][jt]=epsppqq*ppqq/(2.0*simu->cutsrsq) * (srq-srp);
             nmlj->c2[it][jt]=0.5*epsppqq*((2.0*pp+ppqq)*srq-
                                           (2.0*qq+ppqq)*srp);
             // tail energy
@@ -195,7 +195,6 @@ V  =   ------- |  p | ------- |    -  q  | --------|    |   +  c1 r^2  -  c2 wit
 
 /******************************************************************************/
 void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) {
-    printf("debug : inside engforce_nmlj_pbc\n");
     NmljInfo* nmlj=field->nmlj;
     double rxi,ryi,rzi;
     double rxij,ryij,rzij;
@@ -220,20 +219,22 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
             ttau[i][j]=0.0;
         }
     }
+    /***************************************
+            cartesian to direct
+     ***************************************/
     for(size_t ia=0; ia < simu->nion; ia++) {
         sumfx[ia]=0.0; sumfy[ia]=0.0; sumfz[ia]=0.0;
         kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
     }
 
-#ifdef DEBUG_NMLJ
     size_t counttest=0;
-#endif
 
-    #pragma omp parallel default(none) shared(uu,ttau,simu,field,ions,simuCell,nmlj,thermo,sumfx,sumfy,sumfz)  private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij,counttest)
+    #pragma omp parallel default(none) \
+                         shared(uu,ttau,simu,field,ions,simuCell,nmlj,thermo,sumfx,sumfy,sumfz)  \
+                        private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij,counttest)
     {
         #pragma omp for reduction (+:uu,ttau,sumfx[:simu->nion],sumfy[:simu->nion],sumfz[:simu->nion]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
-        //for(ia=0;ia<simu->nion;ia++) {
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
             rzi = ions[ia].rz;
@@ -263,7 +264,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                     rzij = rzi - ions[ja].rz;
                     pbc(&rxij,&ryij,&rzij,simuCell->A);
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
-                    if ( rijsq < field->srcutsq ) {
+                    if ( rijsq < simu->cutsrsq ) {
                         p1 = ions[ia].typia;
                         p2 = ions[ja].typia;
                         sr2 = nmlj->sigsq[p1][p2] / rijsq;
@@ -318,11 +319,9 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
    // statime(8);
     MPI_Allreduce_sumDouble(&thermo->u_lj,1);
     MPI_Allreduce_sumDouble(&thermo->pvir_lj,1);
-    for (size_t ia=0; ia < simu->nion; ia++) {
-        MPI_Allreduce_sumDouble(&sumfx[ia],1);
-        MPI_Allreduce_sumDouble(&sumfy[ia],1);
-        MPI_Allreduce_sumDouble(&sumfz[ia],1);
-    }
+    MPI_Allreduce_sumDouble(sumfx,simu->nion);
+    MPI_Allreduce_sumDouble(sumfy,simu->nion);
+    MPI_Allreduce_sumDouble(sumfz,simu->nion);
     MPI_Allreduce_sumDouble(thermo->tau_lj[0],3);
     MPI_Allreduce_sumDouble(thermo->tau_lj[1],3);
     MPI_Allreduce_sumDouble(thermo->tau_lj[2],3);
@@ -362,7 +361,7 @@ void info_nmlj(bool ionode, Global* simu, NmljInfo* nmlj , IonType* types){
         putchar('\n');
         putchar('\n');
         printf("cutoff      = %-6.2f \n",simu->cutshortrange);
-        printf("truncation  = %s (%d)\n",nmlj->trunclabel[nmlj->trunctype],nmlj->trunctype);
+        printf("truncation  = %s (%d)\n",nmlj->allwd_truncation[nmlj->trunctype],nmlj->trunctype);
         printf("long range correction (energy)   : "ee"\n",nmlj->utail);
         printf("long range correction (pressure) : "ee"\n",nmlj->ptail);
         LSEPARATOR;

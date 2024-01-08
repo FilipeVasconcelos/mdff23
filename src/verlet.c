@@ -21,7 +21,7 @@
 #endif
 
 /*******************************************************************************/
-VerletL* gen_verletlist(bool ionode, Global* simu, char* label, double cut){
+VerletL* init_verletlist(bool ionode, Global* simu, char* label, double cut){
 
     if ( ionode ) printf("allocate Verlet List %s\n",label);
     VerletL* vlist=malloc(sizeof(*vlist));
@@ -51,23 +51,25 @@ void free_verletlist(VerletL* vlist){
 /*******************************************************************************/
 void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field){
 
-    VerletL* verlet_nb=field->verlet_nb;
-   // if (field->lcoulombic) VerletL* verlet_coul=field->verlet_coul;
-    double rskinsq_nb=verlet_nb->cut*verlet_nb->cut;
-    //double rskinsq_coul=verlet_coul->cut*verlet_coul->cut;
     double rxi,ryi,rzi;
     double rxij,ryij,rzij;
     double rijsq;
+    bool lnonbonded= field->lnonbonded;
+    bool lcoulombic= field->lcoulombic;
+    VerletL* verlet_nb=field->verlet_nb;
+    double rskinsq_nb=verlet_nb->cut*verlet_nb->cut;
     int icount_nb,k_nb;
-    //int icount_coul,k_coul;
+    VerletL* verlet_coul=field->verlet_coul;
+    double rskinsq_coul=verlet_coul->cut*verlet_coul->cut;
+    int icount_coul,k_coul;
 
     for(int k=0;k<simu->nion*VNLMAX;k++){
-        verlet_nb->list[k]=0;
-    //    verlet_coul->list[k]=0;
+        if (lnonbonded) verlet_nb->list[k]=0;
+        if (lcoulombic) verlet_coul->list[k]=0;
     }
     for(int k=0;k<simu->nion;k++) {
-        verlet_nb->point[k]=0;
-    //    verlet_coul->point[k]=0;
+        if (lnonbonded) verlet_nb->point[k]=0;
+        if (lcoulombic) verlet_coul->point[k]=0;
     }
     /***************************************
             cartesian to direct
@@ -77,13 +79,13 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
     //}
 
     icount_nb=0;
-    //icount_coul=0;
+    icount_coul=0;
     for(size_t ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
         rxi = ions[ia].rx;
         ryi = ions[ia].ry;
         rzi = ions[ia].rz;
         k_nb=0;
-      //  k_coul=0;
+        k_coul=0;
         for(size_t ja=0;ja<simu->nion;ja++){
             if( ((ia>ja) && ((ia+ja)%2==0)) ||
                 ((ia<ja) && ((ia+ja)%2!=0)) ) {
@@ -93,7 +95,7 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
                 pbc(&rxij,&ryij,&rzij,simuCell->B);
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                 // non bonded sphere
-                if (rijsq<=rskinsq_nb){
+                if ( (lnonbonded) && (rijsq<=rskinsq_nb) ) {
                     verlet_nb->list[icount_nb]=ja;
                     icount_nb+=1;
                     k_nb+=1;
@@ -102,21 +104,21 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
                     }
                 }
                 // coulomb sphere
-        /*        if (rijsq<=rskinsq_coul){
+                if ( (lcoulombic) && (rijsq<=rskinsq_coul) ) {
                     verlet_coul->list[icount_coul]=ja;
                     icount_coul+=1;
                     k_coul+=1;
                     if ( (icount_coul < 0) || (icount_coul>=VNLMAX*simu->nion)) {
                         pError("out of bound in gen_verletlist\n");
                     }
-                }*/
+                }
             }
         }
-        verlet_nb->point[ia]=icount_nb-k_nb;
-  //      verlet_coul->point[ia]=icount_coul-k_coul;
+        if (lnonbonded) verlet_nb->point[ia]=icount_nb-k_nb;
+        if (lcoulombic) verlet_coul->point[ia]=icount_coul-k_coul;
     }
-    verlet_nb->point[simu->atomDec->iaEnd]=icount_nb;
-  //  verlet_coul->point[simu->atomDec->iaEnd]=icount_coul;
+    if (lnonbonded) verlet_nb->point[simu->atomDec->iaEnd]=icount_nb;
+    if (lcoulombic) verlet_coul->point[simu->atomDec->iaEnd]=icount_coul;
 #ifdef DEBUG_VERLET_NB
     for(size_t ia=0;ia<simu->nion;ia++) {
         printf("ia : %zu nombre de ion dans la sphere NB : %d\n",ia,verlet_nb->point[ia+1]-verlet_nb->point[ia]);

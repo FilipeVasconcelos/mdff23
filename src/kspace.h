@@ -2,8 +2,9 @@
 #define KSPACE_H
 #include "constants.h"
 #include "mpiff.h"
-
-typedef struct KMESH {
+#include "ewald.h"
+#include "coulombic.h"
+typedef struct Kmesh {
 int                      nk; /* total number of kpoints                                          */
 int                 kmax[3]; /* nb of kpts in each recip. direction in ewald sum.                */
 double          *kx,*ky,*kz; /* kpoints mesh  array dimension [nk]                               */
@@ -16,17 +17,16 @@ double              **skria; /* sin( k r )                                      
 double              *rhon_R; /* Re ( charge density )                                            */
 double              *rhon_I; /* Im ( charge density )                                            */
 double                 *str; /* (rhonk_R*rhonk_R + rhonk_I*rhonk_I) * Ak                         */
-DEC                  kptDec; /* k-point decomposition                                            */
+Dec*                  kptDec; /* k-point decomposition                                            */
 } Kmesh;
 
-void init_kspace(Kmesh* kcoul);
-void free_kspace(Kmesh* kcoul);
-void set_param_kmesh(KMESH *km,double alpha);
-void reorder_kmesh(KMESH *km);
-void struct_fact();
-void struct_fact_rhon(int ik, double *q,double (*mu)[3], bool lqchtask, bool ldiptask, 
-                      double *rhonk_R, double *rhonk_I);
-void charge_density_q(int ik, double *q);
-void charge_density_mu(int ik, double (*mu)[3]);
-void charge_density_qmu(int ik, double *q, double (*mu)[3] );
+void init_kspace(Global* simu,Cell* simuCell, Kmesh* km, double alpha, int kES[3]);
+void free_kspace(Kmesh* km);
+void set_param_kmesh(Kmesh *km,Cell* simuCell, double alpha);
+void reorder_kmesh(Kmesh *km);
+void struct_fact(size_t nion, Ion* ions, Kmesh* km);
+void struct_fact_rhon(Kmesh* km, Ion* ions, size_t nion, int ik, bool lqch, bool ldip, double *rhonk_R,double *rhonk_I);
+void charge_density_q(Kmesh* km, Ion* ions, size_t nion, int ik);
+void charge_density_mu(Kmesh* km, Ion* ions, size_t nion, int ik);
+void charge_density_qmu(Kmesh* km, Ion* ions, size_t nion, int ik);
 #endif

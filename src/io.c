@@ -39,8 +39,20 @@ void fclosep(bool ionode, FILE* fp) {
 void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var){
     if (strcmp(buffer,strvar) == 0 ) {
         if (fscanf(fp,"%d",var)==EOF){
-            pErrorVar("reading variable",strvar);
+            pErrorVar("reading variable ",strvar);
             exit(1);
+        }
+    }
+}
+/******************************************************************************/
+void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var[], size_t size){
+    if (strcmp(buffer,strvar) == 0 ) {
+        for(size_t k=0;k<size;k++){
+            if (fscanf(fp,"%d",&var[k])==EOF){
+                pErrorVar("reading variable array ",strvar);
+                printf("     at index :%zu",k);
+                exit(1);
+            }
         }
     }
 }
@@ -48,12 +60,11 @@ void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var
 void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, double* var){
     if (strcmp(buffer,strvar) == 0 ) {
         if (fscanf(fp,"%lf",var)==EOF){
-            pErrorVar("reading variable",strvar);
+            pErrorVar("reading variable ",strvar);
             exit(1);
         }
     }
 }
-
 /******************************************************************************/
 void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype, char* strvar, double var[][NTYPEMAX]){
     if (strcmp(buffer,strvar) == 0 ) {
@@ -61,7 +72,7 @@ void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype,
             for(int jt=0;jt<ntype;jt++){
                 if (jt >= it) {
                     if (fscanf(fp,"%lf",&var[it][jt])==EOF){
-                        pErrorVar("reading variable",strvar);
+                        pErrorVar("reading variable ",strvar);
                         exit(1);
                     }
                 }
@@ -76,7 +87,7 @@ void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index
             (*index)++;
         }
         else {
-            pErrorVar("reading variable",strvar);
+            pErrorVar("reading variable ",strvar);
             exit(1);
         }
     }
@@ -88,7 +99,7 @@ void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool
             *var=check_boolstring(ionode,strvar,buffer);
         }
         else {
-            pErrorVar("reading variable",strvar);
+            pErrorVar("reading variable ",strvar);
             exit(1);
         }
     }
@@ -102,7 +113,7 @@ void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, in
             *var=check_string(ionode,strvar,buffer,kind); 
         }
         else {
-            pErrorVar("reading variable",strvar);
+            pErrorVar("reading variable ",strvar);
             exit(1);
         }
     }
@@ -166,6 +177,24 @@ void printlabel(bool ionode, char* label){
     }
 }
 
+
+/******************************************************************************/
+void print_tensor(bool ionode, char* label, double tens[3][3], double unit) {
+    double iso=0.0;
+    if (ionode) {
+        printf("%s\n",label);
+        for(size_t i=0;i<3;i++){
+            for(size_t j=0;j<3;j++){
+                printf("%16.8lf",tens[i][j]*unit);
+            }
+            putchar('\n');
+            iso+=tens[i][i]*unit;
+        }
+        printf("iso : %lf\n",iso/3.0);
+    }
+}
+
+/******************************************************************************/
 int get_int_control(bool ionode, char* control_filename, char* strvar){
     printf("in get_int_control\n");
     int var=1;

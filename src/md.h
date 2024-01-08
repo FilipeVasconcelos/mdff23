@@ -2,8 +2,6 @@
 #define MD_H
 #include "config.h"
 #define ALLWD_YOSH_PARAM 5
-#define ALLWD_INTEGRATOR_STR 3
-#define ALLWD_RESCALE_INTEGRATOR 1
 typedef struct MDInfo{
     /* ****************************************************************************/
     /*                              global parameters                             */
@@ -24,8 +22,8 @@ typedef struct MDInfo{
     bool             lleapequi; /* true if integrator == nve-lf and nequil > 0 */
     bool       rescale_allowed;
     //int  yosh_allowed[ALLWD_YOSH_PARAM]; 1 3 5 6 7 9 
-    char allwd_integrator[ALLWD_INTEGRATOR_STR][MAX_LEN+1];
-    int  allwd_rescale_integrator[ALLWD_RESCALE_INTEGRATOR];
+    char allwd_integrator[SIZE_ALLOWED_INTEGRATOR][MAX_LEN+1];
+    int  allwd_rescale_integrator[SIZE_ALLOWED_RESCALE_INTEGRATOR];
     /*****************************************************************************/
     /*                  Nose-Hoover Chain related parameters                     */
     /*****************************************************************************/
@@ -34,12 +32,15 @@ typedef struct MDInfo{
     int          nhc_yosh_order; /* order of the yoshida integrator */
     int               nhc_mults; /* number of multiple timesteps  */
     int                   nhc_n; /* length of the Nose-Hoover chain */
+    double           *vxi,  *xi; /* thermostat coordinates coupled to the particules */
+    double          *vxib, *xib; /* barostat coordinates coupled to the volume */
 }MDInfo;
 
 
 /* ****************************************************************************/
 /*                                prototypes                                  */
 /* ****************************************************************************/
-void init_md(bool ionode, char* filename, MDInfo* md, IonType* types);
-void info_md(bool ionode, MDInfo* md);
+void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* types);
+void info_md(bool ionode, bool lstatic, MDInfo* md);
+void free_md(MDInfo* md);
 #endif
