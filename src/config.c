@@ -182,7 +182,7 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
     printheader(fp, simu, simuCell, types);
     fprintf(fp,"Cartesian \n");
     for(int ia=0;ia<simu->nion;ia++){
-        fprintf(fp,"%s ",ions[ia].atypia);
+        fprintf(fp,"%-3s ",ions[ia].atypia);
         fprintf(fp,FORMAT_FF(3),xxx[ia],yyy[ia],zzz[ia]);
         fprintf(fp,FORMAT_FF(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
         fprintf(fp,FORMAT_FF(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
