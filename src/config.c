@@ -32,12 +32,12 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
     //reading configname
     check_fscanf_fp_ss("reading configname in POSFF\n",configname);
     // reading cell parameters
-    io_node printf("found cell    information on POSFF\n");
     for(size_t i=0;i<3;i++){ 
         for(size_t j=0;j<3;j++){ 
             check_fscanf_fp_lf("reading cell in POSFF\n",&simuCell->A[i][j]);
         }
     }
+    io_node printf("found cell information on POSFF\n");
     lattice(simuCell);
     // ------------------
     // type informations
@@ -81,22 +81,19 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
 
     // reading positions of ions
     for (size_t ia=0; ia< simu->nion; ia++ ) {
-        if ( fscanf(fp,"%s ",ions[ia].atypia) == EOF) {
-            pErrorVar("reading type of ion [%zu] in POSFF",ia);
-        }
-
-        if ( fscanf(fp,"%lf %lf %lf ",&ions[ia].rx,&ions[ia].ry,&ions[ia].rz) == EOF) {
-            pErrorVar("reading positions of ion [%zu] in POSFF",ia);
-        }
+        check_fscanf_fp_ss_ion("reading ion type [%zu] in POSFF\n",ions[ia].atypia,ia);
+        check_fscanf_fp_lf_ion("reading x position of ion [%zu] in POSFF\n",&ions[ia].rx,ia);
+        check_fscanf_fp_lf_ion("reading y position of ion [%zu] in POSFF\n",&ions[ia].ry,ia);
+        check_fscanf_fp_lf_ion("reading z position of ion [%zu] in POSFF\n",&ions[ia].rz,ia);
         if (simu->fposff>0) {
-            if (fscanf(fp,"%lf %lf %lf ",&ions[ia].vx,&ions[ia].vy,&ions[ia].vz)==EOF) {
-                pErrorVar("reading velocities of ion [%zu] in POSFF",ia);
-            }
+            check_fscanf_fp_lf_ion("reading x velocity of ion [%zu] in POSFF\n",&ions[ia].vx,ia);
+            check_fscanf_fp_lf_ion("reading y velocity of ion [%zu] in POSFF\n",&ions[ia].vy,ia);
+            check_fscanf_fp_lf_ion("reading z velocity of ion [%zu] in POSFF\n",&ions[ia].vz,ia);
         }
         if (simu->fposff>1) {
-            if (fscanf(fp,"%lf %lf %lf ",&ions[ia].fx,&ions[ia].fy,&ions[ia].fz)==EOF) {
-                pErrorVar("reading forces of ion [%zu] in POSFF",ia);
-            }
+            check_fscanf_fp_lf_ion("reading x force of ion [%zu] in POSFF\n",&ions[ia].fx,ia);
+            check_fscanf_fp_lf_ion("reading y force of ion [%zu] in POSFF\n",&ions[ia].fy,ia);
+            check_fscanf_fp_lf_ion("reading z force of ion [%zu] in POSFF\n",&ions[ia].fz,ia);
         }
     }
     // if position are in direct coordinates => cartesian coordinates

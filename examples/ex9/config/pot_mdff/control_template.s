@@ -1,7 +1,8 @@
 # ------------
 #   Global 
 # ------------
-fposff rvf
+fposff rnn
+ftrajff rnn
 lverletL true 
 cutshortrange  __RCUT__ 
 cutlongrange   __RCUT__

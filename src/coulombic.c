@@ -206,8 +206,8 @@ void sample_field_coulombic(bool ionode, Global* simu,Ion* ions, char* label, do
         printf("              coulombic field sample (first 10) %s\n",label);
         LSEPARATOR;
         printf("   ia atype              Ex              Ex              Ez\n");
-        for (int ia=0;ia<n;ia++){
-            printf(FORMAT_IONF,ia,ions[ia].atypia,ef[ia][0],ef[ia][1],ef[ia][2]);
+        for (size_t ia=0;ia<n;ia++){
+            printf(FORMAT_IONF,ions[ia].atypia,ia,ef[ia][0],ef[ia][1],ef[ia][2]);
         }
         printf("   ia atype           EFGxx"
                           "           EFGyy"
@@ -215,7 +215,7 @@ void sample_field_coulombic(bool ionode, Global* simu,Ion* ions, char* label, do
                           "           EFGxy"
                           "           EFGxz"
                           "           EFGyz\n");
-        for (int ia=0;ia<n;ia++){
+        for (size_t ia=0;ia<n;ia++){
             printf("%5d %5s "FORMAT_EE(6)"\n",ia,ions[ia].atypia,
                                                    efg[ia][0][0],efg[ia][1][1],efg[ia][2][2],
                                                    efg[ia][0][1],efg[ia][0][2],efg[ia][0][2]);

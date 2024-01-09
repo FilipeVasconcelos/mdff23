@@ -52,7 +52,7 @@ void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var
     if (strcmp(buffer,strvar) == 0 ) {
         for(size_t k=0;k<size;k++){
             if (fscanf(fp,"%d",&var[k])==EOF){
-                pErrorVar("reading variable array ",strvar);
+                pErrorVar("reading variable array %s",strvar);
                 printf("     at index :%zu",k);
                 exit(1);
             }

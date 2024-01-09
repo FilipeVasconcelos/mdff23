@@ -1,52 +1,28 @@
-# Prerequisites
-*.d
-
 # Object files
 *.o
-*.ko
-*.obj
-*.elf
+#output files in src
+src/CONTFF
+src/OSZIFF
+src/log
+#input files in src
+src/control_SiO.s
 
-# Linker output
-*.ilk
-*.map
-*.exp
+#executable
+src/mdff23.x
 
-# Precompiled Headers
-*.gch
-*.pch
+#test repertory
+test/
 
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
+#example ex9
+examples/ex9/comp
+examples/ex9/config/DOALLC
+examples/ex9/config/pot_cp2k/input_test.*.cp2k
+examples/ex9/config/pot_mdff/control_test.*.s
+examples/ex9/config/pot_mdff/scr*
+examples/ex9/config/test.config
+examples/ex9/cp2k/
+examples/ex9/frce
+examples/ex9/mdff/
+examples/ex9/plot
 
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
 
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
