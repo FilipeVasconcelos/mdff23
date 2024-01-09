@@ -1,6 +1,0 @@
-sed -e "s/__RCUT__/7.2/g" \
-    -e "s/__EPSW__/1e-12/g" \
-    -e "s/__CONV_SCF__/1e-6/g" \
-    -e "s/__BHMFT__/true/g" \
-    -e "s/__BHMFTD__/false/g" \
-    -e "s/__COUL__/false/g" $1
