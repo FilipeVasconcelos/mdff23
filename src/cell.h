@@ -22,6 +22,6 @@ void lattice(Cell * C);
 void kardir (double *vx, double *vy, double *vz , double basis[3][3]);
 void dirkar (double *vx, double *vy, double *vz , double basis[3][3]);
 void pbc(double *rxij,double *ryij,double *rzij, double basis[3][3]);
-void info_simuCell(bool ionode,Cell C);
+void info_simuCell(bool ionode,Cell* C);
 void angles_();
 #endif /* CELL_H */

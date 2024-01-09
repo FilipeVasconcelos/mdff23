@@ -1,12 +1,18 @@
 #include<stdio.h>
 #include<stdlib.h>
-#include "nmlj.h"
 #include "thermo.h"
+#include "mathff.h"
+#include "nmlj.h"
+#include "bhmftd.h"
+#include "coulombic.h"
 #include "field.h"
+#include "pim.h"
+//#define DEBUG_ENGFORCE
 
 //-----------------------------------------------------------------------------
 void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* ions, FieldInfo* field){
 
+    if(simu->lrdf) return;
     size_t ccs,cc;
     cc=0;
     for ( size_t it=0; it <= (simu->ntype-1);it++) {
@@ -25,7 +31,59 @@ void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* i
             /***********************************/
             if ( field->lcoulombic ) {
                 ions[ia].qia= types[it].qit;
+                for (int i=0;i<3;i++){
+                    ions[ia].dipia[i] = types[it].dipit[i];
+                    ions[ia].muia[i]  = types[it].dipit[i]; // muia == dipia if no pim
+                    for (int j=0;j<3;j++){
+                        ions[ia].quadia[i][j]=types[it].quadit[i][j];
+                    }
+                }
+                for(int i=0;i<MAX_EXTRAPOLATE_ORDER;i++){
+                    for (int j=0;j<3;j++){
+                        ions[ia].dipia_ind[i][j]=0.0;
+                    }
+                }
             }
+            /***********************************/
+            /*       pim field                 */
+            /***********************************/
+            if (( field->lcoulombic) && (types[it].lpolar)) {
+                for (int i=0;i<3;i++){
+                    for (int j=0;j<3;j++){
+                        ions[ia].polia[i][j]=types[it].polit[i][j];
+                        ions[ia].invepolia[i][j]=ions[ia].polia[i][j];
+                    }
+                }
+                //invert polia matrix
+                switch (invertmatrix3x3(ions[ia].invepolia)) {
+                    case 1 : 
+                        pError("call to DGETRF failed in invertmatrix3x3\n");
+                        break;
+                    case 2: 
+                        pError("call to DGETRI failed in invertmatrix3x3\n");
+                        break;
+                }
+
+#ifdef DEBUG_POLIA
+                printf("ia %d polia\n",ia);
+                for (int i=0;i<3;i++){
+                    for (int j=0;j<3;j++){
+                        printf("%f ",ions[ia].polia[i][j]);
+                    }
+                    putchar('\n');
+                }
+                putchar('\n');
+                printf("ia %d invert polia\n",ia);
+                for (int i=0;i<3;i++){
+                    for (int j=0;j<3;j++){
+                        printf("%f ",ions[ia].invepolia[i][j]);
+                    }
+                    putchar('\n');
+                }
+                putchar('\n');
+#endif
+            }
+            /***********************************/
         }
     }
     types[simu->ntype].nionit=simu->nion;
@@ -33,121 +91,129 @@ void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* i
 }
 
 
+/******************************************************************************/
 // field read somes ion type info
-void init_field(bool ionode, char* filename, Global* simu, FieldInfo* field, IonType* types){
+void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, FieldInfo* field, IonType* types, ThermoInfo* thermo){
 
-    /* ELECTROSTATIC POTENTIAL */
-    //if (lcoulombic) {
-    //    lrcutsq=cutlongrange*cutlongrange;
-    //    if (lautoES) set_autoES();
-    //    lpim=is_pim();
-    //    init_coulombic();
-    //    init_pim(controlfn);
-    //}
     // default values
     field->lcoulombic=false;
     field->lnonbonded=false;
     field->lnmlj=false;
+    field->lbhmftd=false;
+    field->lbhmft=false;
 
+    if (simu->lrdf) return ;
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
     size_t kmas=0;
-    size_t kchg=0;
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
-    //    read_bool(ionode,fp,buffer,"lnonbonded",&field->lnonbonded);
         read_bool(ionode,fp,buffer,"lsymmetric",&field->lsymmetric);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_bool(ionode,fp,buffer,"lbhmft",&field->lbhmft);
         read_bool(ionode,fp,buffer,"lbhmftd",&field->lbhmftd);
         read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
-        read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
     }
     fclosep(ionode,fp);
+    
+    field_info(ionode,simu,field,types);
 
     /* NON BONDED POTENTIAL */
     if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) {
-        field->srcutsq=simu->cutshortrange*simu->cutshortrange;
         field->lnonbonded=true;
-        printf("debug just before gen_verletlist\n");
-        if (simu->lverletL) field->verlet_nb=gen_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
+        if (simu->lverletL) field->verlet_nb=init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
+        // init non bonded potential
+        // n-m lennard jones potential
+        if (field->lnmlj) {
+            field->nmlj=malloc(sizeof(NmljInfo));
+            init_nmlj(ionode, filename, simu, simuCell, types, field, thermo);
+        }
+        // Born-Huggins-Meyer Fumi Tosi Dumping
+        if ( (field->lbhmft) || (field->lbhmftd) ) {
+            field->bhmftd=malloc(sizeof(BhmftdInfo));
+            init_bhmftd(ionode, filename, simu, simuCell, types, field, thermo);
+        }
     }
     if (field->lcoulombic) {
-        if (simu->lverletL) field->verlet_coul=gen_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
+        if (simu->lverletL) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
+        field->ewald=malloc(sizeof(EwaldInfo));
+        init_ewald(ionode, filename, simu, simuCell, field->ewald);
+        field->coul=malloc(sizeof(CoulInfo));            
+        init_coulombic(ionode, filename, simu, simuCell, types, field->coul);
+        if (field->coul->lpim) {
+            field->pim=malloc(sizeof(PIMInfo));            
+            init_pim(ionode, filename, field->pim);
+        }
     }
-}
-
-void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
-    printf("field info :\n");
-    printf("lcoulombic : %d\n",field->lcoulombic);
-    for (size_t it=0;it<simu->ntype;it++){
-        printf("mass[%s] : %lf\n",types[it].atypit,types[it].massit);
-
-    }
-}
-
-void update_field()
-{
 }
 
 /******************************************************************************/
-void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo){
+void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
+    printlabel(true, "Field info");
+    if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) printf("non bonded potential\n");
+    if ( field->lcoulombic) printf("coulombic potential\n");
+    if (simu->lverletL) printf("verlet list used\n"); 
+    for (size_t it=0;it<simu->ntype;it++){
+        printf("mass[%2s] : %12.4lf\n",types[it].atypit,types[it].massit);
+    }
+}
+
+/******************************************************************************/
+void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+#ifdef DEBUG_ENGFORCE
+    printf("debug : inside engforce\n");
+#endif
     for(int ia=0;ia< simu->nion;ia++){
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
     }
-    //statime(2);
     if (field->lnmlj) {
-        sample_config(ionode,simu,ions,"inside engforce before nmlj");
         engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
-        sample_config(ionode,simu,ions,"inside engforce after nmlj");
     }
-    //statime(15);
-    //mestime(&engforce_nmljCPUtime,15,2);
+#ifdef DEBUG_ENGFORCE
+    printf("debug : after nmlj in engforce\n");
+#endif
     if ( (field->lbhmft) || (field->lbhmftd) ) {
         engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
     }
-    //statime(22);
-    //mestime(&engforce_bhmftdCPUtime,22,15);
-
-    /*
-    if (lcoulombic) {
-        double (*mu)[3];
+#ifdef DEBUG_ENGFORCE
+    printf("debug : after bhmftd in engforce\n");
+#endif
+    if (field->lcoulombic) {
         double (*ef)[3];
-        double (*efg)[3][3];
-        mu=malloc(nion*sizeof(*mu));
-        ef=malloc(nion*sizeof(*ef));
-        efg=malloc(nion*sizeof(*efg));
-
-        statime(23);
-        get_dipoles(mu,&u_pol);
-        statime(24);
-        mestime(&engforce_getdipolesCPUtime,24,23);
-        multipole_ES(qia,mu,quadia,&u_coul,&pvir_coul,tau_coul,ef,efg,lqch,ldip,lqua,ldmp,
-         do   forces stress ef    efg   dir   rec  inpim  update_sf
-                true,  true,  false, false, true, true, false, !lpim);
-        statime(25);
-        mestime(&engforce_coulCPUtime,25,24);
+        bool cata=false;
+        ef=malloc(simu->nion*sizeof(*ef));
+        if (field->coul->lpim) {
+            get_dipoles_from_pola(ionode,simu, simuCell, ions, types, field, thermo, field->pim, md, &thermo->u_pol, &cata);
+        }
+#ifdef DEBUG_ENGFORCE
+    printf("debug : after get_dipoles_from_pola in engforce\n");
+#endif
+        double dummy;
+        CoulInfo save_info;
+        copyCoulInfo(*field->coul, &save_info);
+        if (cata) {
+            updateCoulInfo(field->coul,field->coul->lqch,false,field->coul->ldmp,field->coul->lqua,field->coul->lpim);
+        }
+                                                                   //          forces stress    ef    efg   dir   rec  inpim  update_sf
+        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &dummy, ef, true,  true,  true, false, true, true, false, true);
+        copyCoulInfo(save_info,field->coul);
 #ifdef DEBUG_CONGIG_FIELD_COUL
-        printf("  u_coul %e\n",u_coul);
-        printf("  u_pol %e\n",u_pol);
+        printf("  u_coul %e\n",thermo->u_coul);
+        printf("  u_pol %e\n",thermo->u_pol);
         sample_config(0);
         sample_field_coulombic(ef,efg);
 #endif
-        free(mu);
-        free(ef);
-        free(efg);
-        // check for static dipoles 
-        // note static quadrupole should be check in case of induced quadrupolar 
-        for(int it=0; it< ntype ; it++){
-            for (int j=0;j<3;j++){
-                if (dipit[it][j] != 0.0 ) ldip = true;
+        for(int ia=0;ia<simu->nion;ia++){
+            for(int i=0;i<3;i++){
+                ions[ia].efia[i]=ef[ia][i];
             }
         }
-
+        write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
+        free(ef);
     }
-    //statime(3);
-    //mestime(&engforceCPUtime,3,2);
-    */
+#ifdef DEBUG_ENGFORCE
+    printf("out of engforce\n");
+#endif
 }

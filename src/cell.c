@@ -50,8 +50,11 @@ void lattice(Cell * C)
             C->B[i][j]=C->B[i][j] * C->inveOmega ;
         }
     }
+    
     // norms (direct and reciprocal)
     for (int i=0;i<3;i++) {
+        C->Anorm[i]=0.0;
+        C->Bnorm[i]=0.0;
         for(int j=0;j<3;j++) {
             C->Anorm[i]+=C->A[j][i]*C->A[j][i];
             C->Bnorm[i]+=C->B[j][i]*C->B[j][i];
@@ -178,11 +181,11 @@ void info_cell_(char* label     , double basis[3][3],\
 }
 
 /******************************************************************************/
-void info_simuCell(bool ionode, Cell C){
+void info_simuCell(bool ionode, Cell* C){
 
     if (ionode) {
-        info_cell_("Direct",C.A,C.Anorm,C.w,C.ang,C.Omega);
-        info_cell_("Reciprocal",C.B,C.Bnorm,C.rw,C.rang,C.ROmega);
+        info_cell_("Direct",C->A,C->Anorm,C->w,C->ang,C->Omega);
+        info_cell_("Reciprocal",C->B,C->Bnorm,C->rw,C->rang,C->ROmega);
         LSEPARATOR;
     }
 }

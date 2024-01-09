@@ -49,7 +49,7 @@ double calc_temp(size_t nion, double kin) {
 }
 
 /******************************************************************************/
-void rescale_velocities(bool ionode, bool verbose, Global* simu, MDInfo* md,Ion* ions){
+void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* md,Ion* ions){
     double sx=0.0; double sy=0.0; double sz=0.0;
     double ekin = calc_kin(simu->nion, ions);
     double T    = calc_temp(simu->nion,ekin);
@@ -76,27 +76,16 @@ void rescale_velocities(bool ionode, bool verbose, Global* simu, MDInfo* md,Ion*
         ions[ia].vy -= sy;
         ions[ia].vz -= sz;
     }
-    if ( (ionode) && ( verbose) ) {
-        SEPARATOR;
-        printf("initial kinetic energy info\n");
-        LSEPARATOR;
-        printf("effective temperature T  = %10.4f\n",T);
-        printf("wanted temperature    T0 = %10.4f\n",md->temp/BOLTZ_UNIT);
-        if (md->egrator !=2 ) {
-            printf("velocities rescaled by   : "FORMAT_ee(2)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
-        }
-        else {
-            printf("velocities rescaled by   : "FORMAT_ee(2)"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
-        }
+    if ( (ionode) && (!inside_mdloop) ) {
+        printlabel(true,"initial kinetic energy info");
+    } 
+    printf("  effective temperature T  = %10.4f\n",T);
+    printf("  wanted temperature    T0 = %10.4f\n",md->temp/BOLTZ_UNIT);
+    if (md->egrator !=2 ) {
+        printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
     }
-    //ekin = calc_kin(nion, ions);
-    //T    = calc_temp(nion,ekin);
-    //sample_config(0);
-//    printf("debug\n");
-//    printf("debug : %d %d %d\n",ionode,istep,nprint);
-//    printf("debug : %d \n",ionode && istep%nprint==0 && !istep);
-    if (ionode && md->istep%md->nprint==0 && ! md->istep) {
-        printf("  rescaling  :  %f \n",lambda);
+    else {
+        printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
     }
 }
 
@@ -112,10 +101,10 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
 }
 
 /******************************************************************************/
-void init_velocities(bool ionode, bool verbose, Global* simu, MDInfo* md, Ion* ions)
+void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions)
 {
     maxwellboltzmann_velocities(simu,md,ions);
-    rescale_velocities(ionode,verbose,simu,md,ions);
-    //print_velocities(ionode,simu->nion,ions);
+    rescale_velocities(ionode,in_mdloop,simu,md,ions);
+    sample_config(ionode,simu,ions,"just after init_velocities");
 }
 

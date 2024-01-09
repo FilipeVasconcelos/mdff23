@@ -23,9 +23,10 @@
 /******************************************************************************/
 void init_bhmftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, FieldInfo* field, ThermoInfo* thermo) {
 
+#ifdef DEBUG_BHMFTD
+    printf("inside init_bhmftd\n");
+#endif
     BhmftdInfo* bhmftd=field->bhmftd;
-    printf("inside init_nmlj\n");
-    
     default_bhmftd(simu,bhmftd);
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
@@ -78,7 +79,9 @@ void default_bhmftd(Global* simu,BhmftdInfo* bhmftd){
 
 /******************************************************************************/
 void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) {
-
+#ifdef DEBUG_BHMFTD
+    printf("debug : inside engforce_bhmftd_pbc\n");
+#endif
     BhmftdInfo* bhmftd=field->bhmftd;
     double rxi,ryi,rzi;
     double rxij,ryij,rzij;
@@ -117,6 +120,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
     {
         #pragma omp for reduction (+:uu,ttau,sumfx[:simu->nion],sumfy[:simu->nion],sumfz[:simu->nion]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
+        //for(ia=0;ia<simu->nion;ia++) { //simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
             rzi = ions[ia].rz;
@@ -146,7 +150,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                     pbc(&rxij,&ryij,&rzij,simuCell->A);
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
 
-                    if ( rijsq < field->srcutsq ) {
+                    if ( rijsq < simu->cutsrsq ) {
                         ir2 = 1.0 / rijsq;
                         d = sqrt(rijsq);
                         erh = bhmftd->Abhmftd[p1][p2] * exp( - bhmftd->Bbhmftd[p1][p2] * d ) ;
@@ -198,7 +202,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                 }
             }
         }
-    }
+    }//omp
     ttau[1][0]=ttau[0][1];
     ttau[2][0]=ttau[0][2];
     ttau[2][1]=ttau[1][2];
@@ -244,8 +248,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
 /******************************************************************************/
 void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types){
     if (ionode) {
-        SEPARATOR;
-        printf("BHMFT field info\n");
+        printlabel(true,"BHMFT field info");
         LSEPARATOR;
         if (bhmftd->damping) {
             printf("Born-Huggins-Meyer-Fumi-Tossi + Tang-Toennies Damping \n");

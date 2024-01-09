@@ -1,7 +1,7 @@
 #ifndef BHMFTD_H
 #define BHMFTD_H
-#define NTYPEMAX 16
 #include <stdbool.h>
+#include "constants.h"
 typedef struct BhmftdInfo {
 /* -------------------------------*/
 // from input 

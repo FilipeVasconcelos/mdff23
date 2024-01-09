@@ -11,7 +11,7 @@ double qlj     [NTYPEMAX][NTYPEMAX] ;
 double plj     [NTYPEMAX][NTYPEMAX] ;
 double epslj   [NTYPEMAX][NTYPEMAX] ;
 double sigmalj [NTYPEMAX][NTYPEMAX] ;
-char trunclabel[3][MAX_LEN+1]       ;
+char allwd_truncation[SIZE_ALLOWED_TRUNCATION][MAX_LEN+1]       ;
 /* -------------------------------*/
 // from init
 double sigsq   [NTYPEMAX][NTYPEMAX] ;

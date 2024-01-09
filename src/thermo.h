@@ -1,7 +1,7 @@
 #ifndef THERMO_H
 #define THERMO_H
-#include "md.h"
 #define OSZHEADER "   step      Time/Temp   Etot/Pressure    Ekin/Pvir_nb  Utot/Pvir_coul      U_nb/Omega     U_coul/Htot\n"
+#include "md.h"
 typedef struct ThermoInfo{
     double            e_kin; /* kinetic energy */
     double            e_nvt; /* Nose Hoover thermostat "energy" (conserved quantity) */

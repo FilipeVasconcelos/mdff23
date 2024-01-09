@@ -10,19 +10,13 @@
 #include "field.h"
 #include "integration.h"
 //#include <signal.h>
-
 /******************************************************************************/
 void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo){
 
     //printf("debug inside run_md\n");
     thermo->e_kin=calc_kin(simu->nion,ions);
 
-#ifdef DEBUG_MD
-    sample_config(0);
-#endif
-
-
-    engforce(ionode,simu, simuCell, ions, field, thermo);
+    engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
 
     printlabel(ionode, "properties at t=0");
     info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
@@ -32,40 +26,29 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     /* ----------------------------------------------------*/
     /*                  MAIN LOOP                          */
     /* ----------------------------------------------------*/
-    //statime(0); /* md */
     for(md->istep=1; md->istep < md->npas+1; md->istep++) {
 
-#ifdef DEBUG_MD
-    sample_config(0);
-#endif
         /* --------------------------------- */
         /*     integration / propagators     */
         /* --------------------------------- */
-        prop_agate(ionode,simu,simuCell,ions,field,md,thermo);
+        prop_agate(ionode,simu,simuCell,ions,types,field,md,thermo);
         /* --------------------------------- */
         /*     check_verlet_list             */
         /* --------------------------------- */
         if (simu->lverletL) {
             if (field->lnonbonded) check_verletlist(ionode, simu, simuCell, ions, field->verlet_nb, field, md);
         }
-
         /* --------------------------------- */
         /*     rescale velocities in "NVE"   */
         /* --------------------------------- */
-        if ( ( md->rescale_allowed    ) &&
-             ( md->istep < md->nequil     ) &&
-             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,false,simu,md,ions); 
+        if ( ( md->rescale_allowed        )   &&
+             ( md->istep < md->nequil     )   &&
+             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions); 
 
         /* --------------------------------- */
         /*          stdout info              */
         /* --------------------------------- */
         if ( iopnode(md->istep,md->npas,md->nprint) ) {
-            // md step timing info
-//            statime(1);
-//            mestime(&mdstepCPUtime,1,0);
-//            writime("MD",istep,1,0);
-//            statime(0);
-            // md step thermodynamic info
             info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
         }
         /* --------------------------------- */
@@ -78,17 +61,17 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /*          CONTFF info              */
         /* --------------------------------- */
         if ( iopnode(md->istep,md->npas,md->cprint) ) {
-            write_config(ionode, "CONTFF", "w", simuCell, simu, types, ions);
+            write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
         }
         /* --------------------------------- */
         /*          TRAJFF info              */
         /* --------------------------------- */
         if ( iopsnode(md->istep,md->npas,md->tprint,md->tstart) ) {
-            write_config(ionode, "TRAJFF", "a", simuCell, simu, types, ions);
+            write_config(ionode, "TRAJFF", "a", simu, simuCell, types, ions,simu->ftrajff);
         }
     }
     /* ----------------------------------------------------*/
-    write_config(ionode, "CONTFF", "w", simuCell, simu, types, ions);
+    write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
     fclosep(ionode,fpOSZIFF);
 
 }

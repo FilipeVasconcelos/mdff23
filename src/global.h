@@ -3,7 +3,6 @@
 #include "io.h"
 #include "cell.h"
 #include "mpiff.h"
-#define ALLWD_FORMAT_POSFF_STR 3
 typedef struct GLOBAL{
     size_t nion;
     double invnion;
@@ -12,16 +11,21 @@ typedef struct GLOBAL{
     double rhoN;
     char configname[MAX_LEN+1];
     int           fposff;  /* Format of POSFF                                        [default : 0 ]    */
+    int          ftrajff;  /* Format of TRAJFF                                       [default : 0 ]    */
     bool        lverletL;  /* use verlet list                                        [default : true]  */
     double      skindiff;  /* skin distance in verlet list */
     bool         lstatic;  /* perform static  calculation                            [default : false] */
+    bool             lmd;  /* perform static  calculation                            [default : false] */
     bool        lreduced;  /* print out quantities in reduced units see constant.h */
     bool            lrdf;  /* calcul radial distribution function */
     double cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd) */
     double  cutlongrange;  /* cutl off for longrange interaction (coulombic) */
+    double       cutsrsq;
+    double       cutlrsq;
     bool        lpstress;  /* print stress tensor for short and longrange inteaction [default : false] */
-    char allwd_fposff[ALLWD_FORMAT_POSFF_STR][MAX_LEN+1];
-AtomDEC*                           atomDec;
+    char allwd_format_ff[SIZE_ALLOWED_FORMAT_FF][MAX_LEN+1];
+    Dec*                           atomDec;
+
 } Global;
 
 void info_global(bool ionode, Global* simu);

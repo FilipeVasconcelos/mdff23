@@ -14,19 +14,19 @@ CC=gcc
 #CC=clang -fopenmp=libomp 
 $(info CC  $(shell which $(CC) ))
 
-CFLAGS=-O3 -msse4 -mavx2 -Wall -ffast-math -fopenmp
+CFLAGS=-O3 -msse4 -mavx2 -Wall -ffast-math -fopenmp 
 #CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp -Ofast -Wunused-result
 CFLAGS+=-I/usr/lib/gcc/x86_64-linux-gnu/6.3.0/include/
-#CFLAGS=-g
+#CFLAGS=-g -Wall
 $(info CFLAGS   $(CFLAGS))
 #LDFLAGS = -lm -fopenmp -lblas -llapack -llapacke # bibliotheque math 
-LDFLAGS = -lm -fopenmp 
+LDFLAGS = -lm -fopenmp  -lblas -llapack -llapacke
 $(info LDFLAGS   $(LDFLAGS))
 #INC= constants.h rand.h read_posff.h \
     cell.h config.h md.h kinetic.h thermo.h field.h
 
 OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpiff.o verlet.o \
-	field.o md.o kinetic.o run_md.o thermo.o tt_damp.o nmlj.o bhmftd.o integration.o
+	field.o md.o kinetic.o run_md.o thermo.o tt_damp.o nmlj.o bhmftd.o integration.o ewald.o kspace.o coulombic.o pim.o radial_distribution.o
 
 
 # --------------------------------------------------------------------------- 

@@ -1,22 +1,28 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "io.h"
 #include "constants.h"
 #include "config.h"
 #include "kinetic.h"
 #include "md.h"
 #include "thermo.h"
+#include "check_string.h"
 
 /******************************************************************************/
-void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
+void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* types){
 
+    if (simu->lrdf) return ;
     // default values
-    strcpy(md->allwd_integrator[0],"nve-lf");
-    strcpy(md->allwd_integrator[1],"nve-vv");
-    strcpy(md->allwd_integrator[2],"nvt-nhcn");
+    //allwd_integrator
+    for (size_t k=0;k<SIZE_ALLOWED_INTEGRATOR;k++){
+        strcpy_allwd(k,md->allwd_integrator[k],INTEGRATOR);
+    }
     /* gen allowed rescale integrator */
     md->allwd_rescale_integrator[0]=1;
+    md->dt=0.0;
+    md->temp=0.0;
     md->npas=0;
     md->istep=0;
     md->egrator=1; /* nve-vv */
@@ -27,6 +33,8 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
     md->tstart=0;
     md->nequil=0;
     md->nequilT=1;
+    md->tauTberendsen=0.0;
+
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
@@ -64,36 +72,69 @@ void init_md(bool ionode, char* filename, MDInfo* md, IonType* types){
         md->egrator=1; /* switch to nve-vv */
     }
     md->rescale_allowed=false;
-    for (size_t i =0;i<ALLWD_RESCALE_INTEGRATOR;i++){
+    for (size_t i =0;i<SIZE_ALLOWED_RESCALE_INTEGRATOR;i++){
         if ( md->egrator == md->allwd_rescale_integrator[i] ) md->rescale_allowed=true;
     }
     if (!md->fprint) {
         md->fprint=1;
         printf("fprint : cannot be 0 changed to 1\n");
     }
-    //if (lrdf) return 0;
-    //if ( tprint > 0  && access( "TRAJFF", F_OK ) == 0 ) {
-    // if trajectory requested and TRAJFF exists
-    //    remove("TRAJFF");
-    //}
+
+    if (md->egrator == 2 ){
+        md->vxi=malloc(md->nhc_n*sizeof(md->vxi));
+        md->xi=malloc(md->nhc_n*sizeof(md->xi));
+        for (int inhc=0;inhc < md->nhc_n;inhc++){
+            md->vxi[inhc]=0.0;
+            md->xi[inhc]=0.0;
+        }
+    }
+
+    //if trajectory requested and TRAJFF exists
+    if ( md->tprint > 0  && access( "TRAJFF", F_OK ) == 0 ) {
+        remove("TRAJFF");
+    }
+    info_md(ionode, simu->lstatic, md);
 
 }
+void free_md(MDInfo* md){
+    if (md->egrator==2) {
+        free(md->vxi);
+        free(md->xi);
+    }
+}
 /******************************************************************************/
-void info_md(bool ionode, MDInfo* md){
+void info_md(bool ionode, bool lstatic, MDInfo* md)
+{
     if (ionode) {
-        SEPARATOR;
-        printf("md info \n");
-        LSEPARATOR;
-        printf("egrator               = %d\n", md->egrator);
-        printf("integrator            = %s\n", md->allwd_integrator[md->egrator]);
-        printf("temperature           = %.5f (K) \n", md->temp/BOLTZ_UNIT);
-        printf("dt                    = %.5f (ps)\n", md->dt/TIME_UNIT);
-        printf("tauTberendsen         = %.5f (ps)\n", md->tauTberendsen/TIME_UNIT);
-        printf("npas                  = %d \n", md->npas );
-        printf("nprint                = %d \n", md->nprint );
-        printf("nequil                = %d \n", md->nequil );
-        printf("nequilT               = %d \n", md->nequilT );
+        printlabel(true, "MD info");
+        if (lstatic) printf("static  calculation ....borin\n");
+        if (md->egrator == 0) printf("NVE ensemble --- leap-frog integrator\n");
+        if (md->egrator == 1) printf("NVE ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 2) printf("NVT ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 2) {
+            printf("  + Nose Hoover chain N thermostat  (see Martyna et al.)\n");
+            printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
+        }
+        if (!md->nequil) {
+            printf("with no equilibration\n");
+        } else {
+            printf("with equilibration:\n berendsen scaling ( is not canonical ...and so NVE)\n");
+            if (md->egrator==0) printf("WARNING WITH nve-lf no equilibration possible\n");
+        }
+        printf("npas                                        = %d \n", md->npas );
+        printf("dt                                          = %.5f (ps)\n", md->dt/TIME_UNIT);
+        printf("time range                                  = %.5f (ps)\n", md->dt * md->npas / TIME_UNIT);
+        printf("temperature                                 = %.5f (K) \n", md->temp/BOLTZ_UNIT);
+        printf("nequil                                      = %d \n", md->nequil );
+        printf("equilibration period                        = %d \n", md->nequilT );
+        if ( md->nequil ) {
+        printf("tauTberendsen                               = %.5f (ps)\n", md->tauTberendsen/TIME_UNIT); 
+        }
+        printf("nprint (thermo) periodicity                 = %d \n", md->nprint );
+        printf("cprint (save CONTFF) periodicity            = %d \n", md->cprint );
+        printf("tprint (save trajectory) periodicity        = %d \n", md->tprint );
         putchar('\n');
     }
+
 }
 

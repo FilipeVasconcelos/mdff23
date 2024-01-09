@@ -5,15 +5,26 @@
 #include "constants.h"
 #include "check_string.h"
 
-
-static size_t size_allowed[ALLWD_STR]={16,3,1,3,3};
+static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
+                                       SIZE_ALLOWED_INTEGRATOR, 
+                                       SIZE_ALLOWED_RESCALE_INTEGRATOR,
+                                       SIZE_ALLOWED_TRUNCATION, 
+                                       SIZE_ALLOWED_FORMAT_FF, 
+                                       SIZE_ALLOWED_PIM, 
+                                       SIZE_ALLOWED_EXTRAPOLATE_DIPOLE};
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
-    {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"},
-    {"nve-lf","nve-vv","nvt-nhcn"},
-    {"nve-vv"},
-    {"no","linear","quadratic"},
-    {"rnn","rvn","rvf"}
+    {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"}, // FT
+    {"nve-lf","nve-vv","nvt-nhcn"},                                                         // INTEGRATOR 
+    {"nve-vv"},                                                                             // RESCALE_INTEGRATOR
+    {"no","linear","quadratic"},                                                            // TRUNCATION
+    {"rnn","rvn","rvf"},                                                                    // FORMAT_FF
+    {"scf","scfkO"},                                                                        // PIM
+    {"poly","aspc"}                                                                         // EXTRAPOLATE_DIPOLE
 };
+
+void strcpy_allwd(size_t k,char* source,Strings kind){
+    strcpy(source,all_strings_allowed[kind][k]);
+}
 
 /******************************************************************************/
 int check_string(bool ionode, char* label, char buffer[MAX_LEN+1], Strings kind){

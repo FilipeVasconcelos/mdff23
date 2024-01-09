@@ -4,7 +4,7 @@
 #include "mpiff.h"
 
 /******************************************************************************/
-int do_split(bool ionode, int n,int np,int mrank, AtomDEC* dec, char* lab){
+int do_split(bool ionode, int n,int np,int mrank, Dec* dec, char* lab){
 
     int x,y;
     int istartV[np], iendV[np];
@@ -13,6 +13,10 @@ int do_split(bool ionode, int n,int np,int mrank, AtomDEC* dec, char* lab){
     int isteps= (imax-imin)+1;
     x=isteps/np;
     y=isteps%np;
+    for(size_t me=0;me<np;me++){
+        istartV[me]=0;
+        iendV[me]=n;
+    }
 
     for (int me=0;me<np;me++) {
         if ((me==0) || (me>y)) {
@@ -37,9 +41,7 @@ int do_split(bool ionode, int n,int np,int mrank, AtomDEC* dec, char* lab){
     dec->dimData=(iendV[mrank] - istartV[mrank] )+1;
     dec->label=lab;
     if (ionode) {
-        SEPARATOR;
-        printf("paralelisation info\n");
-        LSEPARATOR;
+        printlabel(true,"Palallelisation info ");
         printf("%s decomposition\n",dec->label);
         for (int me=0;me<np;me++){
             printf("rank = %d %s from %4d to %4d load : %d \n",\
