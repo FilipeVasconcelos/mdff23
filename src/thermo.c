@@ -66,23 +66,23 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
             printf("  Thermodynamic information                    \n" );
             printf("  ---------------------------------------------\n" );
             printf("  step                  = %9d\n"             ,md->istep);
-            printf("  time                  = "EE"\n"             ,time);
-            printf("  Ekin                  = "EE"\n"            ,thermo->e_kin);
-            printf("  Temp                  = "EE"\n"           ,temp_r);
-            printf("  Utot                  = "EE"\n"            ,u_tot);
-            printf("  Uvdw                  = "EE"\n"            ,u_vdw);
-            printf("  Ucoul                 = "EE"\n"           ,thermo->u_coul);
-            printf("  Upol                  = "EE"\n"            ,thermo->u_pol);
-            printf("  Pressure              = "EE"\n"         ,pressure);
-            printf("  Pvirvdw               = "EE"\n"         ,pvir_vdw);
-            printf("  Pvircoul              = "EE"\n"        ,thermo->pvir_coul);
-            printf("  volume                = "EE"\n",   simuCell->Omega);
-            printf("  a cell                = "EE"\n"            ,acell);
-            printf("  b cell                = "EE"\n"            ,bcell);
-            printf("  c cell                = "EE"\n"            ,ccell);
+            printf("  time                  = "FORMAT_EE(1)"\n"             ,time);
+            printf("  Ekin                  = "FORMAT_EE(1)"\n"            ,thermo->e_kin);
+            printf("  Temp                  = "FORMAT_EE(1)"\n"           ,temp_r);
+            printf("  Utot                  = "FORMAT_EE(1)"\n"            ,u_tot);
+            printf("  Uvdw                  = "FORMAT_EE(1)"\n"            ,u_vdw);
+            printf("  Ucoul                 = "FORMAT_EE(1)"\n"           ,thermo->u_coul);
+            printf("  Upol                  = "FORMAT_EE(1)"\n"            ,thermo->u_pol);
+            printf("  Pressure              = "FORMAT_EE(1)"\n"         ,pressure);
+            printf("  Pvirvdw               = "FORMAT_EE(1)"\n"         ,pvir_vdw);
+            printf("  Pvircoul              = "FORMAT_EE(1)"\n"        ,thermo->pvir_coul);
+            printf("  volume                = "FORMAT_EE(1)"\n",   simuCell->Omega);
+            printf("  a cell                = "FORMAT_EE(1)"\n"            ,acell);
+            printf("  b cell                = "FORMAT_EE(1)"\n"            ,bcell);
+            printf("  c cell                = "FORMAT_EE(1)"\n"            ,ccell);
             printf("  ---------------------------------------------\n" );
-            printf("  Etot                  = "EE"\n"            ,e_tot);
-            printf("  Htot                  = "EE"\n"            ,h_tot);
+            printf("  Etot                  = "FORMAT_EE(1)"\n"            ,e_tot);
+            printf("  Htot                  = "FORMAT_EE(1)"\n"            ,h_tot);
             printf("\n");
             if ( (field->lnonbonded) && (field->lcoulombic) && (simu->lpstress) ) {
                 printf("  ---------------------------------------------\n" );
@@ -90,33 +90,33 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
                 printf("  ---------------------------------------------\n" );
                 iso=0.0;
                 for (int i=0;i<3;i++){
-                    printf("  "tt3"\n",tau_vdw[i][0],tau_vdw[i][1],tau_vdw[i][2]);
+                    printf("  "FORMAT_TAU(3)"\n",tau_vdw[i][0],tau_vdw[i][1],tau_vdw[i][2]);
                         iso+=tau_vdw[i][i];
                 }
                 printf("  ---------------------------------------------\n" );
-                printf("  iso = "ee "("ee")\n",iso/3.0,iso*simu->thirdinvnion);
+                printf("  iso = "FORMAT_ee(1) "("FORMAT_ee(1)")\n",iso/3.0,iso*simu->thirdinvnion);
                 putchar('\n');
                 printf("  ---------------------------------------------\n" );
                 printf("  electrostatic stress tensor :                \n" );
                 printf("  ---------------------------------------------\n" );
                 iso=0.0;
                 for (int i=0;i<3;i++){
-                    printf("  "tt3"\n",thermo->tau_coul[i][0],thermo->tau_coul[i][1],thermo->tau_coul[i][2]);
+                    printf("  "FORMAT_TAU(3)"\n",thermo->tau_coul[i][0],thermo->tau_coul[i][1],thermo->tau_coul[i][2]);
                         iso+=thermo->tau_coul[i][i];
                 }
                 printf("  ---------------------------------------------\n" );
-                printf("  iso = "ee "("ee")\n",iso/3.0,iso*simu->thirdinvnion);
+                printf("  iso = "FORMAT_ee(1) "("FORMAT_ee(1)")\n",iso/3.0,iso*simu->thirdinvnion);
                 putchar('\n');
                 printf("  ---------------------------------------------\n" );
                 printf("  total stress tensor :                \n" );
                 printf("  ---------------------------------------------\n" );
                 iso=0.0;
                 for (int i=0;i<3;i++){
-                    printf("  "tt3"\n",tau_tot[i][0],tau_tot[i][1],tau_tot[i][2]);
+                    printf("  "FORMAT_TAU(3)"\n",tau_tot[i][0],tau_tot[i][1],tau_tot[i][2]);
                     iso+=tau_tot[i][i];
                 }
                 printf("  ---------------------------------------------\n" );
-                printf("  iso = "ee "("ee")\n",iso/3,iso*simu->thirdinvnion);
+                printf("  iso = "FORMAT_ee(1) "("FORMAT_ee(1)")\n",iso/3,iso*simu->thirdinvnion);
                 putchar('\n');
             }
             else {
@@ -125,11 +125,11 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
                 printf("  ---------------------------------------------\n" );
                 iso=0.0;
                 for (int i=0;i<3;i++){
-                    printf("  "tt3"\n",tau_tot[i][0],tau_tot[i][1],tau_tot[i][2]);
+                    printf("  "FORMAT_TAU(3)"\n",tau_tot[i][0],tau_tot[i][1],tau_tot[i][2]);
                     iso+=tau_tot[i][i];
                 }
                 printf("  ---------------------------------------------\n" );
-                printf("  iso = "ee "("ee")\n",iso/3,iso*simu->thirdinvnion);
+                printf("  iso = "FORMAT_ee(1) "("FORMAT_ee(1)")\n",iso/3,iso*simu->thirdinvnion);
                 putchar('\n');
             }
 
@@ -142,8 +142,8 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
                 fprintf(fp,OSZHEADER);
                 BSEPF(fp);
             }
-            fprintf(fp,"%7d"ee6"\n",md->istep,time,e_tot,thermo->e_kin,u_tot,u_vdw,thermo->u_coul);
-            fprintf(fp,"%7d"ee6"\n",md->istep,temp_r,pressure,pvir_vdw,thermo->pvir_coul,simuCell->Omega,h_tot);
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,time,e_tot,thermo->e_kin,u_tot,u_vdw,thermo->u_coul);
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,temp_r,pressure,pvir_vdw,thermo->pvir_coul,simuCell->Omega,h_tot);
             oszcall+=1;
         }
     }

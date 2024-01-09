@@ -363,8 +363,8 @@ void info_nmlj(bool ionode, Global* simu, NmljInfo* nmlj , IonType* types){
         putchar('\n');
         printf("cutoff      = %-6.2f \n",simu->cutshortrange);
         printf("truncation  = %s (%d)\n",nmlj->trunclabel[nmlj->trunctype],nmlj->trunctype);
-        printf("long range correction (energy)   : "ee"\n",nmlj->utail);
-        printf("long range correction (pressure) : "ee"\n",nmlj->ptail);
+        printf("long range correction (energy)   : "FORMAT_ee(1)"\n",nmlj->utail);
+        printf("long range correction (pressure) : "FORMAT_ee(1)"\n",nmlj->ptail);
         LSEPARATOR;
         printf("pair interactions\n");
         for(int it=0;it<simu->ntype;it++){

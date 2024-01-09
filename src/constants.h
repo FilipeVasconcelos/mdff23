@@ -52,26 +52,28 @@ density       : atomic mass unit / angstrom^3
 #define SQRT_PI    1.7724538509055160272981674833411451827975494561224  /* sqrt(pi) */
 
 // some format
-#define xx " "
-#define xx3 "   "
-#define xx6 xx3 xx3
-#define xx9 xx6 xx xx
-#define xx11 xx9 xx3
-#define ff "%16.8f "
-#define ee "%16.8e "
-#define FF "%19.12f "
-#define EE "%19.12e "
-#define EE2 "%19.12e %19.12e "
-#define ff3 "%16.8f %16.8f %16.8f "
-#define ee3 "%16.8e %16.8e %16.8e "
-#define FF3 "%19.12f %19.12f %19.12f "
-#define EE3 "%19.12e %19.12e %19.12e "
-#define ff5 "%16.8f %16.8f %16.8f %16.8f %16.8f "
-#define ee6 ee3 ee3
-#define ee9 ee6 ee3
-#define tt3 "%14.7e %14.7e %14.7e "
+// repeat string less than 3 times
+#define REP0(X) 
+#define REP1(X) X 
+#define REP2(X) REP1(X) X
+#define REP3(X) REP2(X) X
+#define REP4(X) REP3(X) X
+#define REP5(X) REP4(X) X
+#define REP6(X) REP5(X) X
+#define REP(Y,X) REP##X(Y)
+
+//simple format
+#define FORMAT_SS(X) REP("%s",X) 
+#define FORMAT_ZU(X) REP("%zu",X) 
+#define FORMAT_LF(X) REP("%lf",X) 
+#define FORMAT_SF(X) REP(" ",X)
+#define FORMAT_FF(X) REP("%19.12f",X)
+#define FORMAT_EE(X) REP("%19.12e",X)
+#define FORMAT_ff(X) REP("%16.8f",X)
+#define FORMAT_ee(X) REP("%16.8e",X)
+#define FORMAT_TAU(X) REP("%15.7e",X)
 // ion index 3 component vector
-#define ionfee3 "%-3s %3zu"ee3"\n"
+#define FORMAT_IONF "%-3s %3zu"FORMAT_ee(3)"\n"
 /*
 --------------------------------------------------
   Main constants and units definition of the code

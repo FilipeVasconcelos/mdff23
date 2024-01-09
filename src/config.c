@@ -4,8 +4,8 @@
 #ifdef MPI
 #include <mpi.h>
 #endif
-#include "constants.h"
 #include "io.h"
+#include "constants.h"
 #include "cell.h"
 #include "mathff.h"
 #include "field.h"
@@ -16,13 +16,13 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
 
     FILE* fp=fopenp(ionode, filename,"r");
     //reading nion
-    fscanf(fp, "%zu", nion) ;
+    check_fscanf_fp_zu("reading nion in POSFF\n",nion);
     //reading configname
-    fscanf(fp, "%s", configname) ;
+    check_fscanf_fp_ss("reading configname in POSFF\n",configname);
     // reading cell parameters
     for(size_t i=0;i<3;i++){ 
         for(size_t j=0;j<3;j++){ 
-            fscanf(fp, "%lf",&simuCell->A[i][j]);
+            check_fscanf_fp_lf("reading cell in POSFF\n",&simuCell->A[i][j]);
         }
     }
     lattice(simuCell);
@@ -31,18 +31,17 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
     // type informations
     // ------------------
     //ntype : number of types in POSFF
-    fscanf(fp, "%zu", ntype); 
+    check_fscanf_fp_zu("reading ntype in POSFF\n",ntype);
     //atypit : types char
-    io_node printf("found type information on POSFF");
+    io_node printf("found type information on POSFF\n");
     for (size_t it=0;it<(*ntype);it++) {
-        fscanf(fp,"%s",types[it].atypit);
+        check_fscanf_fp_ss("reading atypit in POSFF\n",types[it].atypit);
         io_node printf(" %s ",types[it].atypit);
     }
     //nionit : ions per type
     io_node printf("\n                               ");
     for (size_t it=0;it<(*ntype);it++) {
-        fscanf(fp,"%zu",&types[it].nionit);
-        io_node printf(" %zu ",types[it].nionit);
+        check_fscanf_fp_zu("reading nionit in POSFF\n",&types[it].nionit);
     }
     io_node putchar('\n');
     fclosep(ionode,fp);
@@ -56,30 +55,35 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
     size_t size_t_;
     double double_;
     char  str_[MAX_LEN+1];
-    fscanf(fp, "%zu", &size_t_) ;
-    fscanf(fp, "%s", str_) ;
-    for(size_t i=0;i<3;i++){for(size_t j=0;j<3;j++){ fscanf(fp, "%lf",&double_);}}
-    fscanf(fp, "%zu", &size_t_); 
-    for (size_t it=0;it<simu->ntype;it++) {fscanf(fp,"%s",str_); }
-    for (size_t it=0;it<simu->ntype;it++) {fscanf(fp,"%zu",&size_t_); }
-
+    check_fscanf_fp_zu("reading header (nion) in POSFF\n",&size_t_);
+    check_fscanf_fp_ss("reading header (configname) in POSFF\n",str_);
+    for (size_t i=0;i<9;i++){ check_fscanf_fp_lf("reading header (cell) in POSFF\n",&double_); }
+    check_fscanf_fp_zu("reading header (ntype) in POSFF\n",&size_t_);
+    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_ss("reading header (atypit) in POSFF\n",str_);}
+    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_zu("reading header (nionit) in POSFF\n",&size_t_);}
 
     // Direct or Cartesian
     char cpos[MAX_LEN+1];
-    fscanf(fp, "%s", cpos);
+    check_fscanf_fp_ss("reading cpos in POSFF\n",cpos);
 
     // reading positions of ions
     for (size_t ia=0; ia< simu->nion; ia++ ) {
-        fscanf(fp,"%s ",ions[ia].atypia);
-        fscanf(fp,"%lf %lf %lf ",&ions[ia].rx,&ions[ia].ry,&ions[ia].rz);
-        //printf(ionfee3,ions[ia].atypia,ia,ions[ia].rx,ions[ia].ry,ions[ia].rz);
+        if ( fscanf(fp,"%s ",ions[ia].atypia) == EOF) {
+            pErrorVar("reading type of ion [%zu] in POSFF",ia);
+        }
+
+        if ( fscanf(fp,"%lf %lf %lf ",&ions[ia].rx,&ions[ia].ry,&ions[ia].rz) == EOF) {
+            pErrorVar("reading positions of ion [%zu] in POSFF",ia);
+        }
         if (simu->fposff>0) {
-            fscanf(fp,"%lf %lf %lf ",&ions[ia].vx,&ions[ia].vy,&ions[ia].vz);
-        //    printf(ionfee3,ions[ia].atypia,ia,ions[ia].vx,ions[ia].vy,ions[ia].vz);
+            if (fscanf(fp,"%lf %lf %lf ",&ions[ia].vx,&ions[ia].vy,&ions[ia].vz)==EOF) {
+                pErrorVar("reading velocities of ion [%zu] in POSFF",ia);
+            }
         }
         if (simu->fposff>1) {
-            fscanf(fp,"%lf %lf %lf ",&ions[ia].fx,&ions[ia].fy,&ions[ia].fz);
-        //    printf(ionfee3,ions[ia].atypia,ia,ions[ia].fx,ions[ia].fy,ions[ia].fz);
+            if (fscanf(fp,"%lf %lf %lf ",&ions[ia].fx,&ions[ia].fy,&ions[ia].fz)==EOF) {
+                pErrorVar("reading forces of ion [%zu] in POSFF",ia);
+            }
         }
     }
     // if position are in direct coordinates => cartesian coordinates
@@ -147,7 +151,7 @@ void write_config(bool ionode, char* filename, char* opt, Cell* simuCell, Global
     fprintf(fp,"%s \n",simu->configname);
     for(int i=0;i<3;i++){
         for(int j=0;j<3;j++){
-            fprintf(fp,FF,simuCell->A[i][j]);
+            fprintf(fp,FORMAT_FF(1),simuCell->A[i][j]);
         }
         fprintf(fp," \n");
     }
@@ -163,9 +167,9 @@ void write_config(bool ionode, char* filename, char* opt, Cell* simuCell, Global
     fprintf(fp,"Cartesian \n");
     for(int ia=0;ia<simu->nion;ia++){
         fprintf(fp,"%s ",ions[ia].atypia);
-        fprintf(fp,FF3,xxx[ia],yyy[ia],zzz[ia]);
-        fprintf(fp,FF3,ions[ia].vx,ions[ia].vy,ions[ia].vz);
-        fprintf(fp,FF3,ions[ia].fx,ions[ia].fy,ions[ia].fz);
+        fprintf(fp,FORMAT_FF(3),xxx[ia],yyy[ia],zzz[ia]);
+        fprintf(fp,FORMAT_FF(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
+        fprintf(fp,FORMAT_FF(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
         fprintf(fp,"\n");
     }
     fclose(fp);
@@ -184,16 +188,16 @@ void sample_config(bool ionode, Global* simu,Ion* ions, char* label){
         printf("              Configuration sample (first %d)   [%s]\n",n,label);
         LSEPARATOR;
         printf("   ia atype              rx              vx              fx\n");
-        for (int ia=0;ia<n;ia++){
-            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].rx,ions[ia].vx,ions[ia].fx);
+        for (size_t ia=0;ia<n;ia++){
+            printf(FORMAT_IONF,ions[ia].atypia,ia,ions[ia].rx,ions[ia].vx,ions[ia].fx);
         }
         printf("   ia atype              ry              vy              fy\n");
-        for (int ia=0;ia<n;ia++){
-            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].ry,ions[ia].vy,ions[ia].fy);
+        for (size_t ia=0;ia<n;ia++){
+            printf(FORMAT_IONF,ions[ia].atypia,ia,ions[ia].ry,ions[ia].vy,ions[ia].fy);
         }
         printf("   ia atype              rz              vz              fz\n");
-        for (int ia=0;ia<n;ia++){
-            printf("%5d %5s "ee3"\n",ia,ions[ia].atypia,ions[ia].rz,ions[ia].vz,ions[ia].fz);
+        for (size_t ia=0;ia<n;ia++){
+            printf(FORMAT_IONF,ions[ia].atypia,ia,ions[ia].rz,ions[ia].vz,ions[ia].fz);
         }
         LSEPARATOR;
         putchar('\n');

@@ -83,10 +83,10 @@ void rescale_velocities(bool ionode, bool verbose, Global* simu, MDInfo* md,Ion*
         printf("effective temperature T  = %10.4f\n",T);
         printf("wanted temperature    T0 = %10.4f\n",md->temp/BOLTZ_UNIT);
         if (md->egrator !=2 ) {
-            printf("velocities rescaled by   : "ee ee"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
+            printf("velocities rescaled by   : "FORMAT_ee(2)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
         }
         else {
-            printf("velocities rescaled by   : "ee ee"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
+            printf("velocities rescaled by   : "FORMAT_ee(2)"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
         }
     }
     //ekin = calc_kin(nion, ions);
@@ -106,7 +106,7 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
     if (ionode){
         for ( size_t ia=0; ia < nion; ia++)
         {
-            printf(ionfee3,ions[ia].atypia,ia,ions[ia].vx,ions[ia].vy,ions[ia].vz);
+            printf(FORMAT_IONF,ions[ia].atypia,ia,ions[ia].vx,ions[ia].vy,ions[ia].vz);
         }
     }
 }

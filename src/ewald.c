@@ -940,7 +940,7 @@ void multipole_ES_rec(double *q, double (*mu)[3], double (*theta)[3][3],
                 //rhonk_I = kcoul.rhon_I[ik];
             }
 #ifdef DEBUG_EWALD_REC
-            printf("k %d %d %d"ee3"\n",ik,kcoul.kptDec.iaStart,kcoul.kptDec.iaEnd,str,rhonk_R,rhonk_I);
+            printf("k %d %d %d"ee(3)"\n",ik,kcoul.kptDec.iaStart,kcoul.kptDec.iaEnd,str,rhonk_R,rhonk_I);
 #endif
             str =  (rhonk_R*rhonk_R + rhonk_I*rhonk_I) * Ak;
             /* potential energy */

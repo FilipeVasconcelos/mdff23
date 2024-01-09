@@ -11,8 +11,11 @@
 #define BSEPF(X) for(int i=0;i<105;i++) fprintf(X,"-");fprintf(X,"\n")
 #define io_node if ( ionode )
 #define io_pnode if ( ionode && iopnode(md->istep,md->npas,md->nprint) )
-#define pError(X) if (ionode) fprintf(stderr,RED"ERROR : "RES X)
-#define pErrorVar(X,Y) if (ionode) fprintf(stderr,RED"ERROR : "RES X"%s",Y)
+#define pError(X) if (ionode) fprintf(stderr,COLOR_RED"ERROR : "COLOR_RES X)
+#define pErrorVar(X,Y) if (ionode) fprintf(stderr,COLOR_RED"ERROR : "COLOR_RES X,Y)
+#define check_fscanf_fp_ss(X,Y) if (fscanf(fp,FORMAT_SS(1),Y)!=1) pError(X);
+#define check_fscanf_fp_lf(X,Y) if (fscanf(fp,FORMAT_LF(1),Y)!=1) pError(X);
+#define check_fscanf_fp_zu(X,Y) if (fscanf(fp,FORMAT_ZU(1),Y)!=1) pError(X);
 
 #define LOWERCASE 97
 

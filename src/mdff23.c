@@ -66,7 +66,7 @@ int main(int argc, char *argv[])
     if(argc < 2)
     {
         SEPARATOR; 
-        io_node printf(BLU"Usage :"RES" ./mdff23.x <filename>\n");
+        io_node printf(COLOR_BLU"Usage :"COLOR_RES" ./mdff23.x <filename>\n");
 #ifdef MPI
         MPI_Finalize();
 #endif
