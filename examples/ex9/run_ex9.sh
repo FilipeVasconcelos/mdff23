@@ -22,10 +22,9 @@ do
 		mkdir -p cp2k/$rep
 	fi
 	cd cp2k/$rep
-	cp $pwds/config/run_cp2k run
 	cp $pwds/config/pot_cp2k/*CP2K.POT .
 	cp $pwds/config/pot_cp2k/input_$rep.cp2k input.cp2k
-	./run $EXECP2K
+    ${EXECP2K} -i input.cp2k -o output.cp2k
 	cd $pwds
 	# ----------------------------------------
 	echo " mdff running"
@@ -37,9 +36,8 @@ do
 	fi
 	cd mdff/$rep
 	cp $pwds/config/POSFF .
-	cp $pwds/config/run_mdff run
 	cp $pwds/config/pot_mdff/control_$rep.s control.s
-	./run $EXEMDFF $rep
+    ${EXEMDFF} control.s > log 
 	cd $pwds
 	# ----------------------------------------
     ./config/compare ${rep} 

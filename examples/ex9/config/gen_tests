@@ -40,20 +40,20 @@ Docontrol()
 	cd pot_mdff/
 	mv ../scr${test_index} .
     cat control_template.s > tmp
-    if [ $coul == "YES" ]
+    if [ "$coul" == "YES" ]
     then
         include IONS.POT tmp
     fi
-    if [ $ftd == "YES" ]
+    if [ "$ftd" == "YES" ]
     then
         include BHMFTD.POT tmp
-	elif [ $bhm == "YES" ]
+	elif [ "$bhm" == "YES" ]
     then
         include BHMFT.POT tmp
     fi
-	if [ $pim == "YES" ]
+	if [ "$pim" == "YES" ]
     then
-		if   [ $damp == "YES" ]
+		if   [ "$damp" == "YES" ]
         then
             include PIMD.POT tmp
         else
@@ -70,26 +70,32 @@ Docontrol()
 	echo "&FORCEFIELD"                      >> $input_file
 	echo "IGNORE_MISSING_CRITICAL_PARAMS T" >> $input_file
 	echo "SHIFT_CUTOFF F"                   >> $input_file
-	if [ $pim == "YES" ] ; then
-	        if   [ $damp == "YES" ] ; then
+	if [ "$pim" == "YES" ] 
+    then
+	    if   [ "$damp" == "YES" ] 
+        then
 			echo "@INCLUDE 'PIM_DAMPING_CP2K.POT'" >> $input_file
-		elif [ $damp == "NO" ] ; then
+        else
 			echo "@INCLUDE 'PIM_CP2K.POT'"         >> $input_file
 		fi
 	fi
-	if [ $bhm == "YES" ] || [ $ftd == "YES" ]  ; then
-		if [ $ftd == "YES" ]; then
+	if [ "$bhm" == "YES" ] || [ "$ftd" == "YES" ]
+    then
+		if [ "$ftd" == "YES" ]; then
 			echo "@INCLUDE 'BMHFTD_CP2K.POT'"         >> $input_file
 		else
 			echo "@INCLUDE 'BMHFT_CP2K.POT'"         >> $input_file
 		fi
 	fi
-	if [ $coul == "YES" ] ;then
+	if [ "$coul" == "YES" ] 
+    then
 		echo "@INCLUDE 'IONS_CP2K.POT'"         >> $input_file
 	fi	
 	echo "&END FORCEFIELD"                  >> $input_file
-	if [ $coul == "YES" ] ;then
-		if [ $pim == "YES" ] ; then
+	if [ "$coul" == "YES" ] 
+    then
+		if [ "$pim" == "YES" ] 
+        then
 			echo "@INCLUDE 'COUL_DIPOLE_CP2K.POT'"   >> $input_file
 		else
 			echo "@INCLUDE 'COUL_CP2K.POT'"         >> $input_file
