@@ -50,10 +50,10 @@ void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, Ewald
     FILE* fp=fopenp(ionode, filename,"r");
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
-        read_bool(ionode,fp,buffer,"lautoES",&ewald->lautoES);
+        read_bool  (ionode,fp,buffer,"lautoES",&ewald->lautoES);
         read_double(ionode,fp,buffer,"alphaES",&ewald->alphaES);
         read_double(ionode,fp,buffer,"epsw",&ewald->epsw);
-        read_ints(ionode, fp, buffer, "kES", ewald->kES, 3);
+        read_ints  (ionode,fp,buffer,"kES", ewald->kES, 3);
     }
     fclosep(ionode,fp);
 
@@ -212,8 +212,8 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
     /*************************************************************/
     if ( do_rec ) {
         //statime(20);
-        for (int i=0;i<3;i++){
-            for (int j=0;j<3;j++){
+        for (size_t i=0;i<3;i++){
+            for (size_t j=0;j<3;j++){
                 tau_rec[i][j]=0.0;
             }
         }
@@ -222,13 +222,13 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         fx_rec=malloc(simu->nion*sizeof(*fx_rec));
         fy_rec=malloc(simu->nion*sizeof(*fy_rec));
         fz_rec=malloc(simu->nion*sizeof(*fz_rec));
-        for (int ia=0;ia<simu->nion;ia++){
+        for (size_t ia=0;ia<simu->nion;ia++){
             fx_rec[ia]=0.0;
             fy_rec[ia]=0.0;
             fz_rec[ia]=0.0;
-            for (int i=0;i<3;i++){
+            for (size_t i=0;i<3;i++){
                 ef_rec[ia][i]=0.0;
-                for (int j=0;j<3;j++){
+                for (size_t j=0;j<3;j++){
                     efg_rec[ia][i][j]=0.0;
                     }
             }
@@ -237,7 +237,6 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         multipole_ES_rec(simu, simuCell, ions, field,
                          &u_rec, ef_rec, efg_rec, fx_rec, fy_rec, fz_rec, tau_rec,
                          do_forces, do_stress, do_ef, do_efg);
-
         //statime(21);
         if ( inpim ) {
             field->ewald->cc_multipole_ES_rec_pim+=1;
@@ -264,12 +263,12 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
     double q,qsq,musq,selfa,selfa2;
     double u_self_qq,u_self_dd,u_self;
     double u_surf;
+    double qt[3];
 
     qsq=0.0;
     musq=0.0;
-    double qt[3];
-    qt[0]=0.0;    qt[1]=0.0;    qt[2]=0.0;
-    for(int ia=0;ia<simu->nion;ia++){
+    qt[0]=0.0; qt[1]=0.0; qt[2]=0.0;
+    for(size_t ia=0;ia<simu->nion;ia++){
         q=ions[ia].qia;
         qt[0]+=q*ions[ia].rx;
         qt[1]+=q*ions[ia].ry;  //surface contribution look at the original fortran version
@@ -333,7 +332,7 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         /* ------------------------- */
         /* electric field gradient   */
         /* ------------------------- */
-            for (int j=0;j<3;j++){
+            for (size_t j=0;j<3;j++){
                 efg[ia][i][j]=efg_self[ia][i][j];
                 if ( do_dir ) {
                     efg[ia][i][j] += efg_dir[ia][i][j];
@@ -383,19 +382,19 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
 #ifdef DEBUG_EWALD
     putchar('\n');
     for (int ia=0;ia<simu->nion;ia++){
-        printf("mu  %e %e %e\n",ions[ia].muia[0],ions[ia].muia[1],ions[ia].muia[2]);
+        printf("mu     "FORMAT_EE(3)"\n",ions[ia].muia[0],ions[ia].muia[1],ions[ia].muia[2]);
     }
-    printf("u_self %e\n",u_self*COUL_UNIT);
-    printf("u_coul %e\n",thermo->u_coul);
+        printf("u_self "FORMAT_EE(1)"\n",u_self*COUL_UNIT);
+        printf("u_coul "FORMAT_EE(3)"\n",thermo->u_coul);
     if ( do_dir ) {
-        printf("u_dir  %e\n",u_dir*COUL_UNIT);
-        printf("fx_dir  %e %e %e \n",fx_dir[0],fy_dir[0],fz_dir[0]);
-        printf("ef_dir  %e %e %e \n",ef_dir[0][0],ef_dir[0][1],ef_dir[0][2]);
+        printf("u_dir  "FORMAT_EE(1)"\n",u_dir*COUL_UNIT);
+        printf("fx_dir "FORMAT_EE(3)"\n",fx_dir[0],fy_dir[0],fz_dir[0]);
+        printf("ef_dir "FORMAT_EE(3)"\n",ef_dir[0][0],ef_dir[0][1],ef_dir[0][2]);
     }
     if ( do_rec ) {
-        printf("u_rec  %e\n",u_rec*COUL_UNIT);
-        printf("fx_rec  %e %e %e \n",fx_rec[0],fx_rec[0],fx_rec[0]);
-        printf("ef_rec  %e %e %e\n",ef_rec[0][0],ef_rec[0][1],ef_rec[0][2]);
+        printf("u_rec  "FORMAT_EE(1)"\n",u_rec*COUL_UNIT);
+        printf("fx_rec "FORMAT_EE(3)"\n",fx_rec[0],fx_rec[0],fx_rec[0]);
+        printf("ef_rec "FORMAT_EE(3)"\n",ef_rec[0][0],ef_rec[0][1],ef_rec[0][2]);
         putchar('\n');
     }
 #endif
@@ -1002,12 +1001,13 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
 
     uu=0;
     if ( coul->lpim ) struct_fact(simu->nion, ions, km);
+    //struct_fact(simu->nion, ions, km);
 
-    #pragma omp parallel default(none) shared(simu,simuCell, ions, km, coul, field, u_rec,ef_rec,efg_rec,fx_rec,fy_rec,fz_rec,tau_rec, do_ef,do_efg,do_forces,do_stress,uu,ttau) private(ik,ia,qi,kx,ky,kz,Ak,kcoe,k_dot_mu,rhonk_R,rhonk_I,str,fxij,fyij,fzij,ckria,skria,recarg,recarg2)
+   #pragma omp parallel default(none) shared(simu,simuCell, ions, km, coul, field, u_rec,ef_rec,efg_rec,fx_rec,fy_rec,fz_rec,tau_rec, do_ef,do_efg,do_forces,do_stress,uu,ttau) private(ik,ia,qi,kx,ky,kz,Ak,kcoe,k_dot_mu,rhonk_R,rhonk_I,str,fxij,fyij,fzij,ckria,skria,recarg,recarg2)
     {
         #pragma omp for reduction (+:uu,ttau,fx_rec[:simu->nion],fy_rec[:simu->nion],fz_rec[:simu->nion],ef_rec[:simu->nion],efg_rec[:simu->nion]) schedule(dynamic,16)
         for (ik=km->kptDec->iaStart;ik<km->kptDec->iaEnd;ik++){
-        //for (ik=0;ik<km->nk;ik++){
+   //     for (ik=0;ik<km->nk;ik++){
             if (km->kk[ik] == 0.0) continue;
             //if (km->Ak[ik]<1e-8) continue;
             kx   = km->kx[ik];

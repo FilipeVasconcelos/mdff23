@@ -56,5 +56,5 @@ void read_config(bool ionode, char* filename, Global* simu, Cell* simuCell,Ion* 
 void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key);
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
-void read_next_traj (FILE *fp, Global* simu, Ion* ions);
+void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions);
 #endif

@@ -66,6 +66,7 @@ density       : atomic mass unit / angstrom^3
 //simple format
 #define FORMAT_SS(X) REP("%s",X) 
 #define FORMAT_ZU(X) REP("%zu",X) 
+#define FORMAT_DD(X) REP("%d",X) 
 #define FORMAT_LF(X) REP("%lf",X) 
 #define FORMAT_SF(X) REP(" ",X)
 #define FORMAT_FF(X) REP("%19.12f",X)
@@ -74,7 +75,8 @@ density       : atomic mass unit / angstrom^3
 #define FORMAT_ee(X) REP("%16.8e",X)
 #define FORMAT_TAU(X) REP("%15.7e",X)
 // ion index 3 component vector
-#define FORMAT_IONF "%-3s %3zu"FORMAT_ee(3)"\n"
+#define FORMAT_ION     "%5s %3zu"
+#define FORMAT_IONF(X) FORMAT_ION FORMAT_ee(X)"\n"
 /*
 --------------------------------------------------
   Main constants and units definition of the code

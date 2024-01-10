@@ -95,7 +95,7 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
     if (ionode){
         for ( size_t ia=0; ia < nion; ia++)
         {
-            printf(FORMAT_IONF,ions[ia].atypia,ia,ions[ia].vx,ions[ia].vy,ions[ia].vz);
+            printf(FORMAT_IONF(3),ions[ia].atypia,ia,ions[ia].vx,ions[ia].vy,ions[ia].vz);
         }
     }
 }

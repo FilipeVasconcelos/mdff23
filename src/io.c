@@ -211,3 +211,19 @@ int get_int_control(bool ionode, char* control_filename, char* strvar){
     printf("in get_int_control %d\n",var);
     return var ;
 }
+
+const char* component(size_t k)
+{
+    switch (k) {
+        case 0 :
+            return "x";
+        case 1 :
+            return "y";
+        case 2 :
+            return "z";
+        default :
+            return "";
+    }
+    return "";
+}
+

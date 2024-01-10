@@ -62,13 +62,10 @@ int rdf_readtraj(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     FILE* fp=fopenp(ionode, "TRAJFF","r");
     for(size_t ic=0;ic<rdf->nconf;ic++) {
         printf("\rread conf %zu",ic);
-        read_next_traj(fp,simu,ions);
-//        sample_config(ionode, simu, ions, "radial distibution");
+        read_next_traj(ionode, fp,simu,ions);
         get_gr(simu, simuCell,ions, rdf);
     }
-    //closing TRAJFF 
     fclosep(ionode,fp);
-
     write_rdf(ionode, simu, simuCell, rdf, types);
     printf("\nwrite RDFFF\n");
     return 0;

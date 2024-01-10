@@ -42,7 +42,7 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
-    int it,jt,type;
+    size_t it,jt,type;
     size_t kchg=0;
     size_t kdip=0;
     size_t kqua=0;
@@ -52,25 +52,28 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
         // dipole on type
         if (strcmp(buffer,"dipit") == 0 ) {
-            fscanf(fp,"%lf %lf %lf",&types[kdip].dipit[0],&types[kdip].dipit[1],&types[kdip].dipit[2]);
+            for (size_t i=0;i<3;i++) {
+                check_fscanf_fp_lf_var(&types[kdip].dipit[i],
+                         "reading %s component of dipit of type [%zu] in control file\n",component(i),kdip);
+            }
             kdip+=1;
         }
         // quadrupole on type
         if (strcmp(buffer,"quadit") == 0 ) {
-           fscanf(fp,"%lf %lf %lf %lf %lf %lf %lf %lf %lf",
-                  &types[kqua].quadit[0][0],&types[kqua].quadit[0][1],&types[kqua].quadit[0][2],
-                  &types[kqua].quadit[1][0],&types[kqua].quadit[1][1],&types[kqua].quadit[1][2],
-                  &types[kqua].quadit[2][0],&types[kqua].quadit[2][1],&types[kqua].quadit[2][2]);
+            for (size_t i=0;i<3;i++) {
+                for (size_t j=0;j<3;j++) {
+                check_fscanf_fp_lf_var(&types[kqua].quadit[i][j],
+                         "reading %s%s component of dipit of type [%zu] in control file\n",component(i),component(j),kqua);
+                }
+            }
             kqua+=1;
         }
          // poldip tensor on type
         if (strcmp(buffer,"polit") == 0 ) {
-            fscanf(fp,"%lf %lf %lf %lf %lf %lf %lf %lf %lf",
-                    &types[kpol].polit[0][0],&types[kpol].polit[0][1],&types[kpol].polit[0][2],
-                    &types[kpol].polit[1][0],&types[kpol].polit[1][1],&types[kpol].polit[1][2],
-                    &types[kpol].polit[2][0],&types[kpol].polit[2][1],&types[kpol].polit[2][2]);
             for(int i=0;i<3;i++){
                 for(int j=0;j<3;j++){
+                    check_fscanf_fp_lf_var(&types[kpol].polit[i][j],
+                         "reading %s%s component of polit of type [%zu] in control file\n",component(i),component(j),kpol);
                     if (types[kpol].polit[i][j] != 0.0) types[kpol].lpolar=true;
                 }
             }
@@ -78,20 +81,33 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
         }
         // pola on type
         if (strcmp(buffer,"lpoldamping") == 0 ) {
-            fscanf(fp,"%d %d %d %s",&type,&it,&jt,buffer);
+            check_fscanf_fp_zu(&type,"reading type of lpoldamping\n");
+            check_fscanf_fp_zu(&it,"reading component 1 of lpoldamping\n");
+            check_fscanf_fp_zu(&jt,"reading component 2 of lpoldamping\n");
+            check_fscanf_fp_ss(buffer,"reading value of lpoldamping\n");
+
             types[type].lpoldamping[it][jt]=check_boolstring(ionode,"lpoldamping",buffer);
         }
         if (strcmp(buffer,"pol_damp_b") == 0 ) {
-            fscanf(fp,"%d %d %d",&type,&it,&jt);
-            fscanf(fp,"%lf",&types[type].pol_damp_b[it][jt]);
+            check_fscanf_fp_zu(&type,"reading type of pol_damp_b\n");
+            check_fscanf_fp_zu(&it,"reading component 1 of pol_damp_b\n");
+            check_fscanf_fp_zu(&jt,"reading component 2 of pol_damp_b\n");
+            check_fscanf_fp_lf_var(&types[type].pol_damp_b[it][jt],
+                                   "reading pol_damp_k for type [%zu] and components %zu %zu\n",type,it,jt);
         }
         if (strcmp(buffer,"pol_damp_c") == 0 ) {
-            fscanf(fp,"%d %d %d",&type,&it,&jt);
-            fscanf(fp,"%lf",&types[type].pol_damp_c[it][jt]);
+            check_fscanf_fp_zu(&type,"reading type of pol_damp_c\n");
+            check_fscanf_fp_zu(&it,"reading component 1 of pol_damp_c\n");
+            check_fscanf_fp_zu(&jt,"reading component 2 of pol_damp_c\n");
+            check_fscanf_fp_lf_var(&types[type].pol_damp_c[it][jt],
+                                   "reading pol_damp_k for type [%zu] and components %zu %zu\n",type,it,jt);
         }
         if (strcmp(buffer,"pol_damp_k") == 0 ) {
-            fscanf(fp,"%d %d %d",&type,&it,&jt);
-            fscanf(fp,"%d",&types[type].pol_damp_k[it][jt]);
+            check_fscanf_fp_zu(&type,"reading type of pol_damp_k\n");
+            check_fscanf_fp_zu(&it,"reading component 1 of pol_damp_k\n");
+            check_fscanf_fp_zu(&jt,"reading component 2 of pol_damp_k\n");
+            check_fscanf_fp_dd_var(&types[type].pol_damp_k[it][jt],
+                                   "reading pol_damp_k for type [%zu] and components %zu %zu\n",type,it,jt);
         }
     }
     fclosep(ionode,fp);
@@ -207,7 +223,7 @@ void sample_field_coulombic(bool ionode, Global* simu,Ion* ions, char* label, do
         LSEPARATOR;
         printf("   ia atype              Ex              Ex              Ez\n");
         for (size_t ia=0;ia<n;ia++){
-            printf(FORMAT_IONF,ions[ia].atypia,ia,ef[ia][0],ef[ia][1],ef[ia][2]);
+            printf(FORMAT_IONF(3),ions[ia].atypia,ia,ef[ia][0],ef[ia][1],ef[ia][2]);
         }
         printf("   ia atype           EFGxx"
                           "           EFGyy"
@@ -216,7 +232,7 @@ void sample_field_coulombic(bool ionode, Global* simu,Ion* ions, char* label, do
                           "           EFGxz"
                           "           EFGyz\n");
         for (size_t ia=0;ia<n;ia++){
-            printf("%5d %5s "FORMAT_EE(6)"\n",ia,ions[ia].atypia,
+            printf(FORMAT_IONF(6),ions[ia].atypia,ia,
                                                    efg[ia][0][0],efg[ia][1][1],efg[ia][2][2],
                                                    efg[ia][0][1],efg[ia][0][2],efg[ia][0][2]);
         }

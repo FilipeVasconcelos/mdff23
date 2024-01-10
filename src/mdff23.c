@@ -112,7 +112,7 @@ int main(int argc, char *argv[])
     update_iontype_from_field(ionode,simu,types,ions,field);
     if (field->lcoulombic) {
         field->ewald->km->kptDec=malloc(sizeof(Dec));
-        do_split(ionode,simu->nion,numprocs,myrank,field->ewald->km->kptDec,"k-points");
+        do_split(ionode,field->ewald->km->nk,numprocs,myrank,field->ewald->km->kptDec,"k-points");
     }
 
     // Molecular Dynamics quantities

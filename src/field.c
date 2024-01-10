@@ -193,9 +193,9 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         double dummy;
         CoulInfo save_info;
         copyCoulInfo(*field->coul, &save_info);
-        if (cata) {
-            updateCoulInfo(field->coul,field->coul->lqch,false,field->coul->ldmp,field->coul->lqua,field->coul->lpim);
-        }
+       // if (cata) {
+       //     updateCoulInfo(field->coul,field->coul->lqch,false,field->coul->ldmp,field->coul->lqua,field->coul->lpim);
+       // }
                                                                    //          forces stress    ef    efg   dir   rec  inpim  update_sf
         multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &dummy, ef, true,  true,  true, false, true, true, false, true);
         copyCoulInfo(save_info,field->coul);
