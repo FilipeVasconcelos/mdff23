@@ -37,7 +37,7 @@ OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpif
 ifeq ($(CC),mpicc)
     CPPDEFS=-DMPI -DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" 
 else
-    CPPDEFS=-DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)"
+    CPPDEFS=-DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" -DREDUCED_UNITS
 endif
 #CPPDEFS+=-DDEBUG_MD
 $(info CPPDEFS  $(CPPDEFS))

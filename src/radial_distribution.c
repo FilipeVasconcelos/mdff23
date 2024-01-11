@@ -99,21 +99,15 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
         vol = vol / simuCell->Omega;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         // all - all pairs 
         grr[igr][0] = ((double) rdf->gr[igr][0][0]) / ( rdf->nconf * vol * simu->nion * simu->nion );
-        //grr ( 0 , igr ) = REAL ( gr ( 0 , 0 , igr ) ) / ( ngr * vol * natm * natm )
         // type pairs
         mp = 1;
         for(it1=0;it1<simu->ntype;it1++){
             for(it2=0;it2<simu->ntype;it2++){
-//#ifdef debug
-//       io_node WRITE ( stdout , '(a,3i5)' ) 'debug ( pair ) : ', mp , it1 , it2
-//#endif        
             if ( mp < 0 || mp > npairs ) {
                 pError("ERROR out of bound of gr in write_rdf");
             }
-            //nr[mp] = it1;          
             grr[igr][mp] = ( (double) rdf->gr[igr][it1][it2]) / 
                              (double) ( rdf->nconf * vol * types[it1].nionit * types[it2].nionit ); 
-            //grr ( mp , igr ) = REAL ( gr ( it1 , it2 , igr ) ) / REAL ( ngr * vol * natmi ( it1 ) * natmi ( it2 ) )  
             mp++;
             }
         }
@@ -122,16 +116,6 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
             fprintf(fp,FORMAT_EE(1),grr[igr][mp]);
         }
         fprintf(fp,"\n");
-/*
-      if ( ionode ) then
-#ifdef GFORTRAN
-        WRITE ( kunit_GRTFF ,'(8e20.10)') rr , ( grr ( mp , igr ) , mp = 0 , npairs ) 
-        WRITE ( kunit_NRTFF ,'(8e20.10)') rr , ( REAL ( grr ( mp , igr ) , kind = dp ) * 4.0_dp * pi * rr * rr * REAL ( natmi(nr(mp)) * vol , kind = dp ) , mp = 0 , npairs )
-#else
-        WRITE ( kunit_GRTFF ,'(<npairs+2>e20.10)') rr , ( grr ( mp , igr ) , mp = 0 , npairs ) 
-        WRITE ( kunit_NRTFF ,'(<npairs+2>e20.10)') rr , ( REAL ( grr ( mp , igr ) , kind = dp ) * 4.0_dp * pi * rr * rr * REAL ( natmi(nr(mp)) * vol , kind = dp) , mp = 0 , npairs )
-#endif
-*/
     }
     free(grr);
 }
@@ -166,7 +150,6 @@ void get_gr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
                 rxij = rxi - ions[ja].rx;
                 ryij = ryi - ions[ja].ry;
                 rzij = rzi - ions[ja].rz;
-                //printf("%f %f %f\n",rx[ja],ry[ja],rz[ja]);
                 pbc(&rxij,&ryij,&rzij,simuCell->A);
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                 if ( rijsq < cut2 ) {
@@ -177,11 +160,8 @@ void get_gr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
                         exit(-1);   
                     } 
                     // all pairs
-                    //printf("%d %d %d %d %d\n",igr,ita,jta,gr[igr][0][0],gr[igr][ita][jta]);
                     rdf->gr[igr][0][0]++;
                     rdf->gr[igr][ita][jta]++;
-//!          gr ( 0    , 0   , igr ) = gr ( 0   ,   0 , igr ) + 1 
-//!          gr ( ita  , jta , igr ) = gr ( ita , jta , igr ) + 1
                 }
             }
         }

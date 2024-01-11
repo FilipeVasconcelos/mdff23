@@ -16,6 +16,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     //printf("debug inside run_md\n");
     thermo->e_kin=calc_kin(simu->nion,ions);
 
+    if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
     engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
 
     printlabel(ionode, "properties at t=0");
@@ -41,7 +42,8 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         /*     rescale velocities in "NVE"   */
         /* --------------------------------- */
-        if ( ( md->rescale_allowed        )   &&
+        if ( iopnode(md->istep,md->npas,md->nprint) &&
+             ( md->rescale_allowed        )   &&
              ( md->istep < md->nequil     )   &&
              ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions); 
 

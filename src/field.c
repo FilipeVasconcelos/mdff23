@@ -119,11 +119,12 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     fclosep(ionode,fp);
     
     field_info(ionode,simu,field,types);
+    if (simu->lverletL) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
+    if (simu->lverletL) field->verlet_nb=init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
 
     /* NON BONDED POTENTIAL */
     if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) {
         field->lnonbonded=true;
-        if (simu->lverletL) field->verlet_nb=init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
         // init non bonded potential
         // n-m lennard jones potential
         if (field->lnmlj) {
@@ -137,7 +138,6 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
         }
     }
     if (field->lcoulombic) {
-        if (simu->lverletL) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
         field->ewald=malloc(sizeof(EwaldInfo));
         init_ewald(ionode, filename, simu, simuCell, field->ewald);
         field->coul=malloc(sizeof(CoulInfo));            
@@ -168,6 +168,9 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     for(int ia=0;ia< simu->nion;ia++){
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
     }
+#ifdef DEBUG_ENGFORCE
+    printf("debug : before nmlj in engforce\n");
+#endif
     if (field->lnmlj) {
         engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
     }

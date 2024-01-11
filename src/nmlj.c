@@ -46,8 +46,8 @@ void default_nmlj(Global* simu,NmljInfo* nmlj){
         for ( int jt=0; jt<simu->ntype; jt++){
             nmlj->plj[it][jt]=6.0;
             nmlj->qlj[it][jt]=12.0;
-            nmlj->sigmalj[it][jt]=3.405;
-            nmlj->epslj[it][jt]=.010323576;
+            nmlj->sigmalj[it][jt]=1.0;
+            nmlj->epslj[it][jt]=1.0;
         }
     }
 }
@@ -195,6 +195,9 @@ V  =   ------- |  p | ------- |    -  q  | --------|    |   +  c1 r^2  -  c2 wit
 
 /******************************************************************************/
 void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) {
+#ifdef DEBUG_NMLJ
+    printf("inside %s in file : "__FILE__"\n",__func__);
+#endif
     NmljInfo* nmlj=field->nmlj;
     double rxi,ryi,rzi;
     double rxij,ryij,rzij;
@@ -231,7 +234,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
 
     #pragma omp parallel default(none) \
                          shared(uu,ttau,simu,field,ions,simuCell,nmlj,thermo,sumfx,sumfy,sumfz)  \
-                        private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij,counttest)
+                         private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,sr2,srp,srq,wij,fxij,fyij,fzij,counttest)
     {
         #pragma omp for reduction (+:uu,ttau,sumfx[:simu->nion],sumfy[:simu->nion],sumfz[:simu->nion]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {

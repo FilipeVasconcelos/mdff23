@@ -17,7 +17,7 @@
 //#define DEBUG_
 #ifdef DEBUG_
     #define DEBUG_VERLET_NB
-//    #define DEBUG_VERLET_COUL
+    #define DEBUG_VERLET_COUL
 #endif
 
 /*******************************************************************************/
@@ -56,11 +56,11 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
     double rijsq;
     bool lnonbonded= field->lnonbonded;
     bool lcoulombic= field->lcoulombic;
-    VerletL* verlet_nb=field->verlet_nb;
-    double rskinsq_nb=verlet_nb->cut*verlet_nb->cut;
+        VerletL* verlet_nb=field->verlet_nb;
+        double rskinsq_nb=verlet_nb->cut*verlet_nb->cut;
     int icount_nb,k_nb;
-    VerletL* verlet_coul=field->verlet_coul;
-    double rskinsq_coul=verlet_coul->cut*verlet_coul->cut;
+        VerletL* verlet_coul=field->verlet_coul;
+        double rskinsq_coul=verlet_coul->cut*verlet_coul->cut;
     int icount_coul,k_coul;
 
     for(int k=0;k<simu->nion*VNLMAX;k++){
@@ -96,11 +96,15 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                 // non bonded sphere
                 if ( (lnonbonded) && (rijsq<=rskinsq_nb) ) {
+#ifdef DEBUG_VERLET
+                    printf("%zu -- %zu : %d\n",ia,ja,icount_nb);
+#endif
                     verlet_nb->list[icount_nb]=ja;
                     icount_nb+=1;
                     k_nb+=1;
                     if ( (icount_nb < 0) || (icount_nb>=VNLMAX*simu->nion)) {
                         pError("out of bound in gen_verletlist\n");
+                        exit(-1);
                     }
                 }
                 // coulomb sphere
@@ -129,10 +133,6 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
         }
         putchar('\n');
     }
-#endif
-#ifdef DEBUG_VERLET_COUL
-    for(int k=0;k<simu->nion;k++) {printf("verlet list  COUL%d %d\n",k,verlet_coul->list[k]); }
-    for(int k=0;k<simu->nion;k++) {printf("verlet point COUL%d %d\n",k,verlet_coul->point[k]); }
 #endif
     /***************************************
               direct to kar

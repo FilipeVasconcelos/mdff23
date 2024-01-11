@@ -41,11 +41,19 @@ density       : atomic mass unit / angstrom^3
 1/4piepsilon0 : eV  * angstrom / atomiccharge **2 == 1.0
 */
 // some units
+#if defined(PHYSICAL_UNITS)
 #define BOLTZ_UNIT  8.61734229648141E-05  // boltzmann constant ( energy in eV )
 #define TIME_UNIT  98.2269514139276       // unit of time picosecond => angstrom * ( atomicmassunit / eV ) ** 0.5
 #define PRESS_UNIT  0.00624150964712042   // GPa => internal unit of pressure (eV/A^3)
 #define RHO_UNIT    1.660538782         
-#define COUL_UNIT   14.3996441494161    
+#define COUL_UNIT  14.3996441494161    
+#elif defined(REDUCED_UNITS)
+#define BOLTZ_UNIT  1.0  // boltzmann constant ( energy in eV )
+#define TIME_UNIT   1.0       // unit of time picosecond => angstrom * ( atomicmassunit / eV ) ** 0.5
+#define PRESS_UNIT  1.0   // GPa => internal unit of pressure (eV/A^3)
+#define RHO_UNIT    1.0         
+#define COUL_UNIT   1.0    
+#endif
 
 //#define PI         3.1415926535897932384626433832795028841971693993751 /* pi  */
 #define PI         3.14159265358979323846264338327950L
@@ -69,8 +77,8 @@ density       : atomic mass unit / angstrom^3
 #define FORMAT_DD(X) REP("%d",X) 
 #define FORMAT_LF(X) REP("%lf",X) 
 #define FORMAT_SF(X) REP(" ",X)
-#define FORMAT_FF(X) REP("%19.12f",X)
-#define FORMAT_EE(X) REP("%19.12e",X)
+#define FORMAT_FF(X) REP("%21.12f",X)
+#define FORMAT_EE(X) REP("%21.12e",X)
 #define FORMAT_ff(X) REP("%16.8f",X)
 #define FORMAT_ee(X) REP("%16.8e",X)
 #define FORMAT_TAU(X) REP("%15.7e",X)
