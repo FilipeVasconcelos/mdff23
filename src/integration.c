@@ -35,14 +35,9 @@ void prop_velocity_verlet(bool ionode, Global* simu,Cell* simuCell,Ion* ions, Io
         ions[ia].ry += ions[ia].vy * md->dt + (ions[ia].fy * dtsq2 ) * ions[ia].invemassia ;
         ions[ia].rz += ions[ia].vz * md->dt + (ions[ia].fz * dtsq2 ) * ions[ia].invemassia ;
     }
-//    statime(24);
-//    mestime(&velocityverletCPUtime,24,23);
 // ------------------
-    //printf("debug before forces");
     engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
-    //printf("debug after forces");
 // ------------------
-//    statime(23);
     double kin=0.0;
     for(int ia=0;ia<simu->nion;ia++){
         ions[ia].vx += ( fxs[ia] + ions[ia].fx ) * dt2 * ions[ia].invemassia;

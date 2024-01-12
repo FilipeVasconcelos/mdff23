@@ -12,7 +12,6 @@
 #include "config.h"
 #include <signal.h>
 
-
 // *****************************************************************************
 void init_zeros_ions(size_t nion, Ion* ions){
     for (size_t ia=0;ia<nion;ia++) {
@@ -60,7 +59,7 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
 }
 
 // ****************************************************************************
-void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Ion* ions) {
+void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Ion* ions, IonType* types) {
 
     if (simu->lrdf) return; 
     FILE* fp=fopenp(ionode, filename,"r");
@@ -123,7 +122,7 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
         dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz,simuCell->A);
     }
     
-    sample_config(ionode,simu,ions,"just after read_config");
+    sample_config(ionode,simu,ions,types,"just after read_config");
 
 }
 
@@ -187,12 +186,12 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
 
     FILE * fp=fopenp(ionode,filename,opt);
     printheader(fp, simu, simuCell, types);
-    //fprintf(fp,"Cartesian \n");
-    fprintf(fp,"Direct \n");
+    fprintf(fp,"Cartesian \n");
+    //fprintf(fp,"Direct \n");
     for(int ia=0;ia<simu->nion;ia++){
         fprintf(fp,"%-3s ",ions[ia].atypia);
-        //fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
-        fprintf(fp,FORMAT_EE(3),ions[ia].rx,ions[ia].ry,ions[ia].rz);
+        fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
+//        fprintf(fp,FORMAT_EE(3),ions[ia].rx,ions[ia].ry,ions[ia].rz);
         fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
         fprintf(fp,FORMAT_EE(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
         fprintf(fp,"\n");
@@ -235,7 +234,7 @@ void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* sim
 }
 // ****************************************************************************
 #define DEFAULT_HEAD_SAMPLE_CONFIG 5 
-void sample_config(bool ionode, Global* simu,Ion* ions, char* label){
+void sample_config(bool ionode, Global* simu,Ion* ions, IonType* types, char* label){
     int n;
     n= (simu->nion <  DEFAULT_HEAD_SAMPLE_CONFIG) ? simu->nion: DEFAULT_HEAD_SAMPLE_CONFIG;
     if ( ionode ) {
@@ -257,6 +256,19 @@ void sample_config(bool ionode, Global* simu,Ion* ions, char* label){
         LSEPARATOR;
         putchar('\n');
     }
+    double** com;
+    com=malloc((simu->ntype+1)*sizeof(double*));
+    for(size_t k=0;k<3;k++) com[k]=malloc(3*sizeof(double));
+    printlabel(ionode,"center of mass");
+    center_of_mass_pos(simu,ions,com);
+    print_com(ionode, types, simu->ntype, com, "positions x mass");
+    center_of_mass_vel(simu,ions,com);
+    print_com(ionode, types, simu->ntype, com, "velocities");
+    center_of_mass_frc(simu,ions,com);
+    print_com(ionode, types, simu->ntype, com, "forces");
+    for(size_t k=0;k<3;k++) free(com[k]);
+    free(com);
+
 }
 
 /*-----------------------------------------------------------------------------*/
@@ -299,3 +311,119 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions){
         }
     }
 }
+//*****************************************************************************
+// com[0] type0
+// com[1] type1
+// com[ntype] alltypes
+void center_of_mass_frc(Global* simu, Ion* ions, double** com)
+{
+#ifdef DEBUG
+    printf("inside %s in file : "__FILE__"\n",__func__);
+#endif
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=0.0;
+        }
+    }
+    for(size_t ia=0;ia<simu->nion;ia++){
+        com[ions[ia].typia][0]+=ions[ia].fx;
+        com[ions[ia].typia][1]+=ions[ia].fy;
+        com[ions[ia].typia][2]+=ions[ia].fz;
+        com[simu->ntype][0]+=ions[ia].fx;
+        com[simu->ntype][1]+=ions[ia].fy;
+        com[simu->ntype][2]+=ions[ia].fz;
+    }
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=com[it][k]/(double)simu->nion;
+        }
+    }
+#ifdef DEBUG
+    printf("out of %s in file : "__FILE__"\n",__func__);
+#endif
+}
+//*****************************************************************************
+// com[0] type0
+// com[1] type1
+// com[ntype] alltypes
+void center_of_mass_vel(Global* simu, Ion* ions, double** com)
+{
+#ifdef DEBUG
+    printf("inside %s in file : "__FILE__"\n",__func__);
+#endif
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=0.0;
+        }
+    }
+    for(size_t ia=0;ia<simu->nion;ia++){
+        com[ions[ia].typia][0]+=ions[ia].vx;
+        com[ions[ia].typia][1]+=ions[ia].vy;
+        com[ions[ia].typia][2]+=ions[ia].vz;
+        com[simu->ntype][0]+=ions[ia].vx;
+        com[simu->ntype][1]+=ions[ia].vy;
+        com[simu->ntype][2]+=ions[ia].vz;
+    }
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=com[it][k]/(double)simu->nion;
+        }
+    }
+#ifdef DEBUG
+    printf("out of %s in file : "__FILE__"\n",__func__);
+#endif
+}
+//*****************************************************************************
+// com[0] type0
+// com[1] type1
+// com[ntype] alltypes
+void center_of_mass_pos(Global* simu, Ion* ions, double** com)
+{
+#ifdef DEBUG
+    printf("inside %s in file : "__FILE__"\n",__func__);
+#endif
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=0.0;
+        }
+    }
+    for(size_t ia=0;ia<simu->nion;ia++){
+        com[ions[ia].typia][0]+=ions[ia].rx*ions[ia].massia;
+        com[ions[ia].typia][1]+=ions[ia].ry*ions[ia].massia;
+        com[ions[ia].typia][2]+=ions[ia].rz*ions[ia].massia;
+        com[simu->ntype][0]+=ions[ia].rx*ions[ia].massia;
+        com[simu->ntype][1]+=ions[ia].ry*ions[ia].massia;
+        com[simu->ntype][2]+=ions[ia].rz*ions[ia].massia;
+    }
+    for(size_t it=0;it<simu->ntype+1;it++){
+        for(size_t k=0;k<3;k++){
+            com[it][k]=com[it][k]/(double)simu->nion;
+        }
+    }
+#ifdef DEBUG
+    printf("out of %s in file : "__FILE__"\n",__func__);
+#endif
+}
+
+void print_com(bool ionode, IonType* types, size_t size, double **com, char* label)
+{
+#ifdef DEBUG
+    printf("inside %s in file : "__FILE__"\n",__func__);
+#endif
+    if (ionode) {
+        printf("%s\n",label);
+        printf("ALL ");
+        for(size_t k=0; k<3;k++) printf(FORMAT_ee(1),com[size][k]);
+        putchar('\n');
+        for (size_t it=0;it<size;it++){
+            printf("%3s ",types[it].atypit);
+            for(size_t k=0; k<3;k++) printf(FORMAT_ee(1),com[it][k]);
+            putchar('\n');
+        }
+        putchar('\n');
+    }
+#ifdef DEBUG
+    printf("out of %s in file : "__FILE__"\n",__func__);
+#endif
+}
+

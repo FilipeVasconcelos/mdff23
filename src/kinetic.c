@@ -80,7 +80,7 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
         printlabel(true,"initial kinetic energy info");
     } 
     printf("  effective temperature T  = %10.4f\n",T);
-    printf("  wanted temperature    T0 = %10.4f\n",md->temp/BOLTZ_UNIT);
+    printf("  wanted temperature    T0 = %10.4f %10.4f %10.4f \n",md->temp/BOLTZ_UNIT,md->temp,BOLTZ_UNIT);
     if (md->egrator !=2 ) {
         printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
     }
@@ -101,10 +101,10 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
 }
 
 /******************************************************************************/
-void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions)
+void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions, IonType* types)
 {
     maxwellboltzmann_velocities(simu,md,ions);
     rescale_velocities(ionode,in_mdloop,simu,md,ions);
-    sample_config(ionode,simu,ions,"just after init_velocities");
+    sample_config(ionode,simu,ions,types,"just after init_velocities");
 }
 

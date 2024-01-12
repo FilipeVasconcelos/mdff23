@@ -39,6 +39,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         if (simu->lverletL) {
             if (field->lnonbonded) check_verletlist(ionode, simu, simuCell, ions, field->verlet_nb, field, md);
         }
+        thermo->e_kin=calc_kin(simu->nion,ions);
         /* --------------------------------- */
         /*     rescale velocities in "NVE"   */
         /* --------------------------------- */
@@ -74,6 +75,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     }
     /* ----------------------------------------------------*/
     write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
+    sample_config(ionode,simu,ions,types,"at the end of md");
     fclosep(ionode,fpOSZIFF);
 
 }

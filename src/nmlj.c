@@ -267,6 +267,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                     rzij = rzi - ions[ja].rz;
                     pbc(&rxij,&ryij,&rzij,simuCell->A);
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
+//printf("rijsq %lf %lf %lf %lf\n",rxi,ions[ja].rx,rijsq, simu->cutsrsq);
                     if ( rijsq < simu->cutsrsq ) {
                         p1 = ions[ia].typia;
                         p2 = ions[ja].typia;

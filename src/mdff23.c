@@ -97,7 +97,7 @@ int main(int argc, char *argv[])
     Ion * ions=malloc(simu->nion*sizeof(Ion));
     init_zeros_ions(simu->nion, ions);
 
-    read_config(ionode, "POSFF", simu, simuCell, ions);
+    read_config(ionode, "POSFF", simu, simuCell, ions, types);
     info_simuCell(ionode, simuCell);
 
     // Atomic decomposision for parallelization
@@ -140,7 +140,7 @@ int main(int argc, char *argv[])
     // MD run 
     else {
         // give some velocities to ions according to temperature
-        init_velocities(ionode, false, simu, md, ions);
+        init_velocities(ionode, false, simu, md, ions, types);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
     }
