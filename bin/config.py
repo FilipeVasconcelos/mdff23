@@ -7,7 +7,7 @@ import random
 
 from ion import Ion
 from lattice import Lattice
-from constants import float1,float3,posff,poscar
+from constants import float1,float3,poscar
 from vesta import vesta_definitions
 # =====================================================================================
 class Config(Lattice):
@@ -38,7 +38,7 @@ class Config(Lattice):
         self.cartesian_allowed  = ['C', 'Cartesian' ]
         self.direct_allowed     = ['D', 'Direct' ]
         self.rcut_coeff         = rcut_coeff
-        self.pbc	        = pbc
+        self.pbc	            = pbc
         super(Config, self).__init__(u=u,v=v,w=w)  # construct __init__ method of the superclass (Lattice)
 
     # =====================================================================================
@@ -124,7 +124,6 @@ class Config(Lattice):
 
     # =====================================================================================
     def periodicbc(self):
-
         for ia in range(self.nion):
             self.ions[ia][0] = self.ions[ia].r[0] - round ( self.ions[ia][0] ) 			
             self.ions[ia][1] = self.ions[ia].r[1] - round ( self.ions[ia][1] ) 			
@@ -256,10 +255,7 @@ class Config(Lattice):
         f.write(str(self.natmpertype[-1])+"\n")
         f.write(self.coord_format+'\n')
         for ia in range(self.nion):
-            f.write(posff.format(str(self.ions[ia].type),\
-                                        self.ions[ia].r[0],\
-                                        self.ions[ia].r[1],\
-                                        self.ions[ia].r[2]))
+            f.write(f"{self.ions[ia].type:2s} {self.ions[ia].r[0]:19.12f} {self.ions[ia].r[1]:19.12f} {self.ions[ia].r[2]:19.12f}\n")
         f.close()
     # =====================================================================================
     def write_POSCAR(self,filename):

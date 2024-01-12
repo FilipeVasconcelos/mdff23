@@ -3,6 +3,7 @@
 import sys
 import random
 import argparse
+import math as m
 from config import Config 
 from config import Ion 
 
@@ -31,6 +32,14 @@ parser.add_argument("-c", "--ccell", type=str, dest="sw", help="c vector of the 
 parser.add_argument("--cubic", action="store_true", dest="cubic", default=False,help="cubic cell")
 # cell
 parser.add_argument("--cell", type=float, dest="cell", default=None,help="cubic cell parameters")
+# random 
+parser.add_argument("--random", action='store_true', dest="random", default=False,help="random structures")
+# fcc
+parser.add_argument("--fcc", action='store_true', dest="fcc", default=False,help="face-centered cubic structures")
+# sc 
+parser.add_argument("--sc", action='store_true', dest="sc", default=False,help="simple cubic structures")
+# bcc
+parser.add_argument("--bcc", action='store_true', dest="bcc", default=False,help="body-centered cubic structures")
 args = parser.parse_args()
 
 if not args.nions :
@@ -42,9 +51,14 @@ if not args.satype :
 if not args.sitype :
     parser.error('List of number of ions per type needed --itype')
 
+if not args.random and not args.cubic :
+    parser.error('some type of structures is needed')
+
 if args.cubic :
     if not args.cell :
          parser.error('Cubic cell parameters needed --cell')
+    if not args.fcc and not args.sc and not args.bcc:
+        parser.error('some type of cubic structures is needed (fcc,sc,bcc)')
 else:
     if not args.su or not args.sv or not args.sw  :
         parser.error('cell parameters needed --acell --bcell --ccell')
@@ -68,23 +82,44 @@ else  :
     v    =[ float(item) for item in args.sv.split() ]
     w    =[ float(item) for item in args.sw.split() ]
 
-ions=[]	
-conf = Config(ions=ions,u=u,v=v,w=w,system='randomPY',nion=args.nions,ntype=len(atype),types=atype, natmpertype = itype, coord_format='Direct')
+ions=[]
+outputfile="POSFF"
+if args.random:
+    system="randomPY"
+if args.sc:
+    system="SimpleCubic"
 
+conf = Config(ions=ions,u=u,v=v,w=w,system=system,nion=args.nions,ntype=len(atype),
+              types=atype,natmpertype=itype,coord_format='Direct')
 for ia in range(conf.nion):
-        conf.ions.append (  Ion ( index_ion=ia ) )
-
+        conf.ions.append ( Ion ( index_ion=ia ) )
 conf.typeinfo_init()
 
 # random structure in the box
-for ia in range(conf.nion):
-    x = random.random()
-    y = random.random()
-    z = random.random()
-    conf.move(ia,pos=[x,y,z])
+if args.random:
+    for ia in range(conf.nion):
+        x = random.random()
+        y = random.random()
+        z = random.random()
+        conf.move(ia,pos=[x,y,z])
 
-conf.write_POSFF('POSFF.randomPY')
-print("POSFF.randomPY generated")
+if args.sc :
+    n=m.ceil(conf.nion**(1/3))
+    diff=n**3-conf.nion
+    noeuds=[]
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                noeuds.append((i/n,j/n,k/n))
+    random.shuffle(noeuds)
+    ia=0
+    while len(noeuds)>diff:
+        print(ia,list(noeuds[-1]))
+        conf.move(ia,pos=list(noeuds.pop()))
+        ia+=1
+    print(ia)
 
+conf.write_POSFF('POSFF.'+system)
+print("POSFF."+system+" generated")
 
 

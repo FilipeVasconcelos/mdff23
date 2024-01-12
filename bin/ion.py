@@ -22,13 +22,13 @@ class Ion(object) :
     """
     
     # ==========================================================================
-    def __init__(self,index_type=0,type='',index_ion=0,\
-                 pos=[0.,0.,0.],vel=[0.,0.,0.],force=[0.,0.,0.],\
+    def __init__(self,index_type=0,typi='',index_ion=0,\
+                 pos=(0.,0.,0.),vel=(0.,0.,0.),force=(0.,0.,0.),\
                  charge=0.0,dipole=[0.,0.,0.],quadmom=0.0,allowedmove=[ 'T' , 'T',  'T' ],\
-                 diso=0.0 , rgb =None , radius = None):
+                 rgb =None , radius = None):
 
         self.index_ion     = index_ion
-        self.type          = type 
+        self.type          = typi
         self.index_type    = index_type 
         self.r             = pos 
         self.v             = vel
@@ -36,41 +36,32 @@ class Ion(object) :
         self.charge        = charge
         self.dipole        = dipole 
         self.quadia        = quadmom
-        self.label         = type+str(index_ion+1)  
+        self.label         = typi+str(index_ion+1)  
         self.allowedmove   = allowedmove
     
-        # nmr related :
-        self.diso          = diso
-        self.labelnmr      = str(round(float(self.diso),2))+'ppm' 
-
         # radius and rgb data for gen_vesta
-        if radius == None and type != '' :
-            self.radius , dumb_rgb = vesta_definitions(type)
+        if radius == None and typi != '' :
+            self.radius , dumb_rgb = vesta_definitions(typi)
         else :
             self.radius  = radius
-        if rgb == None and type != '' :
-            dumb_radius , self.rgb = vesta_definitions(type) 
+        if rgb == None and typi != '' :
+            dumb_radius , self.rgb = vesta_definitions(typi) 
         else :
             self.rgb     = rgb
 
     # =====================================================================================
     def zero_forces(self):
-        self.f = [ 0., 0. , 0. ]
+        self.f = ( 0., 0. , 0. )
     # =====================================================================================
     def zero_velocities(self):
-        self.v = [ 0., 0. , 0. ]
+        self.v = ( 0., 0. , 0. )
     # =====================================================================================
-    def change_typeinfo(self, type , index_type ):
-        self.type        = type
-        self.label       = type+str(self.index_ion)
+    def change_typeinfo(self, typi , index_type ):
+        self.type        = typi
+        self.label       = typi+str(self.index_ion)
         self.index_type  = index_type
-        self.radius, self.rgb     = vesta_definitions(type)
+        self.radius, self.rgb     = vesta_definitions(typi)
         return self.type, self.label, self.index_type , self.radius , self.rgb
-    # =====================================================================================
-    def change_nmrinfo(self, diso ):
-        self.diso          = diso
-        self.labelnmr      = str(round(float(self.diso),2))+'ppm'
-        return self.diso, self.labelnmr
     # =====================================================================================
     def get_coord(self):
         return self.r
@@ -82,15 +73,16 @@ class Ion(object) :
         return self.f
     # =====================================================================================
     def move (self,pos):
-        return [ self.r[0] + pos[0], self.r[1] + pos[1], self.r[2] + pos[2] ]  
+        return ( self.r[0] + pos[0], self.r[1] + pos[1], self.r[2] + pos[2] )
     # =====================================================================================
     def add_to_velocity(self,vel):
-        return [ self.v[0] + vel[0], self.v[1] + vel[1], self.v[2] + vel[2] ]  
+        return ( self.v[0] + vel[0], self.v[1] + vel[1], self.v[2] + vel[2] )
     # =====================================================================================
     def add_to_forces(self,f):
-        return [ self.f[0] + f[0], self.f[1] + f[1], self.f[2] + f[2] ]  
+        return ( self.f[0] + f[0], self.f[1] + f[1], self.f[2] + f[2] )
     # =====================================================================================
-    def print_ion(self):
+    def __str__(self):
+        return f"{self.typi:2s} {self.index_ion:3d} {self.r[0]:19.12f} {self.r[1]:19.12f} {self.r[2]:19.12f}"
         pass
 
 
