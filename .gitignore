@@ -13,6 +13,11 @@ src/mdff23.x
 #test repertory
 test/
 
+__pycache__**
+examples/ex0/cp2k
+examples/ex0/mdff
+examples/ex0/dl_poly
+
 #example ex9
 examples/ex9/comp
 examples/ex9/config/DOALLC

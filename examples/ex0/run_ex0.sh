@@ -64,7 +64,7 @@ echo
 echo $sep
 echo 
 # print energy informations
-etot=$(grep Utot mdff/stdout | tail -n 1 | awk '{print $NF}')
+etot=$(grep Etot mdff/stdout | tail -n 1 | awk '{print $NF}')
 etot2=$(echo ${etot} | sed -e 's/[eE]+*/\*10\^/')
 nion=$(grep nion mdff/stdout | awk '{print $NF}')
 lr=$(grep "long range correction (energy)" mdff/stdout |  awk '{print $NF}')
