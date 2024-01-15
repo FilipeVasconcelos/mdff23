@@ -17,6 +17,7 @@ typedef struct GLOBAL{
     bool               lstatic;  /* perform static  calculation                            [default : false] */
     bool                   lmd;  /* perform static  calculation                            [default : false] */
     bool              lreduced;  /* print out quantities in reduced units see constant.h */
+    bool             lreducedN;  /* print out quantities in reduced units of number of ions */
     bool                  lrdf;  /* calcul radial distribution function */
     double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd) */
     double        cutlongrange;  /* cutl off for longrange interaction (coulombic) */

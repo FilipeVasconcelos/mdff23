@@ -26,6 +26,7 @@ double c2      [NTYPEMAX][NTYPEMAX] ;
 int  trunctype                      ;
 double utail                        ; /* long range correction to energy   */
 double ptail                        ; /* long range correction to pressure */
+double pvtail                       ; /* long range correction to pressure */
 } NmljInfo ;
 
 typedef struct NmljInfo NmljInfo;

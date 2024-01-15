@@ -8,6 +8,7 @@
 #include "thermo.h"
 #include "md.h"
 #include "mathff.h"
+#include "kinetic.h"
 /******************************************************************************/
 void maxwellboltzmann_velocities(Global* simu, MDInfo* md, Ion* ions)
 {
@@ -50,7 +51,6 @@ double calc_temp(size_t nion, double kin) {
 
 /******************************************************************************/
 void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* md,Ion* ions){
-    double sx=0.0; double sy=0.0; double sz=0.0;
     double ekin = calc_kin(simu->nion, ions);
     double T    = calc_temp(simu->nion,ekin);
     double lambda;
@@ -60,6 +60,7 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
     else {
         lambda = sqrt(1.0 + (( md->temp / T / BOLTZ_UNIT ) - 1.0 )) ;
     }
+    double sx=0.0; double sy=0.0; double sz=0.0;
     for(int ia=0; ia< simu->nion; ia++) {
         ions[ia].vx *= lambda;
         ions[ia].vy *= lambda;
@@ -79,13 +80,15 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
     if ( (ionode) && (!inside_mdloop) ) {
         printlabel(true,"initial kinetic energy info");
     } 
-    printf("  effective temperature T  = %10.4f\n",T);
-    printf("  wanted temperature    T0 = %10.4f %10.4f %10.4f \n",md->temp/BOLTZ_UNIT,md->temp,BOLTZ_UNIT);
-    if (md->egrator !=2 ) {
-        printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
-    }
-    else {
-        printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
+    if (iopnode(md->istep, md->npas, md->nprint)) {
+        printf("  effective temperature T  = %10.4f\n",T);
+        printf("  wanted temperature    T0 = %10.4f %10.4f %10.4f \n",md->temp/BOLTZ_UNIT,md->temp,BOLTZ_UNIT);
+        if (md->egrator !=2 ) {
+            printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->dt/md->tauTberendsen)*((md->temp/T/BOLTZ_UNIT)-1.0));
+        }
+        else {
+            printf("  velocities rescaled by (lambda)  : ("FORMAT_ee(1)")"FORMAT_ee(1)"\n",lambda,(md->temp/T/BOLTZ_UNIT)-1.0);
+        }
     }
 }
 

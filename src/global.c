@@ -10,7 +10,7 @@ Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Ce
     Global* simu;
     simu=malloc(sizeof(Global));
     simu->nion=nion;
-    simu->invnion=1.0/(double)nion;
+    simu->invnion=((double) 1.0)/((double)nion);
     simu->thirdinvnion=1.0/(3.*(double)nion);
     simu->ntype=ntype;
     simu->rhoN=(double)simu->nion * C->inveOmega;
@@ -27,6 +27,8 @@ Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Ce
     simu->lpstress=false;
     simu->lrdf=false;
     simu->lmd=true;
+    simu->lreduced=false;
+    simu->lreducedN=false;
     global_controlf(ionode,filename,simu);
     simu->cutlrsq=simu->cutlongrange*simu->cutlongrange;
     simu->cutsrsq=simu->cutshortrange*simu->cutshortrange;
@@ -43,6 +45,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lverletL",&simu->lverletL);
         read_bool(ionode,fp,buffer,"lstatic",&simu->lstatic);
         read_bool(ionode,fp,buffer,"lreduced",&simu->lreduced);
+        read_bool(ionode,fp,buffer,"lreducedN",&simu->lreducedN);
         read_bool(ionode,fp,buffer,"lrdf",&simu->lrdf);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);

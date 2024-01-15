@@ -21,6 +21,27 @@ void init_zeros_ions(size_t nion, Ion* ions){
     }
 }
 
+// ****************************************************************************
+// ****************************************************************************
+void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions)
+{
+    size_t ccs,cc;
+    cc=0;
+    for ( size_t it=0; it <= (simu->ntype-1);it++) {
+        types[it].invenionit=1./types[it].nionit;
+        ccs = cc;
+        cc  = cc + types[it].nionit;
+        for ( size_t ia=ccs;ia<=(cc-1);ia++) {
+            /***********************************/
+            /*        global i                 */
+            /***********************************/
+            ions[ia].typia      = it;
+            printf("typia %zu\n",ions[ia].typia);
+            ions[ia].massia     = 0.0;
+            ions[ia].invemassia = 0.0;
+        }
+    }
+}
 
 // *****************************************************************************
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType types[]) {
@@ -53,6 +74,7 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
     io_node printf("\n");
     for (size_t it=0;it<(*ntype);it++) {
         check_fscanf_fp_zu(&types[it].nionit,"reading nionit in POSFF\n");
+        io_node printf(" %zu ",types[it].nionit);
     }
     io_node putchar('\n');
     fclosep(ionode,fp);
@@ -121,10 +143,13 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
         ions[ia].rz -= nint (ions[ia].rz);
         dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz,simuCell->A);
     }
-    
+   
+    update_typeinfo_on_ion( simu, types, ions);
     sample_config(ionode,simu,ions,types,"just after read_config");
 
 }
+
+
 
 
 // ****************************************************************************
@@ -256,9 +281,9 @@ void sample_config(bool ionode, Global* simu,Ion* ions, IonType* types, char* la
         LSEPARATOR;
         putchar('\n');
     }
-    double** com;
-    com=malloc((simu->ntype+1)*sizeof(double*));
-    for(size_t k=0;k<3;k++) com[k]=malloc(3*sizeof(double));
+    double **com;
+    com=(double **) malloc((simu->ntype+1)*sizeof(double*));
+    for (int i = 0; i < simu->ntype+1; ++i) com[i] = (double*)malloc(3 * sizeof(double));
     printlabel(ionode,"center of mass");
     center_of_mass_pos(simu,ions,com);
     print_com(ionode, types, simu->ntype, com, "positions x mass");
@@ -315,7 +340,7 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions){
 // com[0] type0
 // com[1] type1
 // com[ntype] alltypes
-void center_of_mass_frc(Global* simu, Ion* ions, double** com)
+void center_of_mass_frc(Global* simu, Ion* ions, double** com )
 {
 #ifdef DEBUG
     printf("inside %s in file : "__FILE__"\n",__func__);
@@ -405,7 +430,8 @@ void center_of_mass_pos(Global* simu, Ion* ions, double** com)
 #endif
 }
 
-void print_com(bool ionode, IonType* types, size_t size, double **com, char* label)
+//*****************************************************************************
+void print_com(bool ionode, IonType* types, size_t size, double** com, char* label)
 {
 #ifdef DEBUG
     printf("inside %s in file : "__FILE__"\n",__func__);

@@ -188,7 +188,8 @@ V  =   ------- |  p | ------- |    -  q  | --------|    |   +  c1 r^2  -  c2 wit
             }
         }
     }
-    nmlj->ptail=nmlj->ptail/(PRESS_UNIT*3.0); /* /inveOmega in mdff(fortran) */
+    nmlj->pvtail=nmlj->ptail* simuCell->inveOmega / 3.0;
+    nmlj->ptail=nmlj->pvtail/PRESS_UNIT; /* /inveOmega in mdff(fortran) */
 
     info_nmlj(ionode, simu, nmlj , types);
 }
@@ -368,6 +369,7 @@ void info_nmlj(bool ionode, Global* simu, NmljInfo* nmlj , IonType* types){
         printf("truncation  = %s (%d)\n",nmlj->allwd_truncation[nmlj->trunctype],nmlj->trunctype);
         printf("long range correction (energy)   : "FORMAT_ee(1)"\n",nmlj->utail);
         printf("long range correction (pressure) : "FORMAT_ee(1)"\n",nmlj->ptail);
+        printf("long range correction (pvirial)  : "FORMAT_ee(1)"\n",nmlj->pvtail);
         LSEPARATOR;
         printf("pair interactions\n");
         for(int it=0;it<simu->ntype;it++){

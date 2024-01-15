@@ -16,14 +16,9 @@ void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* i
     size_t ccs,cc;
     cc=0;
     for ( size_t it=0; it <= (simu->ntype-1);it++) {
-        types[it].invenionit=1./types[it].nionit;
         ccs = cc;
         cc  = cc + types[it].nionit;
         for ( size_t ia=ccs;ia<=(cc-1);ia++) {
-            /***********************************/
-            /*        global i                 */
-            /***********************************/
-            ions[ia].typia      = it;
             ions[ia].massia     = types[it].massit;
             ions[ia].invemassia = 1.0/types[it].massit;
             /***********************************/

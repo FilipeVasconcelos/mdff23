@@ -60,5 +60,5 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions);
 void center_of_mass_pos(Global* simu, Ion* ions, double** com);
 void center_of_mass_vel(Global* simu, Ion* ions, double** com);
 void center_of_mass_frc(Global* simu, Ion* ions, double** com);
-void print_com(bool ionode, IonType* types, size_t size, double **com, char* label);
+void print_com(bool ionode, IonType* types, size_t size, double** com, char* label);
 #endif

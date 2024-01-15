@@ -7,6 +7,7 @@
 #include "md.h"
 #include "cell.h"
 #include "field.h"
+#include "kinetic.h"
 #include "thermo.h"
 
 static size_t oszcall;
@@ -38,26 +39,62 @@ ThermoInfo* init_thermo(){
 /******************************************************************************/
 void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
 
-    double iso;
-    double l = 3.0 * ((double) simu->nion);
-    double temp_r= ( 2.0 * thermo->e_kin ) / ( l * BOLTZ_UNIT );
-    double time = ( (double) md->istep ) * md->dt / TIME_UNIT;
     double acell=simuCell->Anorm[0];
     double bcell=simuCell->Anorm[1];
     double ccell=simuCell->Anorm[2];
-    double u_vdw=thermo->u_lj+thermo->u_bhmftd;
-    double u_tot=u_vdw+thermo->u_coul+thermo->u_pol;
-    double e_tot=u_tot+thermo->e_kin;
-    double h_tot = e_tot + thermo->e_nvt;
-    double pvir_vdw = thermo->pvir_lj + thermo->pvir_bhmftd;
-    double pvir_tot = pvir_vdw + thermo->pvir_coul;
-    double pressure=(pvir_tot + temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU );
-    double tau_vdw[3][3];
+
+    double u_lj,u_bhmftd,u_coul,u_pol;
+    double e_kin,e_nvt;
+    u_lj=thermo->u_lj;
+    u_bhmftd=thermo->u_bhmftd;
+    u_coul=thermo->u_coul;
+    u_pol=thermo->u_pol;
+    e_kin=thermo->e_kin;
+    e_nvt=thermo->e_nvt;
+
+    if (simu->lreducedN) {
+        u_lj /= (double) simu->nion;
+        u_bhmftd /= (double) simu->nion;
+        u_coul /= (double) simu->nion;
+        u_pol /= (double) simu->nion;
+        e_kin /= (double) simu->nion;
+        e_nvt /= (double) simu->nion;
+    }
+
+    double u_nb, u_tot, e_tot, h_tot;
+    // non bonded
+    u_nb  = u_lj + u_bhmftd;
+    u_tot = u_nb + u_coul + u_pol;
+    e_tot = u_tot + e_kin;
+    h_tot = e_tot + e_nvt;
+
+    double pvir_lj, pvir_bhmftd, pvir_coul;
+    pvir_lj     = thermo->pvir_lj;
+    pvir_bhmftd = thermo->pvir_bhmftd;
+    pvir_coul   = thermo->pvir_coul;
+
+    if (simu->lreducedN) {
+        pvir_lj     /= (double) simu->nion;
+        pvir_bhmftd /= (double) simu->nion;
+        pvir_coul   /= (double) simu->nion;
+    }
+
+    double pvir_nb, pvir_tot;
+    pvir_nb = pvir_lj + pvir_bhmftd;
+    pvir_tot = pvir_nb + pvir_coul + field->nmlj->pvtail; 
+    
+    double temp_r= calc_temp(simu->nion, e_kin) * (double) simu->nion ;
+    double pressure = (pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU) / PRESS_UNIT;
+
+    double iso;
+    double time = ( (double) md->istep ) * md->dt / TIME_UNIT;
+
+    double tau_nb[3][3];
     double tau_tot[3][3];
     for (int i=0;i<3;i++){
         for (int j=0;j<3;j++){
-            tau_vdw[i][j] = thermo->tau_lj[i][j] + thermo->tau_bhmftd[i][j];
-            tau_tot[i][j] = tau_vdw[i][j] + thermo->tau_coul[i][j];
+            tau_nb[i][j] = thermo->tau_lj[i][j] + thermo->tau_bhmftd[i][j];
+            tau_tot[i][j] = tau_nb[i][j] + thermo->tau_coul[i][j];
         }
     }
     if ( key == 0 ) { /* stdout */
@@ -67,16 +104,15 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
             printf("  ---------------------------------------------\n" );
             printf("  step                  = %9d\n"             ,md->istep);
             printf("  time                  = "FORMAT_EE(1)"\n"  ,time);
-            printf("  Ekin                  = "FORMAT_EE(1)"\n"  ,thermo->e_kin);
+            printf("  Ekin                  = "FORMAT_EE(1)"\n"  ,e_kin);
             printf("  Temp                  = "FORMAT_EE(1)"\n"  ,temp_r);
-            printf("  Utot (Utot/nion)      = "FORMAT_EE(1)\
-                                          "  ("FORMAT_EE(1)")\n" ,u_tot,u_tot/simu->nion);
-            printf("  Uvdw                  = "FORMAT_EE(1)"\n"  ,u_vdw);
-            printf("  Ucoul                 = "FORMAT_EE(1)"\n"  ,thermo->u_coul);
-            printf("  Upol                  = "FORMAT_EE(1)"\n"  ,thermo->u_pol);
+            printf("  Utot                  = "FORMAT_EE(1)"\n"  ,u_tot);
+            printf("  Uvdw                  = "FORMAT_EE(1)"\n"  ,u_nb);
+            printf("  Ucoul                 = "FORMAT_EE(1)"\n"  ,u_coul);
+            printf("  Upol                  = "FORMAT_EE(1)"\n"  ,u_pol);
             printf("  Pressure              = "FORMAT_EE(1)"\n"  ,pressure);
-            printf("  Pvirvdw               = "FORMAT_EE(1)"\n"  ,pvir_vdw);
-            printf("  Pvircoul              = "FORMAT_EE(1)"\n"  ,thermo->pvir_coul);
+            printf("  Pvirvdw               = "FORMAT_EE(1)"\n"  ,pvir_nb);
+            printf("  Pvircoul              = "FORMAT_EE(1)"\n"  ,pvir_coul);
             printf("  volume                = "FORMAT_EE(1)"\n"  ,simuCell->Omega);
             printf("  a cell                = "FORMAT_EE(1)"\n"  ,acell);
             printf("  b cell                = "FORMAT_EE(1)"\n"  ,bcell);
@@ -92,8 +128,8 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
                 printf("  ---------------------------------------------\n" );
                 iso=0.0;
                 for (int i=0;i<3;i++){
-                    printf("  "FORMAT_TAU(3)"\n",tau_vdw[i][0],tau_vdw[i][1],tau_vdw[i][2]);
-                        iso+=tau_vdw[i][i];
+                    printf("  "FORMAT_TAU(3)"\n",tau_nb[i][0],tau_nb[i][1],tau_nb[i][2]);
+                        iso+=tau_nb[i][i];
                 }
                 printf("  ---------------------------------------------\n" );
                 printf("  iso = "FORMAT_ee(1) "("FORMAT_ee(1)")\n",iso/3.0,iso*simu->thirdinvnion);
@@ -144,8 +180,8 @@ void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, F
                 fprintf(fp,OSZHEADER);
                 BSEPF(fp);
             }
-            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,time,e_tot,thermo->e_kin,u_tot,u_vdw,thermo->u_coul);
-            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,temp_r,pressure,pvir_vdw,thermo->pvir_coul,simuCell->Omega,h_tot);
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,time,e_tot,e_kin,u_tot,u_nb,u_coul);
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",md->istep,temp_r,pressure,pvir_nb,pvir_coul,simuCell->Omega,h_tot);
             oszcall+=1;
         }
     }

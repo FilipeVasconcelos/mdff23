@@ -19,11 +19,13 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
     engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
 
+    FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
+
     printlabel(ionode, "properties at t=0");
     info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
+    info_thermo(ionode, 1, fpOSZIFF, simuCell, simu, field, md, thermo);
     printlabel(ionode, "starting main MD loop");
 
-    FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
     /* ----------------------------------------------------*/
     /*                  MAIN LOOP                          */
     /* ----------------------------------------------------*/
@@ -43,7 +45,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         /*     rescale velocities in "NVE"   */
         /* --------------------------------- */
-        if ( iopnode(md->istep,md->npas,md->nprint) &&
+        if ( (md->istep) && (md->istep!=md->npas) &&
              ( md->rescale_allowed        )   &&
              ( md->istep < md->nequil     )   &&
              ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions); 
