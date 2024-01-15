@@ -114,10 +114,8 @@ if args.sc :
     random.shuffle(noeuds)
     ia=0
     while len(noeuds)>diff:
-        print(ia,list(noeuds[-1]))
         conf.move(ia,pos=list(noeuds.pop()))
         ia+=1
-    print(ia)
 
 conf.write_POSFF('POSFF.'+system)
 print("POSFF."+system+" generated")
