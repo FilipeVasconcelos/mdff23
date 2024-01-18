@@ -81,6 +81,7 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
         printlabel(true,"initial kinetic energy info");
     } 
     if (iopnode(md->istep, md->npas, md->nprint)) {
+        putchar('\n');
         printf("  effective temperature T  = %10.4f\n",T);
         printf("  wanted temperature    T0 = %10.4f %10.4f %10.4f \n",md->temp/BOLTZ_UNIT,md->temp,BOLTZ_UNIT);
         if (md->egrator !=2 ) {

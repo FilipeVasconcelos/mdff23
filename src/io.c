@@ -173,13 +173,11 @@ bool iopsnode(int step,int npas,int nprint,int start){
 /******************************************************************************/
 void printlabel(bool ionode, char* label){
     if(ionode){
-        SEPARATOR;
+        LSEPARATOR;
         printf("%s\n",label);
-        SEPARATOR;
-        putchar('\n');
+        LSEPARATOR;
     }
 }
-
 
 /******************************************************************************/
 void print_tensor(bool ionode, char* label, double tens[3][3], double unit) {

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 #include "io.h"
 #include "constants.h"
 #include "config.h"
@@ -9,26 +10,27 @@
 #include "kinetic.h"
 #include "field.h"
 #include "integration.h"
+#include "timing.h"
 //#include <signal.h>
 /******************************************************************************/
 void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo){
 
-    //printf("debug inside run_md\n");
     thermo->e_kin=calc_kin(simu->nion,ions);
 
-    if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
+    if (simu->lverletList) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
     engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
 
     FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
 
     printlabel(ionode, "properties at t=0");
-    info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
-    info_thermo(ionode, 1, fpOSZIFF, simuCell, simu, field, md, thermo);
+    info_thermo(ionode, 0, 0, NULL, simuCell, simu, field, md, thermo);
+    info_thermo(ionode, 1, 0, fpOSZIFF, simuCell, simu, field, md, thermo);
     printlabel(ionode, "starting main MD loop");
 
     /* ----------------------------------------------------*/
     /*                  MAIN LOOP                          */
     /* ----------------------------------------------------*/
+    start_timer(simu->timers, MDSTEP);
     for(md->istep=1; md->istep < md->npas+1; md->istep++) {
 
         /* --------------------------------- */
@@ -38,7 +40,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         /*     check_verlet_list             */
         /* --------------------------------- */
-        if (simu->lverletL) {
+        if (simu->lverletList) {
             if (field->lnonbonded) check_verletlist(ionode, simu, simuCell, ions, field->verlet_nb, field, md);
         }
         thermo->e_kin=calc_kin(simu->nion,ions);
@@ -53,14 +55,16 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         /*          stdout info              */
         /* --------------------------------- */
-        if ( iopnode(md->istep,md->npas,md->nprint) ) {
-            info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
+        if ( (ionode) && iopnode(md->istep,md->npas,md->nprint) ) {
+            info_thermo(ionode, 0, md->istep, NULL, simuCell, simu, field, md, thermo);
+            writime_step(md->istep, simu->ntimers, simu->timers, MDSTEP);
+            mesure_time(simu->timers, MDSTEP);
         }
         /* --------------------------------- */
         /*          OSZIFF info              */
         /* --------------------------------- */
         if ( iopnode(md->istep,md->npas,md->fprint) ) {
-            info_thermo(ionode, 1, fpOSZIFF, simuCell, simu, field, md, thermo);
+            info_thermo(ionode, 1, md->istep, fpOSZIFF, simuCell, simu, field, md, thermo);
         }
         /* --------------------------------- */
         /*          CONTFF info              */

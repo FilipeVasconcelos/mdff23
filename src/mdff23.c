@@ -29,11 +29,13 @@
 #include "mpiff.h"
 #include "run_md.h"
 #include "radial_distribution.h"
+#include "optimisation.h"
 
 
 /******************************************************************************/
 int main(int argc, char *argv[])
 {
+    
 
     time_t startingDate;
     char *pstartingDate;
@@ -87,17 +89,39 @@ int main(int argc, char *argv[])
     size_t nion;
     size_t ntype;
     char configname[MAX_LEN+1];
-    //read header gets nion, ntype configname and simuCell from POSFF
-    read_header(ionode, "POSFF",&nion, &ntype, configname, simuCell, types);
+
+
+    Global* simu = init_global(ionode, control_filename);
+    //read header to gets nion, ntype configname and simuCell 
+    if ( (simu->lmd) || (simu->lstatic) || (simu->ldist) ) 
+    {
+        //from POSFF
+        read_header(ionode, "POSFF", &nion, &ntype, configname, simuCell, types);
+    }
+    else if ( (simu->lopt) || (simu->lrdf) ) 
+    {
+        //from TRAJFF
+        read_header(ionode, "TRAJFF", &nion, &ntype, configname, simuCell, types);
+    }
     // we can now set some global parameters of the simulation
-    Global* simu = init_global(ionode,nion,ntype,configname,simuCell,control_filename);
+    set_global(simu,nion,ntype,configname,simuCell);
     info_global(ionode,simu);
 
     // allocate ions and read ions configuration
-    Ion * ions=malloc(simu->nion*sizeof(Ion));
+    Ion* ions=malloc(simu->nion*sizeof(Ion));
     init_zeros_ions(simu->nion, ions);
-
-    read_config(ionode, "POSFF", simu, simuCell, ions, types);
+    // read configuration 
+    if ( (simu->lmd) || (simu->lstatic) || (simu->ldist) ) 
+    {
+        //from POSFF 
+        read_config(ionode, "POSFF", simu, simuCell, ions, types);
+    }
+    else if ( (simu->lopt) || (simu->lrdf) ) 
+    {
+        //from TRAJFF
+        read_config(ionode, "TRAJFF", simu, simuCell, ions, types);
+    }
+    printf("debug : before info_simuCell\n");
     info_simuCell(ionode, simuCell);
 
     // Atomic decomposision for parallelization
@@ -115,38 +139,51 @@ int main(int argc, char *argv[])
         do_split(ionode,field->ewald->km->nk,numprocs,myrank,field->ewald->km->kptDec,"k-points");
     }
 
-    // Molecular Dynamics quantities
     MDInfo* md=malloc(sizeof(MDInfo));
-    init_md(ionode,control_filename,simu,md,types);
 
-    // if static or npas == 0 : ions do not move
-    if ( (simu->lstatic) || ( ! md->npas) )  {
+    if ( (simu->lmd) || (simu->lstatic) ) 
+    {
+        // Molecular Dynamics quantities 
+        init_md(ionode,control_filename,simu,md,types);
+    }
 
+    // Static run // Energy & Forces  
+    if ( simu->lstatic )  
+    {
         // verlet
-        if (simu->lverletL) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
+        if (simu->lverletList) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
         // Force/Energy calculation 
         engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
         printlabel(ionode, "static properties");
         md->istep=0;
-        info_thermo(ionode, 0, NULL, simuCell, simu, field, md, thermo);
+        info_thermo (ionode, 0, 0, NULL, simuCell, simu, field, md, thermo);
         write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
     }
-    // if radial_distribution functions
-    else if (simu->lrdf) {
-        RadialInfo* rdf=malloc(sizeof(RadialInfo));
-        init_rdf(ionode, control_filename, simu, simuCell, rdf, types);
-        rdf_readtraj(ionode, simu, simuCell, ions, types, rdf);
-    }
-    // MD run 
-    else {
+    // Molecular dynamics run 
+    else if (simu->lmd) 
+    {
         // give some velocities to ions according to temperature
         init_velocities(ionode, false, simu, md, ions, types);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
     }
+    // radial_distribution functions calculation
+    else if (simu->lrdf) 
+    {
+        RadialInfo* rdf=malloc(sizeof(RadialInfo));
+        init_rdf(ionode, control_filename, simu, simuCell, rdf, types);
+        rdf_readtraj(ionode, simu, simuCell, ions, types, rdf);
+    }
+    else if (simu->lopt)
+    {
+        OptInfo* opt=malloc(sizeof(OptInfo));
+        init_opt(ionode, control_filename, opt);
+        opt_main(ionode, simu, simuCell, ions, types, field, md, thermo, opt);
+
+    }
 
     // end of main calculation
-    info_timing(ionode, startingTime);
+    info_timing(ionode, startingTime, simu->ntimers, simu->timers);
 
     // free some memory
     free(ions);
@@ -158,7 +195,7 @@ int main(int argc, char *argv[])
     //    free(rdf);
     }
     free(simu->atomDec);
-    if (simu->lverletL) {
+    if (simu->lverletList) {
         if (field->lnonbonded) free_verletlist(field->verlet_nb);
         if (field->lcoulombic) free_verletlist(field->verlet_coul);
     }

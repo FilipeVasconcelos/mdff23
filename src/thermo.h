@@ -5,6 +5,7 @@
 typedef struct ThermoInfo{
     double            e_kin; /* kinetic energy */
     double            e_nvt; /* Nose Hoover thermostat "energy" (conserved quantity) */
+    double            u_tot;
     double             u_lj; /* nmlj potential energy */
     double         u_bhmftd; /* BHMFTD potential energy */
     double           u_coul; /* coulombic potential energy */
@@ -22,5 +23,6 @@ typedef struct ThermoInfo{
 /* ****************************************************************************/
 typedef struct FieldInfo FieldInfo;
 ThermoInfo* init_thermo();
-void info_thermo(bool ionode, int key, FILE* fp, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, ThermoInfo* Thermo);
+void info_thermo(bool ionode, int key, int step, FILE* fp, Cell* simuCell, 
+                 Global* simu, FieldInfo* field, MDInfo* md, ThermoInfo* Thermo);
 #endif

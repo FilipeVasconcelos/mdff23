@@ -124,7 +124,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
             rzi = ions[ia].rz;
-            if (simu->lverletL) {
+            if (simu->lverletList) {
                 jb=field->verlet_nb->point[ia];
                 je=field->verlet_nb->point[ia+1];
             }
@@ -133,14 +133,14 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                 je = simu->nion;
             }
             for (j1=jb;j1<je;j1++) {
-                if (simu->lverletL){
+                if (simu->lverletList){
                     ja=field->verlet_nb->list[j1];
                 }
                 else{
                     ja=j1;
                 }
-                if ( (( ja > ia ) && !simu->lverletL) ||
-                     (( ja !=ia ) &&  simu->lverletL) )  {
+                if ( (( ja > ia ) && !simu->lverletList) ||
+                     (( ja !=ia ) &&  simu->lverletList) )  {
                     p1 = ions[ia].typia;
                     p2 = ions[ja].typia;
                     if ( bhmftd->Abhmftd[p1][p2] == 0.0 ) continue;

@@ -57,7 +57,6 @@ void default_nmlj(Global* simu,NmljInfo* nmlj){
 void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, FieldInfo* field, ThermoInfo* thermo) {
 
     NmljInfo* nmlj=field->nmlj;
-    printf("inside init_nmlj\n");
     double srcut3,pp,qq,ppqq,ut,pt,epsppqq,srq,srp,sr,sr2,qq3,pp3;
     double one16 = (1.0 / 6.0) ;
     double two16 = pow(2.0,one16);
@@ -75,7 +74,6 @@ void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonTyp
         read_string(ionode,fp,buffer,"trunc",&nmlj->trunctype, TRUNCATION);
     }
     fclosep(ionode,fp);
-    printf("nmlj params readed\n");
 
 /*
  ==================================================================================================
@@ -242,7 +240,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
             rzi = ions[ia].rz;
-            if (simu->lverletL) {
+            if (simu->lverletList) {
                 jb=field->verlet_nb->point[ia];
                 je=field->verlet_nb->point[ia+1];
             }
@@ -250,15 +248,18 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                 jb = 0;
                 je = simu->nion;
             }
+            //printf("debug inside nmlj ia %zu %zu %zu %zu verlet %d\n",ia,jb,je,simu->nion,simu->lverletList);
             for (j1=jb;j1<je;j1++) {
-                if (simu->lverletL){
+
+                if (simu->lverletList){
                     ja=field->verlet_nb->list[j1];
                 }
                 else{
                   ja=j1;
                 }
-                if ( (( ja > ia ) && !simu->lverletL) ||
-                     (( ja !=ia ) &&  simu->lverletL) )  {
+              //  printf("debug inside nmlj ja : %zu\n",ja);
+                if ( (( ja > ia ) && !simu->lverletList) ||
+                     (( ja !=ia ) &&  simu->lverletList) )  {
 #ifdef DEBUG_NMLJ
                     counttest+=1;
                     printf("in nmlj main loop %zu %zu %zu %zu\n",ia,ja,jb,je);
@@ -268,7 +269,7 @@ void engforce_nmlj_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field
                     rzij = rzi - ions[ja].rz;
                     pbc(&rxij,&ryij,&rzij,simuCell->A);
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
-//printf("rijsq %lf %lf %lf %lf\n",rxi,ions[ja].rx,rijsq, simu->cutsrsq);
+                    //printf("rijsq %lf %lf %lf %lf\n",rxi,ions[ja].rx,rijsq, simu->cutsrsq);
                     if ( rijsq < simu->cutsrsq ) {
                         p1 = ions[ia].typia;
                         p2 = ions[ja].typia;

@@ -71,13 +71,6 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
         if (lnonbonded) verlet_nb->point[k]=0;
         if (lcoulombic) verlet_coul->point[k]=0;
     }
-    /***************************************
-            cartesian to direct
-     ***************************************/
-    //for(size_t ia=0; ia < simu->nion; ia++) {
-    //    kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
-    //}
-
     icount_nb=0;
     icount_coul=0;
     for(size_t ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
@@ -134,21 +127,14 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
         putchar('\n');
     }
 #endif
-    /***************************************
-              direct to kar
-    ***************************************/
-    //for(size_t ia=0;ia<simu->nion;ia++) {
-    //    dirkar ( &ions[ia].rx, &ions[ia].ry, &ions[ia].rx, simuCell->A ) ;
-    //}
 }
 /*******************************************************************************/
 void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, VerletL* vlist, FieldInfo* field, MDInfo* md){
 
-    //printf("debug : inside check_verletlist\n");
     double drneimax=0.0,drneimax2=0.0,drnei;
     double rxvl,ryvl,rzvl;
 
-//    statime(10);
+    start_timer(simu->timers,VERLET);
     for(size_t ia=0;ia<simu->nion;ia++){
         rxvl=ions[ia].rx-vlist->xvl[ia];
         ryvl=ions[ia].ry-vlist->yvl[ia];
@@ -178,7 +164,5 @@ void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Verl
         io_pnode printf("  update verlet list : %zu/%d T = %f\n",
                            vlist->updatevl,md->istep,((double)md->istep/vlist->updatevl));
     }
-//    statime(11);
-//    mestime(&verletLCPUtime,11,10);
-
+    mesure_time(simu->timers,VERLET);
 }

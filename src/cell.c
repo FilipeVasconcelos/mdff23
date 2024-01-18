@@ -147,7 +147,7 @@ void dirkar(double *vx, double *vy, double *vz , double basis[3][3])
     *vz=v3;
 }
 
-
+/******************************************************************************/
 void info_cell_(char* label     , double basis[3][3],\
                 double norm[3]  , double width[3]   ,\
                 double angles[3], double volume ){

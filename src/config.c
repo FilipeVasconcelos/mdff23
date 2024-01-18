@@ -22,7 +22,6 @@ void init_zeros_ions(size_t nion, Ion* ions){
 }
 
 // ****************************************************************************
-// ****************************************************************************
 void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions)
 {
     size_t ccs,cc;
@@ -36,7 +35,6 @@ void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions)
             /*        global i                 */
             /***********************************/
             ions[ia].typia      = it;
-            printf("typia %zu\n",ions[ia].typia);
             ions[ia].massia     = 0.0;
             ions[ia].invemassia = 0.0;
         }
@@ -48,32 +46,32 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
 
     FILE* fp=fopenp(ionode, filename,"r");
     //reading nion
-    check_fscanf_fp_zu(nion,"reading nion in POSFF\n");
+    check_fscanf_fp_zu_var(nion,"reading nion in %s\n",filename);
     //reading configname
-    check_fscanf_fp_ss(configname,"reading configname in POSFF\n");
+    check_fscanf_fp_ss_var(configname,"reading configname in %s\n",filename);
     // reading cell parameters
     for(size_t i=0;i<3;i++){ 
         for(size_t j=0;j<3;j++){ 
-            check_fscanf_fp_lf(&simuCell->A[i][j],"reading cell in POSFF\n");
+            check_fscanf_fp_lf_var(&simuCell->A[i][j],"reading cell in %s\n",filename);
         }
     }
-    io_node printf("found cell information on POSFF\n");
+    io_node printf("found cell information on %s\n",filename);
     lattice(simuCell);
     // ------------------
     // type informations
     // ------------------
     //ntype : number of types in POSFF
-    check_fscanf_fp_zu(ntype,"reading ntype in POSFF\n");
+    check_fscanf_fp_zu_var(ntype,"reading ntype in %s\n",configname);
     //atypit : types char
-    io_node printf("found type information on POSFF\n");
+    io_node printf("found type information on %s\n",configname);
     for (size_t it=0;it<(*ntype);it++) {
-        check_fscanf_fp_ss(types[it].atypit,"reading atypit in POSFF\n");
+        check_fscanf_fp_ss_var(types[it].atypit,"reading atypit in %s\n",configname);
         io_node printf(" %s ",types[it].atypit);
     }
     //nionit : ions per type
     io_node printf("\n");
     for (size_t it=0;it<(*ntype);it++) {
-        check_fscanf_fp_zu(&types[it].nionit,"reading nionit in POSFF\n");
+        check_fscanf_fp_zu_var(&types[it].nionit,"reading nionit in %s\n",configname);
         io_node printf(" %zu ",types[it].nionit);
     }
     io_node putchar('\n');
@@ -89,36 +87,36 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
     size_t size_t_;
     double double_;
     char  str_[MAX_LEN+1];
-    check_fscanf_fp_zu(&size_t_,"reading header (nion) in POSFF\n");
-    check_fscanf_fp_ss(str_,"reading header (configname) in POSFF\n");
-    for (size_t i=0;i<9;i++){ check_fscanf_fp_lf(&double_,"reading header (cell) in POSFF\n"); }
-    check_fscanf_fp_zu(&size_t_,"reading header (ntype) in POSFF\n");
-    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_ss(str_,"reading header (atypit) in POSFF\n");}
-    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_zu(&size_t_,"reading header (nionit) in POSFF\n");}
+    check_fscanf_fp_zu_var(&size_t_,"reading header (nion) in %s\n",filename);
+    check_fscanf_fp_ss_var(    str_,"reading header (configname) in %s\n",filename);
+    for (size_t i=0;i<9;i++){ check_fscanf_fp_lf_var(&double_,"reading header (cell) in %s\n",filename); }
+    check_fscanf_fp_zu_var(&size_t_,"reading header (ntype) in %s\n",filename);
+    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_ss_var(str_    ,"reading header (atypit) in %s\n",filename);}
+    for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_zu_var(&size_t_,"reading header (nionit) in %s\n",filename);}
 
     // Direct or Cartesian
     char cpos[MAX_LEN+1];
-    check_fscanf_fp_ss(cpos,"reading cpos in POSFF\n");
+    check_fscanf_fp_ss_var(cpos,"reading cpos in %s\n",filename);
 
     // reading positions of ions
     for (size_t ia=0; ia< simu->nion; ia++ ) {
         // type
-        check_fscanf_fp_ss_var(ions[ia].atypia,"reading ion type [%zu] in POSFF\n",ia);
+        check_fscanf_fp_ss_var(ions[ia].atypia,"reading ion type [%zu] in %s\n",ia,filename);
         //positions
-        check_fscanf_fp_lf_var(&ions[ia].rx,"reading %s position of ion [%zu] in POSFF\n","x",ia);
-        check_fscanf_fp_lf_var(&ions[ia].ry,"reading %s position of ion [%zu] in POSFF\n","y",ia);
-        check_fscanf_fp_lf_var(&ions[ia].rz,"reading %s position of ion [%zu] in POSFF\n","z",ia);
+        check_fscanf_fp_lf_var(&ions[ia].rx,"reading %s position of ion [%zu] in %s\n","x",ia,filename);
+        check_fscanf_fp_lf_var(&ions[ia].ry,"reading %s position of ion [%zu] in %s\n","y",ia,filename);
+        check_fscanf_fp_lf_var(&ions[ia].rz,"reading %s position of ion [%zu] in %s\n","z",ia,filename);
         if (simu->fposff>0) {
             //velocities
-            check_fscanf_fp_lf_var(&ions[ia].vx,"reading %s velocity of ion [%zu] in POSFF\n","x",ia);
-            check_fscanf_fp_lf_var(&ions[ia].vy,"reading %s velocity of ion [%zu] in POSFF\n","y",ia);
-            check_fscanf_fp_lf_var(&ions[ia].vz,"reading %s velocity of ion [%zu] in POSFF\n","z",ia);
+            check_fscanf_fp_lf_var(&ions[ia].vx,"reading %s velocity of ion [%zu] in %s\n","x",ia,filename);
+            check_fscanf_fp_lf_var(&ions[ia].vy,"reading %s velocity of ion [%zu] in %s\n","y",ia,filename);
+            check_fscanf_fp_lf_var(&ions[ia].vz,"reading %s velocity of ion [%zu] in %s\n","z",ia,filename);
         }
         if (simu->fposff>1) {
             //forces
-            check_fscanf_fp_lf_var(&ions[ia].fx,"reading %s force of ion [%zu] in POSFF\n","x",ia);
-            check_fscanf_fp_lf_var(&ions[ia].fy,"reading %s force of ion [%zu] in POSFF\n","y",ia);
-            check_fscanf_fp_lf_var(&ions[ia].fz,"reading %s force of ion [%zu] in POSFF\n","z",ia);
+            check_fscanf_fp_lf_var(&ions[ia].fx,"reading %s force of ion [%zu] in %s\n","x",ia,filename);
+            check_fscanf_fp_lf_var(&ions[ia].fy,"reading %s force of ion [%zu] in %s\n","y",ia,filename);
+            check_fscanf_fp_lf_var(&ions[ia].fz,"reading %s force of ion [%zu] in %s\n","z",ia,filename);
         }
     }
     // if position are in direct coordinates => cartesian coordinates
@@ -143,14 +141,9 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
         ions[ia].rz -= nint (ions[ia].rz);
         dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz,simuCell->A);
     }
-   
     update_typeinfo_on_ion( simu, types, ions);
     sample_config(ionode,simu,ions,types,"just after read_config");
-
 }
-
-
-
 
 // ****************************************************************************
 // ****************************************************************************
@@ -216,9 +209,12 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
     for(int ia=0;ia<simu->nion;ia++){
         fprintf(fp,"%-3s ",ions[ia].atypia);
         fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
-//        fprintf(fp,FORMAT_EE(3),ions[ia].rx,ions[ia].ry,ions[ia].rz);
-        fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
-        fprintf(fp,FORMAT_EE(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
+        if ( key > 0) {
+            fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
+        }
+        if (key > 1) {
+            fprintf(fp,FORMAT_EE(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
+        }
         fprintf(fp,"\n");
     }
     free(xxx);
@@ -291,7 +287,7 @@ void sample_config(bool ionode, Global* simu,Ion* ions, IonType* types, char* la
     print_com(ionode, types, simu->ntype, com, "velocities");
     center_of_mass_frc(simu,ions,com);
     print_com(ionode, types, simu->ntype, com, "forces");
-    for(size_t k=0;k<3;k++) free(com[k]);
+    for (int i = 0; i < simu->ntype+1; ++i) free(com[i]);
     free(com);
 
 }
@@ -452,4 +448,6 @@ void print_com(bool ionode, IonType* types, size_t size, double** com, char* lab
     printf("out of %s in file : "__FILE__"\n",__func__);
 #endif
 }
+
+
 

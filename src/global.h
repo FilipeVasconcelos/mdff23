@@ -3,6 +3,7 @@
 #include "io.h"
 #include "cell.h"
 #include "mpiff.h"
+#include "timing.h"
 typedef struct GLOBAL{
     size_t                nion;
     double             invnion;
@@ -10,26 +11,37 @@ typedef struct GLOBAL{
     size_t               ntype;
     double                rhoN;
     char configname[MAX_LEN+1];
-    int                 fposff;  /* Format of POSFF                                        [default : 0 ]    */
-    int                ftrajff;  /* Format of TRAJFF                                       [default : 0 ]    */
-    bool              lverletL;  /* use verlet list                                        [default : true]  */
-    double            skindiff;  /* skin distance in verlet list */
-    bool               lstatic;  /* perform static  calculation                            [default : false] */
-    bool                   lmd;  /* perform static  calculation                            [default : false] */
-    bool              lreduced;  /* print out quantities in reduced units see constant.h */
-    bool             lreducedN;  /* print out quantities in reduced units of number of ions */
-    bool                  lrdf;  /* calcul radial distribution function */
-    double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd) */
-    double        cutlongrange;  /* cutl off for longrange interaction (coulombic) */
+    // type of calculations 
+    bool               lstatic;  /* perform static calculation                             [default : false] */
+    bool                   lmd;  /* perform md run                                         [default : false] */
+    bool                  lrdf;  /* radial distribution function                           [default : false] */
+    bool                  lopt;  /* optimisation run                                       [default : false] */
+    bool                 ldist;  /* distance table from POSFFF                             [default : false] */
+    //  
+    bool              lreduced;  /* print out quantities in reduced units see constant.h                     */
+    bool             lreducedN;  /* print out quantities in reduced units of number of ions                  */
+    bool           lverletList;  /* use verlet list                                        [default : true]  */
+    bool              lpstress;  /* print stress tensor for short and longrange inteaction [default : false] */
+    // format of FF configuration files POSFF, TRAJFF, ISCFF
+    char allwd_format_ff[SIZE_ALLOWED_FORMAT_FF][MAX_LEN+1];
+    int                 fposff;  /* Format of POSFF                                        [default : rnn ]  */
+    int                ftrajff;  /* Format of TRAJFF                                       [default : rnn ]  */
+    double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd)                         */
+    double        cutlongrange;  /* cutl off for longrange interaction (coulombic)                           */
+    double            skindiff;  /* skin distance in verlet list                                             */
     double             cutsrsq;
     double             cutlrsq;
-    bool              lpstress;  /* print stress tensor for short and longrange inteaction [default : false] */
-    char allwd_format_ff[SIZE_ALLOWED_FORMAT_FF][MAX_LEN+1];
+
+    // timing information 
+    size_t                         ntimers;
+    TimingInfo         timers[SIZE_TIMERS];
+    // atomic parallelisation 
     Dec*                           atomDec;
 
 } Global;
 
+void set_global(Global* simu, size_t nion, size_t ntype, char* configname, Cell* C);
 void info_global(bool ionode, Global* simu);
-Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Cell* C, char* filename);
+Global* init_global(bool ionode, char* filename);
 void global_controlf(bool ionode,char* filename,Global* simu);
 #endif

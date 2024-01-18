@@ -534,7 +534,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
                     //if (thetai[i][j] != 0.0) qua_i=true;
                 //}
             }
-            if (simu->lverletL) {
+            if (simu->lverletList) {
                 jb=field->verlet_coul->point[ia];
                 je=field->verlet_coul->point[ia+1];
             }
@@ -544,13 +544,13 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
             }
 
             for (j1=jb;j1<je;j1++) {
-                if (simu->lverletL){
+                if (simu->lverletList){
                     ja=field->verlet_coul->list[j1];
                 }
                 else{
                     ja=j1;
                 }
-                if ( ( (( ja <= ia ) && !simu->lverletL ) || (( ja == ia ) && simu->lverletL) ) ) continue;
+                if ( ( (( ja <= ia ) && !simu->lverletList ) || (( ja == ia ) && simu->lverletList ) ) ) continue;
 
                 qj  = ions[ja].qia;
                 qch_j= (qj == 0.0) ? false : true;

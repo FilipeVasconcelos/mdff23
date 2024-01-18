@@ -114,8 +114,8 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     fclosep(ionode,fp);
     
     field_info(ionode,simu,field,types);
-    if (simu->lverletL) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
-    if (simu->lverletL) field->verlet_nb=init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
+    if (simu->lverletList) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
+    if (simu->lverletList) field->verlet_nb  =init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
 
     /* NON BONDED POTENTIAL */
     if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) {
@@ -149,7 +149,7 @@ void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
     printlabel(true, "Field info");
     if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) printf("non bonded potential\n");
     if ( field->lcoulombic) printf("coulombic potential\n");
-    if (simu->lverletL) printf("verlet list used\n"); 
+    if (simu->lverletList) printf("verlet list used\n"); 
     for (size_t it=0;it<simu->ntype;it++){
         printf("mass[%2s] : %12.4lf\n",types[it].atypit,types[it].massit);
     }
@@ -157,27 +157,20 @@ void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
 
 /******************************************************************************/
 void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
-#ifdef DEBUG_ENGFORCE
-    printf("debug : inside engforce\n");
-#endif
+
+    start_timer(simu->timers,ENGFORCE);
+
     for(int ia=0;ia< simu->nion;ia++){
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
     }
-#ifdef DEBUG_ENGFORCE
-    printf("debug : before nmlj in engforce\n");
-#endif
     if (field->lnmlj) {
+        start_timer(simu->timers,NMLJ);
         engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
+        mesure_time(simu->timers,NMLJ);
     }
-#ifdef DEBUG_ENGFORCE
-    printf("debug : after nmlj in engforce\n");
-#endif
     if ( (field->lbhmft) || (field->lbhmftd) ) {
         engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
     }
-#ifdef DEBUG_ENGFORCE
-    printf("debug : after bhmftd in engforce\n");
-#endif
     if (field->lcoulombic) {
         double (*ef)[3];
         bool cata=false;
@@ -185,9 +178,6 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         if (field->coul->lpim) {
             get_dipoles_from_pola(ionode,simu, simuCell, ions, types, field, thermo, field->pim, md, &thermo->u_pol, &cata);
         }
-#ifdef DEBUG_ENGFORCE
-    printf("debug : after get_dipoles_from_pola in engforce\n");
-#endif
         double dummy;
         CoulInfo save_info;
         copyCoulInfo(*field->coul, &save_info);
@@ -214,4 +204,5 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
 #ifdef DEBUG_ENGFORCE
     printf("out of engforce\n");
 #endif
+    mesure_time(simu->timers,ENGFORCE);
 }

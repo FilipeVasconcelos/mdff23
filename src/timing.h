@@ -1,5 +1,30 @@
 #ifndef TIMING_H
 #define TIMING_H
+
+#define SIZE_TIMERS 10
+
+typedef enum { 
+    ENGFORCE,
+    NMLJ,
+    BHMFTD,
+    COUL,
+    MDSTEP,
+    VERLET,
+    PROP_AGATE,
+    OPTIMISATION
+} Timers;
+
+typedef struct TimingInfo{
+    double          start;
+    double     cumulative;
+    char label[MAX_LEN+1];
+} TimingInfo;
+
 //prototypes
-void info_timing(bool ionode,double startingTime);
+void add_timers(size_t* ntimers, TimingInfo* timers, const char* label);
+TimingInfo* initTimer(const char* label);
+void info_timing(bool ionode,double startingTime, size_t ntimers, TimingInfo* timers);
+void start_timer(TimingInfo* timers,Timers id);
+void mesure_time(TimingInfo* timers,Timers id);
+void writime_step(size_t step, size_t size, TimingInfo* timers, Timers id);
 #endif

@@ -4,17 +4,23 @@
 #include <stdbool.h>
 #include "global.h"
 #include "cell.h"
+#include "timing.h"
+#include <signal.h>
 
-/******************************************************************************/
-Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Cell* C, char* filename){
-    Global* simu;
-    simu=malloc(sizeof(Global));
+void set_global(Global* simu, size_t nion, size_t ntype, char* configname, Cell* C)
+{
     simu->nion=nion;
     simu->invnion=((double) 1.0)/((double)nion);
     simu->thirdinvnion=1.0/(3.*(double)nion);
     simu->ntype=ntype;
     simu->rhoN=(double)simu->nion * C->inveOmega;
     strcpy(simu->configname,configname);
+}
+/******************************************************************************/
+Global* init_global(bool ionode, char* filename)
+{
+    Global* simu;
+    simu=malloc(sizeof(Global));
     simu->fposff=0;
     simu->ftrajff=0;
     /* gen allowed input strings for integrator */
@@ -22,16 +28,32 @@ Global* init_global(bool ionode, size_t nion, size_t ntype, char* configname, Ce
         strcpy_allwd(k,simu->allwd_format_ff[k],FORMAT_FF);
     }
     simu->skindiff=0.15;
-    simu->lstatic=false;
-    simu->lverletL=true;
+    simu->lverletList=false;
     simu->lpstress=false;
-    simu->lrdf=false;
-    simu->lmd=true;
+
+    // types of calculation
+    simu->lrdf    =false;   // radial distribution function
+    simu->lmd     =false;   // molecular dynamics run
+    simu->lopt    =false;   // optimisation run
+    simu->lstatic =false;   // energy & forces run
+    simu->ldist   =false;   // distance table calculation 
+
     simu->lreduced=false;
     simu->lreducedN=false;
     global_controlf(ionode,filename,simu);
     simu->cutlrsq=simu->cutlongrange*simu->cutlongrange;
     simu->cutsrsq=simu->cutshortrange*simu->cutshortrange;
+    
+    // timers
+    simu->ntimers=0;
+    add_timers(&simu->ntimers, simu->timers, "engforce");
+    add_timers(&simu->ntimers, simu->timers, "    -> nmlj");
+    add_timers(&simu->ntimers, simu->timers, "    -> bhmftd");
+    add_timers(&simu->ntimers, simu->timers, "    -> coul");
+    add_timers(&simu->ntimers, simu->timers, "MD");
+    add_timers(&simu->ntimers, simu->timers, "check_verletlist");
+    add_timers(&simu->ntimers, simu->timers, "propagator");
+    add_timers(&simu->ntimers, simu->timers, "opt_main");
     return simu;
 }
 // ****************************************************************************
@@ -42,18 +64,30 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
         read_string(ionode,fp,buffer,"ftrajff",&simu->ftrajff, FORMAT_FF);
-        read_bool(ionode,fp,buffer,"lverletL",&simu->lverletL);
+        read_bool(ionode,fp,buffer,"lverletList",&simu->lverletList);
         read_bool(ionode,fp,buffer,"lstatic",&simu->lstatic);
         read_bool(ionode,fp,buffer,"lreduced",&simu->lreduced);
         read_bool(ionode,fp,buffer,"lreducedN",&simu->lreducedN);
         read_bool(ionode,fp,buffer,"lrdf",&simu->lrdf);
+        read_bool(ionode,fp,buffer,"lmd",&simu->lmd);
+        read_bool(ionode,fp,buffer,"lopt",&simu->lopt);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
         read_double(ionode,fp,buffer,"cutshortrange",&simu->cutshortrange);
         read_double(ionode,fp,buffer,"cutlongrange",&simu->cutlongrange);
     }
     fclosep(ionode,fp);
-    if (simu->lstatic) simu->lverletL=false;
+    if (simu->lstatic) simu->lverletList=false;
+
+    if ( (simu->lmd)     && 
+         (simu->lopt)    && 
+         (simu->lstatic) && 
+         (simu->lrdf)    && 
+         (simu->ldist)  
+       ) {
+        pError("choose only one type of calculation");
+        printf("lmd or lstatic or lopt or lrdf or ldist of");
+    }
 
 }
 
@@ -62,17 +96,25 @@ void info_global(bool ionode, Global* simu){
     if (ionode) {
         printlabel(true, "Global information");
         if (simu->lrdf) {
-            printf("Radial Distribution calculation  lrdf : \n");
+            printf("Radial Distribution calculation requested : \n");
+        }
+        else if (simu->lopt) {
+            printf("Optimisation requested : \n");
+            printf("configname                      : %s \n",simu->configname);
+            printf("number of types  (ntype)        : %zu\n",simu->ntype);
+            printf("number of ions   (nion)         : %zu\n",simu->nion);
+            printf("number density   (rhoN)         : %lf\n",simu->rhoN);
+            printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
+            printf("format output ISCFF             : %s \n",simu->allwd_format_ff[simu->ftrajff]);
         }
         else if ((simu->lstatic) || (simu->lmd))  { 
             printf("configname                      : %s \n",simu->configname);
             printf("number of types  (ntype)        : %zu\n",simu->ntype);
             printf("number of ions   (nion)         : %zu\n",simu->nion);
             printf("number density   (rhoN)         : %lf\n",simu->rhoN);
-            printf("format input/output POSFF       : %s \n",simu->allwd_format_ff[simu->fposff]);
-            printf("format input/output TRAJFF      : %s \n",simu->allwd_format_ff[simu->ftrajff]);
+            printf("format input  POSFF       : %s \n",simu->allwd_format_ff[simu->fposff]);
+            printf("format output TRAJFF      : %s \n",simu->allwd_format_ff[simu->ftrajff]);
         }
-        putchar('\n');
     }
 }
 

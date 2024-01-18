@@ -11,7 +11,9 @@ static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
                                        SIZE_ALLOWED_TRUNCATION, 
                                        SIZE_ALLOWED_FORMAT_FF, 
                                        SIZE_ALLOWED_PIM, 
-                                       SIZE_ALLOWED_EXTRAPOLATE_DIPOLE};
+                                       SIZE_ALLOWED_EXTRAPOLATE_DIPOLE,
+                                       SIZE_ALLOWED_OPTIMIZER};
+
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
     {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"}, // FT
     {"nve-lf","nve-vv","nvt-nhcn"},                                                         // INTEGRATOR 
@@ -19,7 +21,8 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"no","linear","quadratic"},                                                            // TRUNCATION
     {"rnn","rvn","rvf"},                                                                    // FORMAT_FF
     {"scf","scfkO"},                                                                        // PIM
-    {"poly","aspc"}                                                                         // EXTRAPOLATE_DIPOLE
+    {"poly","aspc"},                                                                        // EXTRAPOLATE_DIPOLE
+    {"lbfgs"},                                                                              // OPTIMIZER
 };
 
 void strcpy_allwd(size_t k,char* source,Strings kind){

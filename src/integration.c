@@ -288,8 +288,11 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
 }
 
 /******************************************************************************/
-void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
-
+void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, 
+                FieldInfo* field, MDInfo* md, ThermoInfo* thermo)
+{
+    
+    start_timer(simu->timers,PROP_AGATE);
     switch (md->egrator) {
         case 0: /* nve-lf */
 //            prop_leap_frog();
@@ -301,6 +304,7 @@ void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* typ
             nhcn(ionode, simu, simuCell, ions, types, field, md, thermo);
             break;
     }
+    mesure_time(simu->timers,PROP_AGATE);
 }
 
 

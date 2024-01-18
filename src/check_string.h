@@ -1,7 +1,7 @@
 #ifndef CHECK_STRING_H
 #define CHECK_STRING_H
 #include "constants.h"
-#define ALLWD_STR 7 // size of ENUM
+#define ALLWD_STR 8 // size of ENUM
 #define ALLWD_MAX 16
 #define SIZE_ALLOWED_FT 16
 #define SIZE_ALLOWED_INTEGRATOR 3
@@ -10,6 +10,7 @@
 #define SIZE_ALLOWED_FORMAT_FF 3
 #define SIZE_ALLOWED_PIM 2
 #define SIZE_ALLOWED_EXTRAPOLATE_DIPOLE 2
+#define SIZE_ALLOWED_OPTIMIZER 1
 /*typedef enum { 
     SIZE_ALLOWED_FT=16,
     SIZE_ALLOWED_INTEGRATOR=3,
@@ -26,7 +27,8 @@ typedef enum {
     TRUNCATION , 
     FORMAT_FF , 
     PIM , 
-    EXTRAPOLATE_DIPOLE
+    EXTRAPOLATE_DIPOLE,
+    OPTIMIZER
 } Strings;
 
 void strcpy_allwd(size_t k,char* source,Strings kind);
