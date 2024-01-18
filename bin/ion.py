@@ -20,7 +20,6 @@ class Ion(object) :
     Their is several operations (methods) on this object. 
     I try to follow the golden rule : "only change attributs through methods"
     """
-    
     # ==========================================================================
     def __init__(self,index_type=0,typi='',index_ion=0,\
                  pos=(0.,0.,0.),vel=(0.,0.,0.),force=(0.,0.,0.),\
@@ -28,7 +27,7 @@ class Ion(object) :
                  rgb =None , radius = None):
 
         self.index_ion     = index_ion
-        self.type          = typi
+        self.typi          = typi
         self.index_type    = index_type 
         self.r             = pos 
         self.v             = vel
@@ -57,11 +56,11 @@ class Ion(object) :
         self.v = ( 0., 0. , 0. )
     # =====================================================================================
     def change_typeinfo(self, typi , index_type ):
-        self.type        = typi
+        self.typi        = typi
         self.label       = typi+str(self.index_ion)
         self.index_type  = index_type
         self.radius, self.rgb     = vesta_definitions(typi)
-        return self.type, self.label, self.index_type , self.radius , self.rgb
+        return self.typi, self.label, self.index_type , self.radius , self.rgb
     # =====================================================================================
     def get_coord(self):
         return self.r

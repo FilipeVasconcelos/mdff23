@@ -40,10 +40,11 @@ Global* init_global(bool ionode, char* filename)
 
     simu->lreduced=false;
     simu->lreducedN=false;
+
     global_controlf(ionode,filename,simu);
+
     simu->cutlrsq=simu->cutlongrange*simu->cutlongrange;
     simu->cutsrsq=simu->cutshortrange*simu->cutshortrange;
-    
     // timers
     simu->ntimers=0;
     add_timers(&simu->ntimers, simu->timers, "engforce");

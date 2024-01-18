@@ -42,17 +42,13 @@ class Config(Lattice):
         super(Config, self).__init__(u=u,v=v,w=w)  # construct __init__ method of the superclass (Lattice)
 
     # =====================================================================================
-    def change_typeinfo(self, index_ion, type, index_type ):
-        self.ions[index_ion].type, 
+    def change_typeinfo(self, index_ion, typi, index_type ):
+        self.ions[index_ion].typi, 
         self.ions[index_ion].label, 
         self.ions[index_ion].index_type, 
         self.ions[index_ion].radius, 
-        self.ions[index_ion].rgb = self.ions[index_ion].change_typeinfo( type , index_type )
+        self.ions[index_ion].rgb = self.ions[index_ion].change_typeinfo( typi , index_type )
 
-    # =====================================================================================
-    def change_nmrinfo(self, index_ion, diso ):
-        self.ions[index_ion].diso  , self.ions[index_ion].labelnmr = self.ions[index_ion].change_nmrinfo( diso )
-	
     # =====================================================================================
     def print_sample(self):
         pass
@@ -136,7 +132,7 @@ class Config(Lattice):
             ccs = cc
             cc = cc + self.natmpertype[it]
             for ia in range ( ccs , cc  ):
-                self.change_typeinfo ( ia ,  type =self.types[it] , index_type = it )
+                self.change_typeinfo ( ia ,  typi =self.types[it] , index_type = it )
 
 
     # =====================================================================================
@@ -228,9 +224,8 @@ class Config(Lattice):
         for i in range(9, 9+self.nion):
             line_list = [ item for item in lines[i].split()]
             self.ions.append (Ion(index_ion=i-8, \
-                              type=line_list[0], \
+                              typi=line_list[0], \
                               pos = [ float(line_list[1]), float(line_list[2]) , float(line_list[3]) ]))
-
         self.typeinfo_init()		
         self.lattice_reinit(u,v,w,1.0)
         self.volumeANDoppositefaces(self.direct)
@@ -255,7 +250,7 @@ class Config(Lattice):
         f.write(str(self.natmpertype[-1])+"\n")
         f.write(self.coord_format+'\n')
         for ia in range(self.nion):
-            f.write(f"{self.ions[ia].type:2s} {self.ions[ia].r[0]:19.12f} {self.ions[ia].r[1]:19.12f} {self.ions[ia].r[2]:19.12f}\n")
+            f.write(f"{self.ions[ia].typi:2s} {self.ions[ia].r[0]:19.12f} {self.ions[ia].r[1]:19.12f} {self.ions[ia].r[2]:19.12f}\n")
         f.close()
     # =====================================================================================
     def write_POSCAR(self,filename):
@@ -274,11 +269,25 @@ class Config(Lattice):
         for ia in range(self.nion):
             f.write(poscar.format(self.ions[ia].r[0],\
                                   self.ions[ia].r[1],\
-                                  self.ions[ia].r[2],str(self.ions[ia].type)))
+                                  self.ions[ia].r[2],str(self.ions[ia].typi)))
         f.close()
     # =====================================================================================
+    def write_XYZ(self,filename,scale=1.0):
+        if self.coord_format in ['D','Direct']:
+            self.dirkar()
+            self.coord_format='Direct'
+        f = open(filename,'w+')
+        f.write(str(self.nion)+'\n')
+        f.write(self.system+'\n')
+        for ia in range(self.nion):
+            f.write(f"{self.ions[ia].typi:2s}" 
+                    f"{self.ions[ia].r[0]*scale:19.12f}" 
+                    f"{self.ions[ia].r[1]*scale:19.12f}" 
+                    f"{self.ions[ia].r[2]*scale:19.12f}\n")
+        f.close()
+
+    # =====================================================================================
     def write_TRAJFF(self,filename,option):
-    
         pass
 
 # ============================
