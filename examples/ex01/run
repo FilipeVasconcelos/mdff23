@@ -1,0 +1,58 @@
+#!/bin/bash
+# =====================================================
+# user settings
+description="Example 1: Lennard-Jones argon\nfcc structure at low temperature (90K)"
+exedlpoly=/home/filipe/dev/dl_poly/execute/DLPOLY.X
+exemdff=mdff23.x
+bin=/home/filipe/dev/mdff23/bin
+mdff=true
+dlpoly=true
+# =====================================================
+rootexample=${PWD}
+example=${description%:*}
+echo "----------------------------------------"
+echo -e ${description} 
+echo "----------------------------------------"
+for code in mdff dlpoly 
+do
+    if ${!code}
+    then
+        exe=exe${code}
+        echo "running ${code} test ${example}"
+        rm -rf ${code} 
+        mkdir ${code}
+        cd ${code}
+        if [ ${code} == "mdff" ]
+        then
+            cp ${rootexample}/config/control.s .
+            cp ${rootexample}/config/POSFF .
+            ${!exe} control.s > stdout 
+            ${bin}/poszi.py -i OSZIFF -n > /dev/null
+        fi
+        if [ ${code} == "dlpoly" ]
+        then
+	    cp ${rootexample}/config/CONTROL .
+	    cp ${rootexample}/config/FIELD .
+	    cp ${rootexample}/config/CONFIG .
+	    ${!exe} 
+            ${bin}/read_statis > ene
+        fi
+        cd ..
+    fi
+done
+
+lr=$(grep "long range correction (energy)" mdff/stdout |  awk '{print $NF}')
+echo "long range correction ${lr}"
+cat > plot << eof
+#!/usr/bin/gnuplot 
+reset
+set term x11
+set title "Total energy MD EXAMPLE 1"
+set xlabel "time"
+set ylabel "E_{tot}"
+p 'dlpoly/ene' u 1:2 w l title "DLPOLY",'mdff/etot_l' u 2:(\$3+($lr)) w l title "MDFF"
+pause -1
+eof
+chmod u+x plot
+./plot
+echo "plot total energy"
