@@ -8,7 +8,6 @@ output_cp2k=cp2k/${test_id}/output.cp2k
 output_mdff=mdff/${test_id}/log
 stress_cp2k=cp2k/${test_id}/BSi-1.stress
 
-
 echo " ------------------------------------------------------"
 echo " FORCES (plot)"
 echo ""  > frce
@@ -17,7 +16,6 @@ tail +10 ${path_mdff}/CONTFF | awk '{print $8,$9,$10}' >> frce
 paste ${force_cp2k} frce > comp 
 
 ./config/mae_frce comp
-
 
 cat > plot << EOF
 #!/usr/bin/gnuplot -persist
@@ -64,4 +62,4 @@ grep "Elapsed" ${output_mdff} | awk '{print "                           TOTAL : 
 echo " (CP2K) : "
 grep CP2K ${output_cp2k} | tail -n 1 | awk '{print "                           TOTAL :  cpu time    ",$NF}'
 echo " ------------------------------------------------------"
-#rm comp frce plot
+rm comp frce plot

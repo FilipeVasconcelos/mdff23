@@ -1,13 +1,13 @@
 # ------------
 #   Global 
 # ------------
+lstatic true 
 fposff rnn
-ftrajff rnn
-lverletL true 
+ftrajff rvf
+lverletList true 
 cutshortrange  __RCUT__ 
 cutlongrange   __RCUT__
 skindiff  1.0 
-lstatic true 
 lreduced false 
 lpstress true
 # ------------
