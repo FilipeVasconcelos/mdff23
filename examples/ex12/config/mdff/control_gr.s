@@ -1,9 +1,5 @@
-&controltag
-        calc ='gr'
-        cutshortrange = 5.0d0
-&end
-
-&grtag
-        resg = 0.025d0
-        nconf = 2000
-&end
+lrdf true
+ftrajff rnn
+nconf 2000  
+cutshortrange 5.0
+dr 0.01

@@ -1,14 +1,12 @@
 # ------------
 #   Global 
 # ------------
+lmd true
 fposff rnn
-lverletL false 
+lverletList false 
 cutshortrange  5.0 
 cutlongrange   5.0
 skindiff  1.0 
-lstatic false
-lreduced false 
-lpstress true
 #------------------------
 #    MD
 #------------------------
