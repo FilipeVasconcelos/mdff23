@@ -173,7 +173,7 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING;
 //    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_ARMIJO;
 //    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_WOLFE;
-    //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_STRONG_WOLFE; 
+    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_STRONG_WOLFE; 
     param.max_linesearch = 100;
     param.epsilon=opt->eps_tol;
     /*

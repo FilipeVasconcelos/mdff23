@@ -63,7 +63,7 @@ int main(int argc, char *argv[])
 #endif
 
     // init random number generator (velocities)
-    init_rand(startingDate);
+    //init_rand(startingDate);
 
     //main control file name from argv
     char* control_filename;
