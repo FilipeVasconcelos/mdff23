@@ -2,11 +2,11 @@
 test_id=$1
 path_cp2k=cp2k/${test_id}
 path_mdff=mdff/${test_id}
-force_cp2k=${path_cp2k}/BSi-frc-1.xyz
+force_cp2k=${path_cp2k}/SiO-frc-1.xyz
 force_mdff=${path_mdff}/CONTFF
 output_cp2k=cp2k/${test_id}/output.cp2k
 output_mdff=mdff/${test_id}/log
-stress_cp2k=cp2k/${test_id}/BSi-1.stress
+stress_cp2k=cp2k/${test_id}/SiO-1.stress
 
 echo " ------------------------------------------------------"
 echo " FORCES (plot)"

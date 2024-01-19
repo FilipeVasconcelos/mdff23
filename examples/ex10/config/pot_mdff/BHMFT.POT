@@ -3,8 +3,8 @@
 #--------------
 #          O-O             O-Si               
 #         (eV)            (eV)               
-Abhmftd  7902.186      1311.5888 
+Abhmftd  7902.1862     1311.5888 
 Bbhmftd     4.54668       3.1860795159 
-Cbhmftd   13.145549       0.0
-Dbhmftd   71.279954       0.0
+Cbhmftd   13.145548       0.0
+Dbhmftd   71.279951       0.0
 BDbhmftd   0.0            0.0

@@ -4,7 +4,7 @@
 lstatic true 
 fposff rnn
 ftrajff rvf
-lverletList true 
+lverletList false 
 cutshortrange  __RCUT__ 
 cutlongrange   __RCUT__
 skindiff  1.0 
@@ -18,7 +18,6 @@ lbhmft  __BHMFT__
 lbhmftd __BHMFTD__
 massit 15.99994 # O
 massit 28.084   # Si
-massit 10.811   # B
 !INCLUDE <IONS.POT>
 !INCLUDE <BHMFTD.POT>  
 !INCLUDE <BHMFT.POT>  

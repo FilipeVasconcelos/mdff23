@@ -53,12 +53,11 @@ Docontrol()
     fi
 	if [ "$pim" == "YES" ]
     then
-		if   [ "$damp" == "YES" ]
-        then
-            include PIMD.POT tmp
-        else
-            include PIM.POT tmp
-        fi
+        include PIM.POT tmp
+    fi
+	if   [ "$damp" == "YES" ]
+    then
+        include PIMD.POT tmp
     fi
     source scr$test_index tmp > ${control_file}
 	cd ..

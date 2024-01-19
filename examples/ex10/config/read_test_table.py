@@ -69,7 +69,7 @@ def write_script(variables,table):
     with open('DOALLC',"w") as fdo:
         for row,items in enumerate(table):
             print("test ",items[0],items)
-            fdo.write('Docontrol '+' '.join(map(lambda x:str(x),items[:5]))+'\n')
+            fdo.write('Docontrol '+' '.join(map(lambda x:str(x),items))+'\n')
             with open("scr"+str(items[0]),'w') as fout:
                 # first write the sed script for the global parameters 
                 # no matters it exists or not in the template 
