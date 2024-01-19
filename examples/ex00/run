@@ -5,7 +5,7 @@
 #		  config/CONFIG     (DLPOLY)
 #		  config/CONTROL    (DLPOLY)
 #		  config/FIELD      (DLPOLY)
-#                 config/input.cp2k (CP2K)
+#         config/input.cp2k (CP2K)
 #
 # ====================================================
 # user settings
