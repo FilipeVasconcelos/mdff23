@@ -18,6 +18,7 @@ examples/ex**/mdff
 examples/ex**/dl_poly
 examples/ex**/dlpoly
 examples/ex**/plot
+examples/ex**/tmp
 
 
 #example ex9
