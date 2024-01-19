@@ -168,13 +168,13 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     }
     /* Initialize the parameters for the L-BFGS optimization. */
     lbfgs_parameter_init(&param);
-    param.m=3;
+    param.m=5;
     //param.min_step=param.xtol;
     //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING;
 //    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_ARMIJO;
 //    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_WOLFE;
-    param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_STRONG_WOLFE; 
-    param.max_linesearch = 10000;
+    //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_STRONG_WOLFE; 
+    param.max_linesearch = 100;
     param.epsilon=opt->eps_tol;
     /*
         Start the L-BFGS optimization; this will invoke the callback functions
