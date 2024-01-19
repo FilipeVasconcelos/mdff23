@@ -3,12 +3,16 @@
 #output files in src
 src/CONTFF
 src/OSZIFF
+src/DIPFF
+src/EFALL
 src/log
 #input files in src
 src/control_SiO.s
+src/POSFF.SimpleCubic
 
 #executable
 src/mdff23.x
+src/mdff23_RED.x
 
 test/
 
