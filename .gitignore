@@ -25,13 +25,13 @@ examples/ex**/plot
 examples/ex**/tmp
 
 
-#example ex9
-examples/ex09/comp
-examples/ex09/config/DOALLC
-examples/ex09/config/pot_cp2k/input_test.*.cp2k
-examples/ex09/config/pot_mdff/control_test.*.s
-examples/ex09/config/pot_mdff/scr*
-examples/ex09/config/test.config
-examples/ex09/frce
-examples/ex09/config/pot_mdff/tmp
+#example ex09/ex10
+examples/ex**/comp
+examples/ex**/config/DOALLC
+examples/ex**/config/pot_cp2k/input_test.*.cp2k
+examples/ex**/config/pot_mdff/control_test.*.s
+examples/ex**/config/pot_mdff/scr*
+examples/ex**/config/test.config
+examples/ex**/frce
+examples/ex**/config/pot_mdff/tmp
 

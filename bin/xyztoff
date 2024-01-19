@@ -58,7 +58,7 @@ echo "with $natm ions"
 
 #process first config to get type info
 echo "$natm"  >  $trajff
-echo "file generated from $xyxpos by xyztoff script" >> $trajff
+echo "file_generated_from_${xyzpos}_by_xyztoff_script"   >> $trajff
 head -n $nlines $xyzpos | tail -n $natm > tmpposfile
 
 declare -a type_info=('')
@@ -129,7 +129,7 @@ do
                 fi
 		start=$end
 		echo $natm                                             >> $trajff
-		echo "file generated from $xyzpos by xyztoff script"   >> $trajff
+		echo "file_generated_from_${xyzpos}_by_xyztoff_script"   >> $trajff
 		head -n $((conf+1)) $file.cell | tail -n 1 > celltmp
 		awk '{print $3" 0.0000000000  0.0000000000"}'  celltmp >> $trajff
 		awk '{print "0.0000000000 "$7" 0.0000000000"}' celltmp >> $trajff
