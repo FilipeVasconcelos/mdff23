@@ -1,0 +1,14 @@
+#------------------------
+#    MD
+#------------------------
+integrator     nvt-nhcn
+npas           4000
+dt             0.0005
+nprint         10 
+fprint         10
+
+nhc_n          3 
+nhc_yosh_order 3 
+nhc_mults      2
+timesca_thermo 1.0 
+temp           2500.0
