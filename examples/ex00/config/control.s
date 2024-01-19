@@ -2,11 +2,9 @@
 # ============================
 # main parameters
 # ============================
-lnmlj   true
+lstatic true
 cutshortrange 10.0 
-#lverletL false 
-lverletL true 
-trunc no 
+lverletList true 
 skindiff  1.0
 # ============================
 # md parameters 
@@ -22,6 +20,8 @@ nequil 0
 # ============================
 # parameters for the force-field 
 # ============================
-massit 39.95
+lnmlj   true
+trunc no 
 epslj   .010323576
 sigmalj 3.405
+massit 39.95
