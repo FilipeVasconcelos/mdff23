@@ -41,12 +41,12 @@ do
     fi
 done
 
-cat > plot.gr << eof
+cat > plot << eof
 #!/usr/bin/gnuplot
 reset
 p 'dl_poly/RDFDAT.tmp' w l ,'mdff/RDFFF' w l
 pause -1
 eof
-chmod u+x plot.gr
-./plot.gr
+chmod u+x plot
+./plot
 
