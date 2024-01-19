@@ -73,6 +73,7 @@ void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, Ewald
 
 /******************************************************************************/
 void free_ewald(EwaldInfo* ewald){
+    free_kspace(ewald->km);
     free(ewald->km);
 }
 

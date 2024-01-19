@@ -31,6 +31,7 @@ extern double  *thetaia;  /* quadrupole at ion */
 /* ****************************************************************************/
 /*                                prototypes                                  */
 /* ****************************************************************************/
+void free_ewald(EwaldInfo* ewald);
 void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, EwaldInfo* ewald);
 void info_ewald(EwaldInfo* ewald, Global* simu, Cell* simuCell);
 void set_autoES(bool ionode, Global* simu, Cell* simuCell, EwaldInfo* ewald);

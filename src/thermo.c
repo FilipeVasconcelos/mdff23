@@ -84,7 +84,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
 
     double pvir_nb, pvir_tot;
     pvir_nb = pvir_lj + pvir_bhmftd;
-    pvir_tot = pvir_nb + pvir_coul + field->nmlj->pvtail; 
+    pvir_tot = pvir_nb + pvir_coul; 
     
     double temp_r= calc_temp(simu->nion, e_kin) * (double) simu->nion ;
     double pressure = (pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU) / PRESS_UNIT;

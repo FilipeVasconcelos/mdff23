@@ -152,6 +152,7 @@ void headerstdout(bool ionode, char *starting_time, int numprocs){
                                        hostname.sysname,
                                        hostname.machine);
         printf("Date       : %s", starting_time);
+        SEPARATOR; 
     }
 }
 

@@ -47,6 +47,7 @@ Global* init_global(bool ionode, char* filename)
     simu->cutsrsq=simu->cutshortrange*simu->cutshortrange;
     // timers
     simu->ntimers=0;
+    printlabel(ionode,"Init Timers");
     add_timers(&simu->ntimers, simu->timers, "engforce");
     add_timers(&simu->ntimers, simu->timers, "    -> nmlj");
     add_timers(&simu->ntimers, simu->timers, "    -> bhmftd");
@@ -55,6 +56,7 @@ Global* init_global(bool ionode, char* filename)
     add_timers(&simu->ntimers, simu->timers, "check_verletlist");
     add_timers(&simu->ntimers, simu->timers, "propagator");
     add_timers(&simu->ntimers, simu->timers, "opt_main");
+    LSEPARATOR;
     return simu;
 }
 // ****************************************************************************
@@ -98,6 +100,7 @@ void info_global(bool ionode, Global* simu){
         printlabel(true, "Global information");
         if (simu->lrdf) {
             printf("Radial Distribution calculation requested : \n");
+            printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
         }
         else if (simu->lopt) {
             printf("Optimisation requested : \n");
@@ -113,8 +116,8 @@ void info_global(bool ionode, Global* simu){
             printf("number of types  (ntype)        : %zu\n",simu->ntype);
             printf("number of ions   (nion)         : %zu\n",simu->nion);
             printf("number density   (rhoN)         : %lf\n",simu->rhoN);
-            printf("format input  POSFF       : %s \n",simu->allwd_format_ff[simu->fposff]);
-            printf("format output TRAJFF      : %s \n",simu->allwd_format_ff[simu->ftrajff]);
+            printf("format input  POSFF             : %s \n",simu->allwd_format_ff[simu->fposff]);
+            printf("format output TRAJFF            : %s \n",simu->allwd_format_ff[simu->ftrajff]);
         }
     }
 }

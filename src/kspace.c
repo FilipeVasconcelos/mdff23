@@ -140,6 +140,7 @@ void reorder_kmesh(Kmesh *km){
         km->Ak[ik]=tAk[is];
         km->kcoe[ik]=tkcoe[is];
     }
+    free(index);
     free(tkx);
     free(tky);
     free(tkz);

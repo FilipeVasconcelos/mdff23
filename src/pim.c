@@ -798,7 +798,7 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
             sum_dipole[i]+=mu_ind[ia][i];
         }
     }
-    printf("  sum DIPOLE : ");
+/*    printf("  sum DIPOLE : ");
     for (int i=0;i<3;i++){
         printf(FORMAT_FF(1),sum_dipole[i]);
     }
@@ -810,13 +810,14 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
     }
     putchar('\n');
     printf("  norm : "FORMAT_FF(1)"\n",sqrt(norm(sum2_dipole)));
+*/
     //restore current forces
     for (int ia=0;ia<simu->nion;ia++){
         ions[ia].fx=fx_s[ia];
         ions[ia].fy=fy_s[ia];
         ions[ia].fz=fz_s[ia];
     }
-    if ( sqrt(norm(sum2_dipole) > 10) ) *cata=true; 
+    //if ( sqrt(norm(sum2_dipole) > 10) ) *cata=true; 
     free(mu_ind);
     free(fx_s);
     free(fy_s);

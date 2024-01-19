@@ -18,6 +18,25 @@ void init_zeros_ions(size_t nion, Ion* ions){
         ions[ia].rx=0.0;ions[ia].ry=0.0;ions[ia].rz=0.0;
         ions[ia].vx=0.0;ions[ia].vy=0.0;ions[ia].vz=0.0;
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
+        ions[ia].rxs=0.0;ions[ia].rys=0.0;ions[ia].rzs=0.0;
+        ions[ia].massia=0.0;
+        ions[ia].invemassia=0.0;
+        ions[ia].typia=0;
+        ions[ia].qia=0.0;
+        for(size_t i=0;i<3;i++){
+            ions[ia].atypia[i]=0;
+            ions[ia].dipia[i]=0.0;
+            ions[ia].muia[i]=0.0;
+            ions[ia].efia[i]=0.0;
+            for(size_t j=0;j<3;j++){
+                ions[ia].quadia[i][j]=0.0;
+                ions[ia].polia[i][j]=0.0;
+                ions[ia].invepolia[i][j]=0.0;
+            }
+            for(size_t o=0;o<MAX_EXTRAPOLATE_ORDER;o++){
+                ions[ia].dipia_ind[o][i]=0.0;
+            }
+        }
     }
 }
 
@@ -45,6 +64,7 @@ void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions)
 // *****************************************************************************
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType types[]) {
 
+    printlabel(ionode,"Reading header");
     FILE* fp=fopenp(ionode, filename,"r");
     //reading nion
     check_fscanf_fp_zu_var(nion,"reading nion in %s\n",filename);
@@ -64,15 +84,15 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
     //ntype : number of types in POSFF
     check_fscanf_fp_zu_var(ntype,"reading ntype in %s\n",configname);
     //atypit : types char
-    io_node printf("found type information on %s\n",configname);
+    io_node printf("found type information on %s\n",filename);
     for (size_t it=0;it<(*ntype);it++) {
-        check_fscanf_fp_ss_var(types[it].atypit,"reading atypit in %s\n",configname);
+        check_fscanf_fp_ss_var(types[it].atypit,"reading atypit in %s\n",filename);
         io_node printf(" %s ",types[it].atypit);
     }
     //nionit : ions per type
     io_node printf("\n");
     for (size_t it=0;it<(*ntype);it++) {
-        check_fscanf_fp_zu_var(&types[it].nionit,"reading nionit in %s\n",configname);
+        check_fscanf_fp_zu_var(&types[it].nionit,"reading nionit in %s\n",filename);
         io_node printf(" %zu ",types[it].nionit);
     }
     io_node putchar('\n');
@@ -232,7 +252,7 @@ void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* sim
     fprintf(fp,"       ia type              Ex                  Ey                  Ez\n");
     for(int ia=0;ia<simu->nion;ia++){
         fprintf(fp,"%8d %2s ",ia,ions[ia].atypia);
-        for(int i=0;i<3;i++){
+        for(int i=0;i<3;++i){
             fprintf(fp,FORMAT_EE(1),ions[ia].efia[i]);
         }
         fprintf(fp,"\n");

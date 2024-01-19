@@ -48,6 +48,25 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     size_t kqua=0;
     size_t kpol=0;
 
+    for(size_t it=0;it<simu->ntype;it++){
+        types[it].qit=0.0;
+        for (size_t i=0;i<3;i++) {
+            types[it].dipit[i]=0.0;
+            types[it].lpolar=false;
+            for (size_t j=0;j<3;j++) {
+                types[it].quadit[i][j]=0.0;
+                types[it].polit[i][j]=0.0;
+            }
+        }
+        for(size_t jt=0;jt<simu->ntype;jt++){
+            types[it].lpoldamping[it][jt]=false;
+            types[it].pol_damp_b[it][jt]=0.0;
+            types[it].pol_damp_c[it][jt]=0.0;
+            types[it].pol_damp_k[it][jt]=0;
+        }
+    }
+
+
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
         // dipole on type
@@ -116,7 +135,7 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     for(int it=0; it< simu->ntype ; it++){
         if (types[it].qit != 0.0 ) coul->lqch = true;
         for (int j=0;j<3;j++){
-            if (types[it].dipit[j] != 0.0 ) coul->ldip = true;
+            if ( types[it].dipit[j] != 0.0 ) coul->ldip = true;
             for(int k=0;k<3;k++){
                 if (types[it].quadit[j][k] != 0.0 ) coul->lqua = true;
                 if (types[it].polit[j][k] != 0.0 )  {

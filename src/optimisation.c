@@ -242,6 +242,7 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     
     write_config(ionode, "ISCFF", "w", simu, simuCell, types, ions, 0 );
     lbfgs_free(x);
+    return 0;
 }
 
 void opt_main(bool ionode, Global* simu, Cell* simuCell, 

@@ -107,7 +107,7 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
 {
     if (ionode) {
         printlabel(true, "MD info");
-        if (lstatic) printf("static  calculation ....borin\n");
+        if (lstatic) printf("static  calculation ....boring\n");
         if (md->egrator == 0) printf("NVE ensemble --- leap-frog integrator\n");
         if (md->egrator == 1) printf("NVE ensemble --- velocity verlet integrator\n");
         if (md->egrator == 2) printf("NVT ensemble --- velocity verlet integrator\n");

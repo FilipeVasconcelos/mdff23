@@ -243,6 +243,9 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
 #ifdef DEBUG_BHMFTD
     io_node printf("exiting bhmft engforce count pairs %d %d\n",counttest,(nion*(nion-1))/2);
 #endif
+    free(sumfx);
+    free(sumfy);
+    free(sumfz);
 
 }
 /******************************************************************************/

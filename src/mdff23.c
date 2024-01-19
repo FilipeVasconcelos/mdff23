@@ -77,7 +77,6 @@ int main(int argc, char *argv[])
         exit(1);
     }
     control_filename=argv[1];
-    io_node printf("reading param from %s %p\n",control_filename, control_filename);
     io_node printf("Compilation date and time : %s %s\n",__DATE__,__TIME__);
     SEPARATOR; 
 
@@ -89,7 +88,6 @@ int main(int argc, char *argv[])
     size_t nion;
     size_t ntype;
     char configname[MAX_LEN+1];
-
 
     Global* simu = init_global(ionode, control_filename);
     //read header to gets nion, ntype configname and simuCell 
@@ -202,7 +200,15 @@ int main(int argc, char *argv[])
     free(simu);
     if (field->lnmlj) free(field->nmlj);
     if ( (field->lbhmft) || (field->lbhmftd)) free(field->bhmftd);
-    if (field->lcoulombic) free(field->coul);
+    if (field->lcoulombic) {
+        free(field->ewald->km->kptDec);
+        free_ewald(field->ewald);
+        free(field->ewald);
+        if (field->coul->lpim) {
+            free(field->pim);
+        }
+        free(field->coul);
+    }
     free(field);
     free(simuCell);
     free(pstartingDate);
