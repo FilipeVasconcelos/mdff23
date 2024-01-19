@@ -2,9 +2,9 @@
 # FCC LJ a=5.24 A (in reduced units 1.5414)
 # natm = 256
 # more details in config/control.s file
-
-set executables for DL_POLY and CP2K programs 
+# set executables for DL_POLY and CP2K programs in 
+# file run 
 
 execute : 
-./run_ex0.sh
+./run
 
