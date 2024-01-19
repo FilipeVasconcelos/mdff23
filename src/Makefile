@@ -6,12 +6,11 @@ $(info -----------------------------------------------------------------------)
 # installation directory
 INSTALL_DIR=../bin
 $(info installation dir $(shell readlink -f $(INSTALL_DIR)) )
-# List of executable to be built within the package
-EXE= mdff23.x
+
+EXE=mdff23.x mdff23_RED.x
 
 CC=gcc
 #CC=mpicc
-#CC=clang -fopenmp=libomp 
 $(info CC  $(shell which $(CC) ))
 
 CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp  
@@ -19,16 +18,15 @@ CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp
 CFLAGS+=-I/usr/lib/gcc/x86_64-linux-gnu/6.3.0/include/
 #CFLAGS=-g -Wall -fopenmp
 $(info CFLAGS   $(CFLAGS))
-#LDFLAGS = -lm -fopenmp -lblas -llapack -llapacke # bibliotheque math 
 LDFLAGS = -lm -fopenmp  -lblas -llapack -llapacke -llbfgs
 $(info LDFLAGS   $(LDFLAGS))
-#INC= constants.h rand.h read_posff.h \
-    cell.h config.h md.h kinetic.h thermo.h field.h
 
-OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpiff.o verlet.o \
+SRC=$(wildcard *.c)
+#OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpiff.o verlet.o \
 	field.o md.o kinetic.o run_md.o thermo.o tt_damp.o nmlj.o bhmftd.o integration.o ewald.o \
 	kspace.o coulombic.o pim.o radial_distribution.o optimisation.o
-
+REDOBJ  = $(SRC:%.c=%_RED.o)
+PHYOBJ  = $(SRC:%.c=%_PHY.o)
 
 # --------------------------------------------------------------------------- 
 #   -DHOST      : hostname
@@ -38,26 +36,32 @@ OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpif
 ifeq ($(CC),mpicc)
     CPPDEFS=-DMPI -DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" 
 else
-#    CPPDEFS=-DHOST="$(HOST)" -DREDUCED_UNITS
-    CPPDEFS=-DOMP -DHOST="$(HOST)" -DREDUCED_UNITS
-#    CPPDEFS=-DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" -DREDUCED_UNITS
-#    CPPDEFS=-DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" -DPHYSICAL_UNITS
+    CPPDEFS=-DOMP -DHOST="$(HOST)" 
 endif
-#CPPDEFS+=-DDEBUG_MD
+
 $(info CPPDEFS  $(CPPDEFS))
 
 .PHONY: clean
 
-%.o: %.c $(DEPS)
-	$(CC) -I./ $(CFLAGS) $(CPPDEFS) -o $@ -c $<
+all : $(EXE)
 
-$(EXE): $(OBJ)
+mdff23.x: CPPDEFS+= -DPHYSICAL_UNITS 
+mdff23.x: $(PHYOBJ)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-install: mdff23.x
+mdff23_RED.x: CPPDEFS+= -DREDUCED_UNITS 
+mdff23_RED.x: $(REDOBJ)
+	$(CC) -o $@ $^ $(LDFLAGS)
+
+%_RED.o: %.c 
+	$(CC) -I./ $(CFLAGS) $(CPPDEFS) -o $@ -c $<
+%_PHY.o: %.c 
+	$(CC) -I./ $(CFLAGS) $(CPPDEFS) -o $@ -c $<
+
+install: $(EXE)
 	cp $(EXE) $(INSTALL_DIR)
 
 clean:
-	rm -rf *.o $(EXE)
+	rm -rf *.o  $(EXE)
 
 $(info -----------------------------------------------------------------------)
