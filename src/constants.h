@@ -68,6 +68,12 @@ density       : atomic mass unit / angstrom^3
 #define REP4(X) REP3(X) X
 #define REP5(X) REP4(X) X
 #define REP6(X) REP5(X) X
+#define REP7(X) REP6(X) X
+#define REP8(X) REP7(X) X
+#define REP9(X) REP8(X) X
+#define REP10(X) REP9(X) X
+#define REP12(X) REP9(X) REP2(X)
+#define REP15(X) REP10(X) REP5(X)
 #define REP(Y,X) REP##X(Y)
 
 //simple format

@@ -29,12 +29,12 @@ void init_rdf(bool ionode, char* filename, Global* simu, Cell* simuCell, RadialI
     }
     fclosep(ionode,fp);
     rdf->nbins=(int) (rdf->cutgr/rdf->dr)+1;
-    rdf->gr=malloc(rdf->nbins*sizeof(*rdf->gr));
+    rdf->nr=malloc(rdf->nbins*sizeof(*rdf->nr));
     for (size_t igr=0;igr<rdf->nbins;igr++){
         //printf("%d %d\n",igr,ntype);
         for(size_t it1=0;it1<simu->ntype;it1++){
             for(size_t it2=0;it2<simu->ntype;it2++){
-                rdf->gr[igr][it1][it2]=0.0;
+                rdf->nr[igr][it1][it2]=0.0;
             }
         }
     }
@@ -54,16 +54,18 @@ void info_rdf(bool ionode, RadialInfo* rdf){
 }
 
 void free_rdf(RadialInfo* rdf){
-    free(rdf->gr);
+    free(rdf->nr);
 }
 
 int rdf_readtraj(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, RadialInfo* rdf){
 
+    printf("inside rdf_readtraj\n");
     FILE* fp=fopenp(ionode, "TRAJFF","r");
+    printf("after fopenp %zu %s\n",simu->nion,simu->configname);
     for(size_t ic=0;ic<rdf->nconf;ic++) {
-        printf("\rread conf %zu",ic);
-        read_next_traj(ionode, fp,simu,ions);
-        get_gr(simu, simuCell,ions, rdf);
+        printf("\rread configuration %zu",ic);
+        read_next_traj(ionode, fp, simu,ions);
+        get_nr(simu, simuCell,ions, rdf);
     }
     fclosep(ionode,fp);
     write_rdf(ionode, simu, simuCell, rdf, types);
@@ -91,22 +93,30 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
         exit(-1);
     }
 
+    fprintf(fp,"#                   r           ALL -- ALL");
+    for (it1=0;it1<simu->ntype;it1++){
+        for(it2=it1;it2<simu->ntype;it2++){
+            fprintf(fp,FORMAT_SF(12)"%2s -- %-2s",types[it1].atypit,types[it2].atypit);
+        }
+    }
+    fprintf(fp,"\n");
+
     for (igr=0;igr<rdf->nbins;igr++)
     {
-        rr  = ((double) igr+0.5)*rdf->dr;
-        vol = 4 * PI * ( rdf->dr * rr * rr + ( pow(rdf->dr,3) ) / 12 );
+        rr  = ((double) igr + 0.5) * rdf->dr;
+        vol = 4 * PI * ( rdf->dr * rr * rr - ( pow(rdf->dr,3) ) / 12 );
         //vol = vol / average_volume;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         vol = vol / simuCell->Omega;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         // all - all pairs 
-        grr[igr][0] = ((double) rdf->gr[igr][0][0]) / ( rdf->nconf * vol * simu->nion * simu->nion );
+        grr[igr][0] = ((double) rdf->nr[igr][simu->ntype][simu->ntype])  / ( rdf->nconf * vol * simu->nion * simu->nion);
         // type pairs
         mp = 1;
         for(it1=0;it1<simu->ntype;it1++){
             for(it2=0;it2<simu->ntype;it2++){
-            if ( mp < 0 || mp > npairs ) {
-                pError("ERROR out of bound of gr in write_rdf");
+            if ( mp < 0 || mp > npairs+1 ) {
+                pErrorVar("ERROR out of bound of gr in write_rdf %d\n",mp);
             }
-            grr[igr][mp] = ( (double) rdf->gr[igr][it1][it2]) / 
+            grr[igr][mp] = ( (double) rdf->nr[igr][it1][it2]) / 
                              (double) ( rdf->nconf * vol * types[it1].nionit * types[it2].nionit ); 
             mp++;
             }
@@ -120,7 +130,7 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
     free(grr);
 }
 
-void get_gr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
+void get_nr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
   
     size_t ia,ja;
     size_t ita,jta;
@@ -152,16 +162,17 @@ void get_gr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
                 rzij = rzi - ions[ja].rz;
                 pbc(&rxij,&ryij,&rzij,simuCell->A);
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
+            //    printf("debug : %zu %zu\n",ita,jta);
                 if ( rijsq < cut2 ) {
                     rr = sqrt(rijsq);
                     igr = (int) (rr / rdf->dr ) ;
                     if ( igr < 0 && igr > rdf->nbins-1 ) {
-                        printf("ERROR out of bound of gr in gr_main");
+                        printf("ERROR out of bound of gr in gr_main\n");
                         exit(-1);   
                     } 
                     // all pairs
-                    rdf->gr[igr][0][0]++;
-                    rdf->gr[igr][ita][jta]++;
+                    rdf->nr[igr][simu->ntype][simu->ntype]++;
+                    rdf->nr[igr][ita][jta]++;
                 }
             }
         }

@@ -118,10 +118,10 @@ int main(int argc, char *argv[])
     }
     else if ( (simu->lopt) || (simu->lrdf) ) 
     {
+        printf("here\n");
         //from TRAJFF
         read_config(ionode, "TRAJFF", simu, simuCell, ions, types);
     }
-    printf("debug : before info_simuCell\n");
     info_simuCell(ionode, simuCell);
 
     // Atomic decomposision for parallelization

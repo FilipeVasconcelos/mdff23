@@ -1,20 +1,18 @@
 # ------------
 #   Global 
 # ------------
+lmd true
 fposff rnn
-lverletL false 
+lverletList false 
 cutshortrange  8.5 
 skindiff  1.0 
-lstatic false
-lreduced false 
-lpstress true
 #------------------------
 #    MD
 #------------------------
 integrator     nvt-nhcn
 npas           40000
 dt             0.006
-nprint         100 
+nprint         10000 
 fprint         100
 tprint         5 
 nhc_n          3 
@@ -29,8 +27,8 @@ massit 39.95    # Ar
 #--------------
 #  BHMFTD
 #--------------
-trunc linear
 lnmlj true 
+trunc linear
 epslj   .010323576
 sigmalj 3.405
 
