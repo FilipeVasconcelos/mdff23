@@ -1,0 +1,30 @@
+#!/bin/bash
+rootexample=${PWD}
+exemdff=mdff23_RED.x
+usage()
+{
+    echo "-----------------------------------------------------------------"
+    echo "EXAMPLE 3 : "
+    echo "Global optimisation of clusters"
+    echo "Random structures are generated"
+    echo "and Local minima ( with lbfgs ) are found for each of them"
+    echo "better method has to be used for larger cluster"
+    echo "-----------------------------------------------------------------"
+    echo "Usage : $0 [N]"
+    echo "N : between 3 and 13 to compare to some tabulated energies"
+    exit 1 
+}
+
+[ $# -eq 0 ] && usage
+
+rep=tmp
+rm -rf $rep
+mkdir ${rep}
+cd $rep
+	cp ${rootexample}/config/control_opt.s .
+	cp ${rootexample}/config/random_clusters .
+	./random_clusters --nion $1
+    fftoxyz.py -i ISCFF.min -o ISCFF.xyz --scale 3.405 > /dev/null
+    rasmol -spacefill -xyz ISCFF.xyz 
+cd ..
+
