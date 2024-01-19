@@ -6,6 +6,7 @@
 lmd true
 cutshortrange  8.5     ! lj short range cut off
 fposff rnn
+//lreducedN true
 ! ======================================================================
 ! parameters for the molecular dynamics 
 ! ======================================================================
@@ -22,7 +23,7 @@ fposff rnn
 ! parameters for the force-field 
 ! ======================================================================
 lnmlj true
-trunc linear
+trunc no 
 epslj 0.010323576
 sigmalj 3.405
 massit 39.95

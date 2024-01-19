@@ -28,6 +28,10 @@ do
             cp ${rootexample}/config/POSFF .
             ${!exe} control.s > stdout 
             ${bin}/poszi.py -i OSZIFF -n > /dev/null
+            ${bin}/get_ene OSZIFF > ene
+            ${bin}/get_time OSZIFF > time
+            paste time ene > tmp
+            mv tmp ene
         fi
         if [ ${code} == "dlpoly" ]
         then
@@ -41,7 +45,7 @@ do
     fi
 done
 
-lr=$(grep "long range correction (energy)" mdff/stdout |  awk '{print $NF}')
+lr=$(grep "long range correction (energy)" mdff/stdout |  awk '{print $NF*1.0}')
 echo "long range correction ${lr}"
 cat > plot << eof
 #!/usr/bin/gnuplot 
@@ -50,7 +54,7 @@ set term x11
 set title "Total energy MD EXAMPLE 1"
 set xlabel "time"
 set ylabel "E_{tot}"
-p 'dlpoly/ene' u 1:2 w l title "DLPOLY",'mdff/etot_l' u 2:(\$3+($lr)) w l title "MDFF"
+p 'dlpoly/ene' u 1:2 w l title "DLPOLY",'mdff/ene' u 1:(\$2+$lr) w l title "MDFF"
 pause -1
 eof
 chmod u+x plot
