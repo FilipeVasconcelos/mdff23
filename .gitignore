@@ -23,7 +23,16 @@ examples/ex**/dl_poly
 examples/ex**/dlpoly
 examples/ex**/plot
 examples/ex**/tmp
-
+examples/ex**/log*
+examples/ex**/OSZIFF*
+examples/ex**/TRAJFF*
+examples/ex**/ISCFF*
+examples/ex**/DIPFF*
+examples/ex**/EFALL*
+examples/ex**/POSCAR*
+examples/ex**/CONTFF*
+examples/ex**/is_*
+examples/ex**/data_*
 
 #example ex09/ex10
 examples/ex**/comp
