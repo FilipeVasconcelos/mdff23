@@ -1,0 +1,11 @@
+mol default style CPK
+mol representation CPK
+mol addrep 0 CPK 
+mol new mdff/XDATCAR type VASP_XDATCAR5 
+pbc box -center origin
+scale by 10
+animate goto start 
+animate speed 1
+animate speed 0.5
+
+

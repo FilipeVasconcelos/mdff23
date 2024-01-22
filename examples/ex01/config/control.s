@@ -10,15 +10,16 @@ fposff rnn
 ! ======================================================================
 ! parameters for the molecular dynamics 
 ! ======================================================================
-        integrator     nve-vv  ! NVE ensemble velocity verlet
-        npas           5000      ! number of md steps
-        dt             0.001     ! time step    [ps]
-        temp           90.0    ! temperature  [K]
-        nprint         100       ! printing info each nprint
-        fprint         1         ! printing info to OSZIFF
-        nequil         1000      ! equilibration for nequil steps
-        nequil_period  1         ! period of rescaling 
-&end
+integrator     nve-vv  ! NVE ensemble velocity verlet
+npas           5000      ! number of md steps
+dt             0.001     ! time step    [ps]
+temp           90.0    ! temperature  [K]
+nprint         100       ! printing info each nprint
+fprint         1         ! printing info to OSZIFF
+nequil         1000      ! equilibration for nequil steps
+nequil_period  1         ! period of rescaling 
+lcsvr          true
+taucsvr        0.001
 ! ======================================================================
 ! parameters for the force-field 
 ! ======================================================================
