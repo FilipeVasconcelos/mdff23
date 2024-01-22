@@ -85,9 +85,11 @@ else  :
 ions=[]
 outputfile="POSFF"
 if args.random:
-    system="randomPY"
+    system="RAND"
 if args.sc:
-    system="SimpleCubic"
+    system="SC"
+if args.fcc:
+    system="FCC"
 
 conf = Config(ions=ions,u=u,v=v,w=w,system=system,nion=args.nions,ntype=len(atype),
               types=atype,natmpertype=itype,coord_format='Direct')
@@ -111,13 +113,23 @@ if args.sc :
         for j in range(n):
             for k in range(n):
                 noeuds.append((i/n,j/n,k/n))
-    random.shuffle(noeuds)
-    ia=0
-    while len(noeuds)>diff:
-        conf.move(ia,pos=list(noeuds.pop()))
-        ia+=1
+if args.fcc :
+    n=m.ceil((conf.nion/4)**(1/3))
+    diff=4*n**3-conf.nion
+    noeuds=[]
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                noeuds.append((i/n,j/n,k/n))
+                noeuds.append(((i+0.5)/n,j/n,k/n))
+                noeuds.append((i/n,(j+0.5)/n,k/n))
+                noeuds.append((i/n,j/n,(k+0.5)/n))
+random.shuffle(noeuds)
+ia=0
+while len(noeuds)>diff:
+    conf.move(ia,pos=list(noeuds.pop()))
+    ia+=1
 
 conf.write_POSFF('POSFF.'+system)
 print("POSFF."+system+" generated")
-
 

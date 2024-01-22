@@ -200,39 +200,32 @@ class Config(Lattice):
 
     # =====================================================================================
     def read_POSFF(self,filename):
-        try:
-            f = open(filename)
-        except IOError:
-            sys.exit()
-        else:
-            lines       = f.readlines()
-        
-        self.nion   = int(lines[0])
-        self.system = lines[1].strip()
-        u           = [ float(item) for item in lines[2].split() ]
-        v           = [ float(item) for item in lines[3].split() ]
-        w           = [ float(item) for item in lines[4].split() ]
-        assert len(u)==3 , "line 3 of POSFF should have only 3 elements"
-        assert len(v)==3 , "line 4 of POSFF should have only 3 elements"
-        assert len(w)==3 , "line 5 of POSFF should have only 3 elements"
+        with open(filename) as f:
+            self.nion   = int(f.readline())
+            self.system = f.readline().strip()
+            u           = [ float(item) for item in f.readline().split() ]
+            v           = [ float(item) for item in f.readline().split() ]
+            w           = [ float(item) for item in f.readline().split() ]
+            assert len(u)==3 , "line 3 of POSFF should have only 3 elements"
+            assert len(v)==3 , "line 4 of POSFF should have only 3 elements"
+            assert len(w)==3 , "line 5 of POSFF should have only 3 elements"
 
-        self.ntype        = int(lines[5])
-        self.types        = [ item for item in lines[6].split() ]
-        self.natmpertype  = [ int(item) for item in lines[7].split() ]
-        self.coord_format = lines[8].strip()
+            self.ntype        = int(f.readline())
+            self.types        = [ item for item in f.readline().split() ]
+            self.natmpertype  = [ int(item) for item in f.readline().split() ]
+            self.coord_format = f.readline().strip()
 
-        for i in range(9, 9+self.nion):
-            line_list = [ item for item in lines[i].split()]
-            self.ions.append (Ion(index_ion=i-8, \
-                              typi=line_list[0], \
-                              pos = [ float(line_list[1]), float(line_list[2]) , float(line_list[3]) ]))
-        self.typeinfo_init()		
-        self.lattice_reinit(u,v,w,1.0)
-        self.volumeANDoppositefaces(self.direct)
-        self.lattice_parameters (self.direct)
-        self.reciprocal_basis (self.direct)
+            for i in range(self.nion):
+                line_list = [ item for item in f.readline().split()]
+                self.ions.append (Ion(index_ion=i, \
+                                  typi=line_list[0], \
+                                  pos = [ float(line_list[1]), float(line_list[2]) , float(line_list[3]) ]))
+            self.typeinfo_init()		
+            self.lattice_reinit(u,v,w,1.0)
+            self.volumeANDoppositefaces(self.direct)
+            self.lattice_parameters (self.direct)
+            self.reciprocal_basis (self.direct)
 
-        f.close()
 
     # =====================================================================================
     def write_POSFF(self,filename):
@@ -272,11 +265,11 @@ class Config(Lattice):
                                   self.ions[ia].r[2],str(self.ions[ia].typi)))
         f.close()
     # =====================================================================================
-    def write_XYZ(self,filename,scale=1.0):
+    def write_XYZ(self,filename,scale=1.0,option="w+"):
         if self.coord_format in ['D','Direct']:
             self.dirkar()
             self.coord_format='Direct'
-        f = open(filename,'w+')
+        f = open(filename,option)
         f.write(str(self.nion)+'\n')
         f.write(self.system+'\n')
         for ia in range(self.nion):

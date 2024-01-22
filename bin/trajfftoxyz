@@ -1,0 +1,15 @@
+#!/bin/bash
+input=$1
+nion=$(head -n 1 ${input})
+padd=$((nion+9))
+k=0
+while read -r line
+do 
+    [ $k -eq 0 ] && echo ${nion} 
+    if [ $k -gt 8 ] 
+    then
+        echo "$line" | awk '{ print $1,$2,$3,$4}'
+    fi
+    k=$((k+1))
+    k=$((k%padd))
+done < ${input}

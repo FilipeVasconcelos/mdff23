@@ -71,6 +71,8 @@ class Ion(object) :
     def get_forces(self):
         return self.f
     # =====================================================================================
+    def set_pos (self,pos):
+        return ( pos[0], pos[1], pos[2] )
     def move (self,pos):
         return ( self.r[0] + pos[0], self.r[1] + pos[1], self.r[2] + pos[2] )
     # =====================================================================================
