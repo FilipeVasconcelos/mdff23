@@ -198,6 +198,40 @@ class Config(Lattice):
         dexp = self.exp_dist()
         return dexp
 
+    def read_POSCAR(self,filename):
+        with open(filename) as f:
+            self.system = f.readline().strip()
+            coeff = float(f.readline())
+            u           = [ float(item) for item in f.readline().split() ]
+            v           = [ float(item) for item in f.readline().split() ]
+            w           = [ float(item) for item in f.readline().split() ]
+            assert len(u)==3 , "line 3 of POSCAR should have only 3 elements"
+            assert len(v)==3 , "line 4 of POSCAR should have only 3 elements"
+            assert len(w)==3 , "line 5 of POSCAR should have only 3 elements"
+
+            self.types        = [ item for item in f.readline().split() ]
+            self.natmpertype  = [ int(item) for item in f.readline().split() ]
+            self.coord_format = f.readline().strip()
+            line_list = [ item for item in f.readline().split()]
+            i=0
+            typ=0
+            while len(line_list)>=3 :
+                print(i,typ)
+                self.ions.append (Ion(index_ion=i, \
+                                  typi=self.types[typ], \
+                                  pos = [ float(line_list[0]), float(line_list[1]) , float(line_list[2]) ]))
+                line_list = [ item for item in f.readline().split()]
+                i+=1
+                if i > sum ( self.natmpertype [:typ+1]) :
+                    typ+=1
+            self.nion=i
+            self.ntype=len(self.types)
+            self.typeinfo_init()		
+            self.lattice_reinit(u,v,w,1.0)
+            self.volumeANDoppositefaces(self.direct)
+            self.lattice_parameters (self.direct)
+            self.reciprocal_basis (self.direct)
+
     # =====================================================================================
     def read_POSFF(self,filename):
         with open(filename) as f:
@@ -229,7 +263,7 @@ class Config(Lattice):
 
     # =====================================================================================
     def write_POSFF(self,filename):
-
+        print("inside write_POSFF")
         f = open(filename,'w+')
         f.write(str(self.nion)+'\n')
         f.write(self.system+'\n')

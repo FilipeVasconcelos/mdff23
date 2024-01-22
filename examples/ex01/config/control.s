@@ -18,8 +18,8 @@ nprint         100       ! printing info each nprint
 fprint         1         ! printing info to OSZIFF
 nequil         1000      ! equilibration for nequil steps
 nequil_period  1         ! period of rescaling 
-lcsvr          true
-taucsvr        0.001
+#lcsvr          true
+#taucsvr        0.001
 ! ======================================================================
 ! parameters for the force-field 
 ! ======================================================================

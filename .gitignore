@@ -25,6 +25,7 @@ examples/ex**/plot
 examples/ex**/tmp
 examples/ex**/log*
 examples/ex**/OSZIFF*
+examples/ex**/POSFF_*
 examples/ex**/TRAJFF*
 examples/ex**/ISCFF*
 examples/ex**/DIPFF*

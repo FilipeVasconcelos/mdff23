@@ -4,7 +4,8 @@ output=$2
 nion=$(head -n 1 ${input})
 padd=$((nion+9))
 k=0
-ic=0
+ic=1
+echo $nion
 while read -r line
 do 
     if [ $k -eq 0 ] && [ "$first" == "false" ]
@@ -18,7 +19,7 @@ do
             tail -n ${nion} tmp >> ${output}
         fi
         ic=$((ic+1))
-        printf "\r configuration %d" ${ic}
+        printf "\rconfiguration : %d" ${ic}
         rm POSFF.tmp
     fi
     echo $line >> POSFF.tmp
@@ -26,3 +27,4 @@ do
     k=$((k%padd))
     first=false
 done < ${input}
+echo -e "\n$input -> $output"
