@@ -6,10 +6,8 @@
 #		  config/CONTROL    (DLPOLY)
 #		  config/FIELD      (DLPOLY)
 #         config/input.cp2k (CP2K)
-#
-# ====================================================
 # user settings
-
+description="Example 0: Minimum settings with FCC structure Lennard-Jones argon\n"
 EXECP2K=cp2k
 EXEDLPOLY=/home/filipe/dev/dl_poly/execute/DLPOLY.X
 EXEMDFF=/home/filipe/dev/mdff23/src/mdff23.x
@@ -18,10 +16,7 @@ CONTROLFF=control.s
 do_cp2k=true
 do_dlpoly=true
 
-# =====================================================
-
-sep="=================================================="
-echo $sep
+echo sep="=================================================="
 echo "# Example 0: Minimum settings with FCC structure"
 echo "# FCC LJ a=5.24 A (in reduced units 1.5414)"
 echo "# natm = 256"
