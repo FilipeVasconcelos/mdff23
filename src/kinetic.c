@@ -50,7 +50,7 @@ double calc_temp(size_t nion, double kin) {
 }
 
 /******************************************************************************/
-void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* md,Ion* ions){
+void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* md, Ion* ions, ThermoInfo* thermo){
     double ekin = calc_kin(simu->nion, ions);
     double T    = calc_temp(simu->nion,ekin);
     double lambda;
@@ -60,14 +60,25 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
     else {
         lambda = sqrt(1.0 + (( md->temp / T / BOLTZ_UNIT ) - 1.0 )) ;
     }
+
+    int ndeg;
+    double sigma;
+    if (md->lcsvr) {
+        ndeg                 = 3 * simu->nion - 3;
+        sigma                = ndeg * md->temp * 0.5;
+        lambda               = resamplekin(ekin,sigma,ndeg,md->taucsvr);
+        thermo->csvr_conint -= (lambda-ekin);
+        lambda               = sqrt(lambda/ekin);
+    }
+
     double sx=0.0; double sy=0.0; double sz=0.0;
     for(int ia=0; ia< simu->nion; ia++) {
         ions[ia].vx *= lambda;
         ions[ia].vy *= lambda;
         ions[ia].vz *= lambda;
-        sx += ions[ia].vx ;
-        sy += ions[ia].vy ;
-        sz += ions[ia].vz ;
+        sx += ions[ia].vx    ;
+        sy += ions[ia].vy    ;
+        sz += ions[ia].vz    ;
     }
     sx*=simu->invnion;
     sy*=simu->invnion;
@@ -105,10 +116,86 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
 }
 
 /******************************************************************************/
-void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions, IonType* types)
+void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo)
 {
     maxwellboltzmann_velocities(simu,md,ions);
-    rescale_velocities(ionode,in_mdloop,simu,md,ions);
+    rescale_velocities(ionode,in_mdloop,simu,md,ions,thermo);
     sample_config(ionode,simu,ions,types,"just after init_velocities");
 }
 
+
+
+
+/* *********************** FUNCTION resamplekin ******************************
+! Stochastic velocity rescale, as described in
+! Bussi, Donadio and Parrinello, J. Chem. Phys. 126, 014101 (2007)
+!
+! This subroutine implements Eq.(A7) and returns the new value for the
+! kinetic energy, which can be used to rescale the velocities.
+! The procedure can be applied to all atoms or to smaller groups.
+! If it is applied to intersecting groups in sequence, the kinetic energy
+! that is given as an input (kk) has to be up-to-date with respect to the
+! previous rescalings.
+!
+! When applied to the entire system, and when performing standard molecular
+! dynamics (fixed c.o.m. (center of mass))
+! the degrees of freedom of the c.o.m. have to be discarded in the calculation
+! of ndeg, and the c.o.m. momentum HAS TO BE SET TO ZERO.
+! When applied to subgroups, one can chose to:
+!       (a) calculate the subgroup kinetic energy in the usual reference frame,
+!           and count the c.o.m. in ndeg
+!       (b) calculate the subgroup kinetic energy with respect to its c.o.m.
+!           motion, discard the c.o.m. in ndeg
+!           and apply the rescale factor with respect to the subgroup c.o.m. velocity.
+! They should be almost equivalent.
+! If the subgroups are expected to move one respect to the other, the choice
+! (b) should be better.
+!
+! If a null relaxation time is required (taut=0.0), the procedure reduces
+! to an istantaneous randomization of the kinetic energy, as described in paragraph IIA.
+!
+! HOW TO CALCULATE THE EFFECTIVE-ENERGY DRIFT
+! The effective-energy (htilde) drift can be used to check the integrator against discretization errors.
+! The easiest recipe is:
+! htilde = h + conint
+! where h is the total energy (kinetic + potential)
+! and conint is a quantity accumulated along the trajectory as minus the sum of all the increments of kinetic
+! energy due to the thermostat.
+! ******************************************************************************
+*/
+
+  //kk    ! present value of the kinetic energy of the atoms to be thermalized (in arbitrary units)
+  //sigma ! target average value of the kinetic energy (ndeg k_b T/2)  (in the same units as kk)
+  //ndeg  ! number of degrees of freedom of the atoms to be thermalized
+  //taut  ! relaxation time of the thermostat, in units of 'how often this routine is called'
+double resamplekin(double kk, double sigma, int ndeg, double taut)
+{
+    double factor;
+    if(taut>0.1) {
+        factor=exp(-1.0/taut);
+    } else {
+        factor=0.0;
+    }
+    double rr=box_muller(0.0, 1.0);
+
+  return kk + ( 1.0 - factor ) * (sigma*(sumnoises(ndeg-1)+pow(rr,2))/ndeg-kk) + 2.0 * rr * sqrt(kk*sigma/ndeg*(1.0-factor)*factor);
+}
+
+// returns the sum of n independent gaussian noises squared
+//(i.e. equivalent to summing the square of the return values of nn calls to gasdev)
+double sumnoises(int n)
+{
+    if (n==0) {
+        return 0.0;
+    }
+    else if (n==1) {
+        return pow(box_muller(0.0, 1.0),2);
+    }
+    else if (n%2==0) {
+        return 2.0*gammadev(n/2);
+    }
+    else {
+        return 2.0*gammadev( (n-1)/2 ) + pow(box_muller(0.0, 1.0),2); 
+    }
+
+}
