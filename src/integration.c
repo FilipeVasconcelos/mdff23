@@ -21,7 +21,6 @@
 void prop_velocity_verlet(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
 
     //printf("debug inside prop_velocity_verlet\n");
-//    statime(23);
     double *fxs, *fys, *fzs;
     fxs=malloc(simu->nion*sizeof(*fxs));
     fys=malloc(simu->nion*sizeof(*fys));
@@ -52,8 +51,6 @@ void prop_velocity_verlet(bool ionode, Global* simu,Cell* simuCell,Ion* ions, Io
     free(fxs);
     free(fys);
     free(fzs);
-    //statime(24);
-    //mestime(&velocityverletCPUtime,24,23);
 }
 
 /******************************************************************************/

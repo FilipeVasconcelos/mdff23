@@ -168,6 +168,7 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         engforce_nmlj_pbc(simu, simuCell, ions, field, thermo); 
         mesure_time(simu->timers,NMLJ);
     }
+    //printf("debug forces after engforce_nmlj: %lf %lf %lf\n",ions[0].fx,ions[0].fy,ions[0].fz);
     if ( (field->lbhmft) || (field->lbhmftd) ) {
         engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
     }

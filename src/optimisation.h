@@ -8,9 +8,9 @@ typedef struct OptInfo {
     int                   kprint;
     int                   period;
     int                     nmax;
-    int                     step;
-    double         grad_tol; /* gradient stop criterion  */
-    double         eps_tol; /* espilon stop criterion  */
+    int                    istep; /* current step in optimisation */
+    double              grad_tol; /* gradient stop criterion  */
+    double               eps_tol; /* espilon stop criterion  */
     char allwd_optimizer[SIZE_ALLOWED_OPTIMIZER][MAX_LEN+1];
 
 } OptInfo;

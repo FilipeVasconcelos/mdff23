@@ -168,7 +168,7 @@ bool iopnode(size_t step,size_t npas,size_t nprint){
 
 /******************************************************************************/
 bool iopsnode(int step,int npas,int nprint,int start){
-    return ( (step % nprint==0 || step == npas ) && (step >= start) );
+    return ( ( (step==start) || (step % nprint==0) || (step == npas ) ) && (step >= start) );
 }
 
 /******************************************************************************/

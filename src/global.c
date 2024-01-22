@@ -67,6 +67,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
         read_string(ionode,fp,buffer,"ftrajff",&simu->ftrajff, FORMAT_FF);
+        read_string(ionode,fp,buffer,"type_traj",&simu->type_traj, TYPE_TRAJ);
         read_bool(ionode,fp,buffer,"lverletList",&simu->lverletList);
         read_bool(ionode,fp,buffer,"lstatic",&simu->lstatic);
         read_bool(ionode,fp,buffer,"lreduced",&simu->lreduced);

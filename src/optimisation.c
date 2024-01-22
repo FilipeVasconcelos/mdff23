@@ -12,6 +12,7 @@ void init_opt(bool ionode, char* filename, OptInfo* opt)
     opt->printflag=1;
     opt->ioptimizer=0;
     opt->period=1;
+    opt->istep=0;
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
@@ -116,7 +117,7 @@ static lbfgsfloatval_t lbfgs_evaluate(
         kardir ( &data->ions[ia].rx , &data->ions[ia].ry , &data->ions[ia].rz , data->simuCell->B ) ;
     }
     /* Initialize the variables. */
-    info_thermo(data->ionode, -1, data->opt->step, NULL, data->simuCell, data->simu,data->field, data->md, data->thermo);
+    info_thermo(data->ionode, -1, 0, NULL, data->simuCell, data->simu,data->field, data->md, data->thermo);
     for (size_t ia = 0;ia < data->simu->nion ; ia++ ) {
         g[                     ia] =  - data->ions[ia].fx;
         g[  data->simu->nion + ia] =  - data->ions[ia].fy;
@@ -140,6 +141,7 @@ static int lbfgs_progress(
     )
 {
     Data* data=(Data*) instance;
+    data->opt->istep=k;
     if ( k % data->opt->kprint == 0 ) {
         printf("OPT : %-5d ", k);
         printf(FORMAT_ee(3), xnorm, gnorm, step);
@@ -250,7 +252,7 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     for(size_t ia=0; ia < data->simu->nion; ia++) {
         dirkar ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->A ) ;
     }
-    write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff );
+    write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff, data->opt->istep, ISCFF);
     lbfgs_free(x);
     return 0;
 }

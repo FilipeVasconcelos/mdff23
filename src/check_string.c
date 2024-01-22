@@ -10,6 +10,7 @@ static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
                                        SIZE_ALLOWED_RESCALE_INTEGRATOR,
                                        SIZE_ALLOWED_TRUNCATION, 
                                        SIZE_ALLOWED_FORMAT_FF, 
+                                       SIZE_ALLOWED_TYPE_TRAJ, 
                                        SIZE_ALLOWED_PIM, 
                                        SIZE_ALLOWED_EXTRAPOLATE_DIPOLE,
                                        SIZE_ALLOWED_OPTIMIZER};
@@ -20,6 +21,7 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"nve-vv"},                                                                             // RESCALE_INTEGRATOR
     {"no","linear","quadratic"},                                                            // TRUNCATION
     {"rnn","rvn","rvf"},                                                                    // FORMAT_FF
+    {"FF","XDATCAR"},                                                                       // TYPE_TRAJ
     {"scf","scfkO"},                                                                        // PIM
     {"poly","aspc"},                                                                        // EXTRAPOLATE_DIPOLE
     {"lbfgs"},                                                                              // OPTIMIZER

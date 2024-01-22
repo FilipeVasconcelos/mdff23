@@ -3,7 +3,7 @@
 # ------------
 lmd true 
 fposff rnn
-ftrajff rvf
+ftrajff rnn
 lverletList true 
 cutshortrange  7.2 
 cutlongrange   7.2
@@ -13,22 +13,25 @@ lpstress true
 #    MD
 #------------------------
 integrator     nvt-nhcn
-npas           4000
+npas           40000
 dt             0.0005
-nprint         10 
+nprint         50 
 fprint         10
-tprint         2
+cprint         1000
 nhc_n          3 
 nhc_yosh_order 3 
 nhc_mults      2
-timesca_thermo 1.0 
+timesca_thermo 0.1 
 temp           2500.0
+tstart         20000
+tprint         10
+type_traj      XDATCAR
 # ------------
 #   Field
 # ------------
 lcoulombic true 
 lautoES true 
-epsw     1e-6 
+epsw     1e-5 
 lbhmft  false
 lbhmftd true
 massit 15.99994 # O
@@ -54,10 +57,10 @@ BDbhmftd  1.889           4.15739913          0.0
 # ------------
 algo_pim scfkO
 omegakO 0.7
-conv_tol_ind  1e-6 
+conv_tol_ind  1e-5 
 algo_extrapolate_dipole aspc
-extrapolate_order 2   
-min_scf_pim_iter 10  
+extrapolate_order 0   
+min_scf_pim_iter 3
 max_scf_pim_iter 100
 !INCLUDE <PIM.POT>
 # ----------------------------

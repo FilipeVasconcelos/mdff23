@@ -70,17 +70,17 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /*          CONTFF info              */
         /* --------------------------------- */
         if ( iopnode(md->istep,md->npas,md->cprint) ) {
-            write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
+            write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, md->istep,CONTFF);
         }
         /* --------------------------------- */
         /*          TRAJFF info              */
         /* --------------------------------- */
         if ( iopsnode(md->istep,md->npas,md->tprint,md->tstart) ) {
-            write_config(ionode, "TRAJFF", "a", simu, simuCell, types, ions,simu->ftrajff);
+            write_config(ionode, "TRAJFF", "a", simu, simuCell, types, ions,simu->ftrajff, md->istep-md->tstart-1, simu->type_traj);
         }
     }
     /* ----------------------------------------------------*/
-    write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
+    write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, md->npas, CONTFF);
     sample_config(ionode,simu,ions,types,"at the end of md");
     fclosep(ionode,fpOSZIFF);
 

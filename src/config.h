@@ -5,6 +5,14 @@
 #define SAMPLE_CONFIG 10
 #define NTYPEMAX 8
 #define MAX_EXTRAPOLATE_ORDER 5 // for PIM 
+typedef enum { 
+    CONTFF=0,
+    POSFF= 0,
+    TRAJFF=0,
+    ISCFF=0,
+    XDATCAR=1    
+} TypeFile;
+                                
 typedef struct IonType {
 /* ****************************************************************************/
 /*                            on type quantities                              */
@@ -53,7 +61,7 @@ void info_config(bool ionode, Global simu);
 void sample_config(bool inode, Global* simu,Ion* ions, IonType* types, char* label);
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType* types);
 void read_config(bool ionode, char* filename, Global* simu, Cell* simuCell,Ion* ions, IonType* types) ;
-void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key);
+void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key, size_t step, TypeFile format);
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions);

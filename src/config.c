@@ -168,25 +168,44 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
 
 // ****************************************************************************
 // ****************************************************************************
-void printheader(FILE* fp, Global* simu, Cell* simuCell, IonType* types)
+void printheader(FILE* fp, Global* simu, Cell* simuCell, IonType* types, TypeFile typefile)
 {
-    fprintf(fp,"%zu \n",simu->nion);
-    fprintf(fp,"%s \n",simu->configname);
-    for(int i=0;i<3;i++){
-        for(int j=0;j<3;j++){
-            fprintf(fp,FORMAT_FF(1),simuCell->A[i][j]);
+    if (typefile == 1) { //XDATCAR
+        fprintf(fp,"%s \n",simu->configname);
+        fprintf(fp,"1.0 \n");
+        for(int i=0;i<3;i++){
+            for(int j=0;j<3;j++){
+                fprintf(fp,FORMAT_FF(1),simuCell->A[i][j]);
+            }
+            fprintf(fp," \n");
+        }
+        for(int it=0;it<simu->ntype;it++){
+            fprintf(fp,"%s ",types[it].atypit);
+        }
+        fprintf(fp,"\n");
+        for(int it=0;it<simu->ntype;it++){
+            fprintf(fp,"%zu ",types[it].nionit);
         }
         fprintf(fp," \n");
     }
-    fprintf(fp,"%zu \n",simu->ntype);
-    for(int it=0;it<simu->ntype;it++){
-        fprintf(fp,"%s ",types[it].atypit);
+    else { // FF
+        fprintf(fp,"%zu \n",simu->nion);
+        for(int i=0;i<3;i++){
+            for(int j=0;j<3;j++){
+                fprintf(fp,FORMAT_FF(1),simuCell->A[i][j]);
+            }
+            fprintf(fp," \n");
+        }
+        fprintf(fp,"%zu \n",simu->ntype);
+        for(int it=0;it<simu->ntype;it++){
+            fprintf(fp,"%s ",types[it].atypit);
+        }
+        fprintf(fp,"\n");
+        for(int it=0;it<simu->ntype;it++){
+            fprintf(fp,"%zu ",types[it].nionit);
+        }
+        fprintf(fp," \n");
     }
-    fprintf(fp,"\n");
-    for(int it=0;it<simu->ntype;it++){
-        fprintf(fp,"%zu ",types[it].nionit);
-    }
-    fprintf(fp," \n");
 }
 // ****************************************************************************
 /*
@@ -203,8 +222,10 @@ A 0.0 0.0 0.0
 ...
 B 0.5 0.5 0.5
 */
+// typefile 0 : TRAJFF
+// typefile 1 : XDATCAR 
 // ****************************************************************************
-void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key)
+void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key, size_t step, TypeFile typefile)
 {
 
     double *xxx, *yyy, *zzz;
@@ -224,11 +245,23 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
     }
 
     FILE * fp=fopenp(ionode,filename,opt);
-    printheader(fp, simu, simuCell, types);
-    //fprintf(fp,"Cartesian \n");
-    fprintf(fp,"Direct \n");
+    if ( (! typefile ) || (!step)) { 
+        printheader(fp, simu, simuCell, types, typefile);
+
+    }
+    fprintf(fp,"Direct ");
+    if (typefile) {
+        fprintf(fp,"configuration = %zu \n",step);
+    } else {
+        fprintf(fp,"\n");
+    }
     for(int ia=0;ia<simu->nion;ia++){
-        fprintf(fp,"%-3s ",ions[ia].atypia);
+        if (!typefile) {
+            fprintf(fp,"%-3s ",ions[ia].atypia);
+        } else {
+            fprintf(fp,"  ");
+        }
+
         fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
         if ( key > 0) {
             fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
@@ -248,7 +281,7 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
 void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
 {
     FILE * fp=fopenp(ionode,filename,opt);
-    printheader(fp, simu, simuCell, types);
+    printheader(fp, simu, simuCell, types, 0);
     fprintf(fp,"       ia type              Ex                  Ey                  Ez\n");
     for(int ia=0;ia<simu->nion;ia++){
         fprintf(fp,"%8d %2s ",ia,ions[ia].atypia);
@@ -263,7 +296,7 @@ void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* sim
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
 {
     FILE * fp=fopenp(ionode,filename,opt);
-    printheader(fp, simu, simuCell, types);
+    printheader(fp, simu, simuCell, types, 0 );
     fprintf(fp,"       ia type              mux                 muy                 muz\n");
     for(size_t ia=0;ia<simu->nion;ia++){
         fprintf(fp,FORMAT_ION,ions[ia].atypia,ia);
