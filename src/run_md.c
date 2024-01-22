@@ -50,7 +50,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         if ( (md->istep) && (md->istep!=md->npas) &&
              ( md->rescale_allowed        )   &&
              ( md->istep < md->nequil     )   &&
-             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions); 
+             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions,thermo); 
 
         /* --------------------------------- */
         /*          stdout info              */

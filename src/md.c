@@ -34,6 +34,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->nequil=0;
     md->nequilT=1;
     md->tauTberendsen=0.0;
+    md->lcsvr   =false;   // stochastic rescaling 
+    md->taucsvr=0.0;
 
 
     char buffer[MAX_LEN+1];
@@ -44,6 +46,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_double(ionode,fp,buffer,"dt",&md->dt);
         read_double(ionode,fp,buffer,"temp",&md->temp);
         read_double(ionode,fp,buffer,"tauTberendsen",&md->tauTberendsen);
+        read_double(ionode,fp,buffer,"taucsvr",&md->taucsvr);
+        read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
         read_double(ionode,fp,buffer,"timesca_thermo",&md->timesca_thermo);
         read_double(ionode,fp,buffer,"timesca_baro",&md->timesca_baro);
         read_int(ionode,fp,buffer,"npas",&md->npas);
@@ -63,10 +67,12 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     /* tauTberendsen == dt => simple velocity rescale */
     if ( (md->nequil > 0 ) && (md->tauTberendsen==0.0)) md->tauTberendsen=md->dt;
 
-    md->temp           = md->temp           * BOLTZ_UNIT ; // temp = kB * T
-    md->dt             = md->dt             * TIME_UNIT  ; // angstrom*(atomicmassunit/eV)** 0.5  <= ps
-    md->tauTberendsen  = md->tauTberendsen  * TIME_UNIT  ;
-    md->timesca_thermo = md->timesca_thermo * TIME_UNIT  ;
+    md->temp           *= BOLTZ_UNIT ; // temp = kB * T
+    md->dt             *= TIME_UNIT  ; // angstrom*(atomicmassunit/eV)** 0.5  <= ps
+    md->tauTberendsen  *= TIME_UNIT  ;
+    md->taucsvr        *= TIME_UNIT  ;
+    md->timesca_thermo *= TIME_UNIT  ;
+
     if (md->egrator == 0 && md->nequil >0 ){
         md->lleapequi=true;
         md->egrator=1; /* switch to nve-vv */
@@ -128,7 +134,12 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         printf("nequil                                      = %d \n", md->nequil );
         printf("equilibration period                        = %d \n", md->nequilT );
         if ( md->nequil ) {
-        printf("tauTberendsen                               = %.5f (ps)\n", md->tauTberendsen/TIME_UNIT); 
+            if (md->lcsvr) {
+                printf("taucsvr                                     = %.5f (ps)\n", md->taucsvr/TIME_UNIT); 
+            }
+            else { 
+                printf("tauTberendsen                               = %.5f (ps)\n", md->tauTberendsen/TIME_UNIT); 
+            }
         }
         printf("nprint (thermo) periodicity                 = %d \n", md->nprint );
         printf("cprint (save CONTFF) periodicity            = %d \n", md->cprint );

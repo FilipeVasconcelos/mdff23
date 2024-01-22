@@ -11,7 +11,7 @@
 //#define DEBUG_DIPOLE
 //#define DEBUG_EFIELD_SCF_PIM
 //#define DEBUG_ASPC
-#define DEBUG_INNER_KO
+//#define DEBUG_INNER_KO
 
 /******************************************************************************/
 /* SCF kO algo                                                                */

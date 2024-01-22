@@ -35,16 +35,19 @@
 /******************************************************************************/
 int main(int argc, char *argv[])
 {
-    
 
+    //Date Info
     time_t startingDate;
     char *pstartingDate;
     startingDate = time(NULL);
     pstartingDate=strdup(asctime(localtime(&startingDate)));
 
+    //Proc Info
     int myrank=0;
     int numprocs=1;
     bool ionode;
+
+    // Starting Timing for MPI/OMP/time
 #ifdef MPI
     MPI_Init(&argc, &argv);
     double startingTime;
@@ -138,13 +141,11 @@ int main(int argc, char *argv[])
     }
 
     MDInfo* md=malloc(sizeof(MDInfo));
-
     if ( (simu->lmd) || (simu->lstatic) ) 
     {
         // Molecular Dynamics quantities 
         init_md(ionode,control_filename,simu,md,types);
     }
-
     // Static run // Energy & Forces  
     if ( simu->lstatic )  
     {
@@ -152,8 +153,6 @@ int main(int argc, char *argv[])
         if (simu->lverletList) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
         // Force/Energy calculation 
         engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
-        printlabel(ionode, "static properties");
-        md->istep=0;
         info_thermo (ionode, 0, 0, NULL, simuCell, simu, field, md, thermo);
         write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff);
     }
@@ -161,7 +160,7 @@ int main(int argc, char *argv[])
     else if (simu->lmd) 
     {
         // give some velocities to ions according to temperature
-        init_velocities(ionode, false, simu, md, ions, types);
+        init_velocities(ionode, false, simu, md, ions, types, thermo);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
     }
@@ -177,7 +176,6 @@ int main(int argc, char *argv[])
         OptInfo* opt=malloc(sizeof(OptInfo));
         init_opt(ionode, control_filename, opt);
         opt_main(ionode, simu, simuCell, ions, types, field, md, thermo, opt);
-
     }
 
     // end of main calculation

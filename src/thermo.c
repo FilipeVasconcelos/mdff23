@@ -23,6 +23,7 @@ ThermoInfo* init_thermo(){
     thermo->pvir_lj=0.0;
     thermo->pvir_bhmftd=0.0;
     thermo->pvir_coul=0.0;
+    thermo->csvr_conint=0.0;
     for (int i=0;i<3;i++){
         for(int j=i;j<3;j++){
             thermo->tau_lj[i][j]=0.0;
@@ -45,13 +46,14 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     double ccell=simuCell->Anorm[2];
 
     double u_lj,u_bhmftd,u_coul,u_pol;
-    double e_kin,e_nvt;
+    double e_kin,e_nvt,csvr_conint;
     u_lj=thermo->u_lj;
     u_bhmftd=thermo->u_bhmftd;
     u_coul=thermo->u_coul;
     u_pol=thermo->u_pol;
     e_kin=thermo->e_kin;
     e_nvt=thermo->e_nvt;
+    csvr_conint=thermo->csvr_conint;
 
     if (simu->lreducedN) {
         u_lj /= (double) simu->nion;
@@ -60,6 +62,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
         u_pol /= (double) simu->nion;
         e_kin /= (double) simu->nion;
         e_nvt /= (double) simu->nion;
+        csvr_conint /= (double) simu->nion;
     }
 
     double u_nb, u_tot, e_tot, h_tot;
@@ -67,7 +70,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     u_nb          = u_lj + u_bhmftd;
     u_tot = u_nb + u_coul + u_pol;
     e_tot         = u_tot + e_kin;
-    h_tot         = e_tot + e_nvt;
+    h_tot         = e_tot + e_nvt + csvr_conint;
 
     thermo->u_tot = u_tot;
 
@@ -83,11 +86,13 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     }
 
     double pvir_nb, pvir_tot;
-    pvir_nb = pvir_lj + pvir_bhmftd;
+    pvir_nb  = pvir_lj + pvir_bhmftd;
     pvir_tot = pvir_nb + pvir_coul; 
     
-    double temp_r= calc_temp(simu->nion, e_kin) * (double) simu->nion ;
-    double pressure = (pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU) / PRESS_UNIT;
+    //double temp_r    = calc_temp(simu->nion, e_kin) * (double) simu->nion ;
+    double temp_r    = calc_temp(simu->nion, e_kin); //* (double) simu->nion ;
+    double pressure  = ( pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU ) / PRESS_UNIT;
+    thermo->pressure = pressure;
 
     double iso;
     double time = ( (double) istep ) * md->dt / TIME_UNIT;

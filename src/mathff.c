@@ -120,4 +120,46 @@ void mainsort(double *arr, int n , int *index) {
     }
 }
 
+/*
+! *********************** SUBROUTINE gammadev **********************************
+! adapted from resamplingkin.f90 giovannibussi
+! https://sites.google.com/site/giovannibussi/Research/algorithms#TOC-Stochastic-velocity-rescaling
+! gamma-distributed random number, implemented as described in numerical recipes
+! C version for MDFF23 in January 2024
+! ******************************************************************************
+*/
+double gammadev(int n)
+{
+    double x,y;
+    double v1,v2;
+    double am,s,e;
+    if (n<1) {
+        fprintf(stderr,"bad argument in gammadev\n");
+        exit(1);
+    }
+    if (n<6) {
+        x=1.0;
+        for(size_t j=0;j<n;j++){
+            x*=randD();
+        }
+        x=-log(x);
+    } else {
+        do {
+            do {
+                v1=2.*randD()-1.;
+                v2=2.*randD()-1.;
+                while ( v1*v1+v2*v2 > 1.0 ) {
+                    v1=2.*randD()-1.;
+                    v2=2.*randD()-1.;
+                }
+                y=v2/v1;
+                am=(double) n-1.0;
+                s=sqrt(2.*am+1.);
+                x=s*y+am;
+            } while ( x <= 0.0 );
+        e=(1.+pow(y,2))*exp(am*log(x/am)-s*y);
+        } while (randD() > e ); 
+    }
+    return x;
+}
 
