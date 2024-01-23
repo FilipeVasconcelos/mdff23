@@ -2,7 +2,7 @@
 # ====================================================
 # user settings
 export OMP_NUM_THREADS=2
-description="NVT (Nose Hoover) lennard jones argon (against DLPOLY)" 
+description="NVT (Nose Hoover) lennard jones argon" 
 exedl_poly=/home/filipe/dev/dl_poly/execute/DLPOLY.X
 exemdff23=mdff23.x
 dl_poly=true
@@ -44,7 +44,7 @@ done
 cat > plot << eof
 #!/usr/bin/gnuplot
 reset
-p 'dl_poly/RDFDAT.tmp' w l ,'mdff/RDFFF' w l
+p 'dl_poly/RDFDAT.tmp' title 'DL\_POLY' w l ,'mdff/RDFFF' title 'MDFF' w l
 pause -1
 eof
 chmod u+x plot
