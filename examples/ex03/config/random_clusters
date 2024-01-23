@@ -63,13 +63,13 @@ if __name__ == "__main__" :
             ions.append([x,y,z])
         write_TRAJFF(nion,ions,'TRAJFF')
 
-        cmd = "mdff23.x control_opt.s"
+        cmd = "mdff23_RED.x control_opt.s"
         mdff = subprocess.Popen(cmd, stdout=subprocess.PIPE, shell=True)
 
         while True:
             line = mdff.stdout.readline().decode('utf-8')
             if line != '':
-                if re.search("U  = ",line.rstrip()) :
+                if re.search("U = ",line.rstrip()) :
                     energy = float ( line.rstrip().split()[2] )
                     if energy < min_energy :
                         min_energy = energy
