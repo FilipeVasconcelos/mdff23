@@ -26,7 +26,8 @@ typedef struct GLOBAL{
     char allwd_format_ff[SIZE_ALLOWED_FORMAT_FF][MAX_LEN+1];
     int                 fposff;  /* Format of POSFF                                        [default : rnn ]  */
     int                ftrajff;  /* Format of TRAJFF                                       [default : rnn ]  */
-    int              type_traj;
+    int              type_traj;  /* type file in output for trajectectory FF or XDATCAR */
+    int                coordff;  /* Coordinate system Direct or Cartesian */
     double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd)                         */
     double        cutlongrange;  /* cutl off for longrange interaction (coulombic)                           */
     double            skindiff;  /* skin distance in verlet list                                             */

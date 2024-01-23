@@ -252,7 +252,7 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     for(size_t ia=0; ia < data->simu->nion; ia++) {
         dirkar ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->A ) ;
     }
-    write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff, data->opt->istep, ISCFF);
+    write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff, data->opt->istep, ISCFF, simu->coordff);
     lbfgs_free(x);
     return 0;
 }

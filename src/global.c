@@ -21,9 +21,11 @@ Global* init_global(bool ionode, char* filename)
 {
     Global* simu;
     simu=malloc(sizeof(Global));
-    simu->fposff=0;
-    simu->ftrajff=0;
-    /* gen allowed input strings for integrator */
+    simu->fposff=0;    // rnn
+    simu->ftrajff=0;   // rnn
+    simu->type_traj=0; // FF
+    simu->coordff=1;  // Cartesian
+    /* gen allowed input strings for FORMAFF */
     for (size_t k=0;k<SIZE_ALLOWED_FORMAT_FF;k++){
         strcpy_allwd(k,simu->allwd_format_ff[k],FORMAT_FF);
     }
@@ -68,6 +70,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
         read_string(ionode,fp,buffer,"ftrajff",&simu->ftrajff, FORMAT_FF);
         read_string(ionode,fp,buffer,"type_traj",&simu->type_traj, TYPE_TRAJ);
+        read_string(ionode,fp,buffer,"coordff",&simu->coordff, COORDFF);
         read_bool(ionode,fp,buffer,"lverletList",&simu->lverletList);
         read_bool(ionode,fp,buffer,"lstatic",&simu->lstatic);
         read_bool(ionode,fp,buffer,"lreduced",&simu->lreduced);

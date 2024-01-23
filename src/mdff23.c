@@ -154,7 +154,7 @@ int main(int argc, char *argv[])
         // Force/Energy calculation 
         engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
         info_thermo (ionode, 0, 0, NULL, simuCell, simu, field, md, thermo);
-        write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, 0, CONTFF);
+        write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, 0, CONTFF, simu->coordff);
     }
     // Molecular dynamics run 
     else if (simu->lmd) 

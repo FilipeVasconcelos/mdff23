@@ -190,6 +190,7 @@ void printheader(FILE* fp, Global* simu, Cell* simuCell, IonType* types, TypeFil
     }
     else { // FF
         fprintf(fp,"%zu \n",simu->nion);
+        fprintf(fp,"%s \n",simu->configname);
         for(int i=0;i<3;i++){
             for(int j=0;j<3;j++){
                 fprintf(fp,FORMAT_FF(1),simuCell->A[i][j]);
@@ -217,7 +218,7 @@ generated_by_gen_cubic.py
 1
 A
 256
-Direct
+Direct [configuration = step ]
 A 0.0 0.0 0.0
 ...
 B 0.5 0.5 0.5
@@ -225,7 +226,7 @@ B 0.5 0.5 0.5
 // typefile 0 : TRAJFF
 // typefile 1 : XDATCAR 
 // ****************************************************************************
-void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key, size_t step, TypeFile typefile)
+void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key, size_t step, TypeFile typefile, int coord)
 {
 
     double *xxx, *yyy, *zzz;
@@ -241,7 +242,7 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         xxx[ia] -= nint (xxx[ia]);
         yyy[ia] -= nint (yyy[ia]);
         zzz[ia] -= nint (zzz[ia]);
-     //   dirkar ( &xxx[ia] , &yyy[ia] , &zzz[ia] , simuCell->A ) ;
+        if ( coord%2 ) dirkar ( &xxx[ia] , &yyy[ia] , &zzz[ia] , simuCell->A ) ;
     }
 
     FILE * fp=fopenp(ionode,filename,opt);
@@ -249,7 +250,8 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         printheader(fp, simu, simuCell, types, typefile);
 
     }
-    fprintf(fp,"Direct ");
+    coord%2 ? fprintf(fp,"Cartesian ") : fprintf(fp,"Direct ");
+
     if (typefile) {
         fprintf(fp,"configuration = %zu \n",step);
     } else {
