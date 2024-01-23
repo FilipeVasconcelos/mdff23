@@ -23,7 +23,7 @@ def write_TRAJFF(nion,ions,filename):
     f.write(str(nion)+'\n')
     f.write("C\n")
     for ia in range ( nion ) :
-        f.write("A "+str(ions[ia][0])+" "+str(ions[ia][1])+" "+str(ions[ia][2])+'\n')
+        f.write("C "+str(ions[ia][0])+" "+str(ions[ia][1])+" "+str(ions[ia][2])+'\n')
     f.close()
     return
 

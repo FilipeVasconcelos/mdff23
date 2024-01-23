@@ -3,10 +3,10 @@ lverletL false
 cutshortrange 100
 skindiff 0.5
 fposff rnn
-ftrajff rnn
+ftrajff rvf
 
 opt_optimizer lbfgs
-opt_eps_tol 1e-10
+opt_eps_tol 1e-5
 opt_nconf 1
 opt_period 1
 opt_printflag 1
