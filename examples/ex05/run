@@ -1,0 +1,52 @@
+#!/bin/bash
+# ====================================================
+# user settings
+export OMP_NUM_THREADS=1
+description="NVE BKS Potential SiO2" 
+exedl_poly=/home/filipe/dev/dl_poly/execute/DLPOLY.X
+exemdff23=mdff23.x
+dl_poly=true
+mdff=true
+# ====================================================
+rootexample=${PWD}
+example=${description%:*}
+echo "----------------------------------------------------------"
+echo -e ${description} 
+echo "----------------------------------------------------------"
+for code in dl_poly mdff
+do
+    if ${!code}
+    then
+        exe=exe${code}
+        echo "running ${code} test ${example}"
+        rm -rf ${code} 
+        mkdir -p ${code}
+        cd ${code}
+        if [ ${code} == "dl_poly" ]
+        then
+            cp ${rootexample}/config/CONFIG .
+            cp ${rootexample}/config/CONTROL .
+            cp ${rootexample}/config/FIELD .
+            ${!exe}
+            tail -n +4 RDFDAT > RDFDAT.tmp
+        fi
+        if [ ${code} == "mdff" ]
+        then
+    	    cp ${rootexample}/config/control_* .
+    	    cp ${rootexample}/config/POSFF .
+    	    $exemdff23 control_md.s > log_md
+    	    $exemdff23 control_gr.s > log_gr
+        fi
+        cd ..
+    fi
+done
+
+cat > plot << eof
+#!/usr/bin/gnuplot
+reset
+p 'dl_poly/RDFDAT.tmp' title 'DL\_POLY' w l ,'mdff/RDFFF' title 'MDFF' w l
+pause -1
+eof
+chmod u+x plot
+./plot
+
