@@ -64,7 +64,7 @@ int rdf_readtraj(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     printf("after fopenp %zu %s\n",simu->nion,simu->configname);
     for(size_t ic=0;ic<rdf->nconf;ic++) {
         printf("\rread configuration %zu",ic);
-        read_next_traj(ionode, fp, simu,ions);
+        read_next_traj(ionode, fp, simu, simuCell, ions);
         get_nr(simu, simuCell,ions, rdf);
     }
     fclosep(ionode,fp);

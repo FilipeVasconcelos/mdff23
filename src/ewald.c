@@ -40,6 +40,7 @@
     #define DEBUG_EWALD_DIR_PIM_COUNT
     #define DEBUG_EWALD_REC_PIM_COUNT
     #define DEBUG_EWALD_STRESS
+    #define DEBUG_EWALD_DIST
 #endif
 //    #define DEBUG_EWALD_DIR
 //    #define DEBUG_EWALD_REC
@@ -511,7 +512,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
 
     #pragma omp parallel default(none) shared(simu,simuCell,field,ewald,coul,ions,types,\
             efg_dir,ef_dir,alpha2,alpha3,alpha5,alpha7,alpha9,\
-          fx_dir,fy_dir,fz_dir,ttau,uu,do_forces,do_stress,do_ef,do_efg,lqchdiptask) \
+          fx_dir,fy_dir,fz_dir,ttau,uu,do_forces,do_stress,do_ef,do_efg,lqchdiptask,stderr) \
     private(ita,jta,ia,j1,jb,je,ja,qi,qj,qij,mui,muj,rij,rxi,ryi,rzi,d2,qch_i,dip_i,qch_j,dip_j,\
             dip_iETj,dip_iOUj,qch_iETj,d,d3,d5,d7,d9,dm1,dm3,dm5,dm7,dm9,dm11,T0,T1,T2,T3,T4,T5,\
             fdamp1,fdamp2,fdampdiff1,fdampdiff2,expon,F0,F1,F2,F3,F4,F5,F1d1,F2d1,F1d2,F2d2,\
@@ -572,6 +573,9 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
                 rij[2] = rzi - ions[ja].rz;
                 pbc(&rij[0],&rij[1],&rij[2],simuCell->A);
                 d2 = rij[0]*rij[0] + rij[1]*rij[1] + rij[2]*rij[2];
+#ifdef DEBUG_EWALD_DIST
+                fprintf(stderr,"debug : ia %zu ja %zu d2 %e cut %e\n",ia,ja,d2,simu->cutlrsq);
+#endif 
                 if ( d2 > simu->cutlrsq ) continue ;
                 qch_iETj = qch_i && qch_j;
                 //qch_iOUj = qch_i || qch_j;
@@ -795,7 +799,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
                 */
                 if ( (coul->lqch) && (qch_iETj) ) {
 #ifdef DEBUG_EWALD_DIR_
-                    printf("inside charge-charge interaction %d %d %d %d\n",ia,ja,simu->atomDec->iaStart,simu->atomDec->iaEnd);
+                    printf("inside charge-charge interaction %d %d %d %d %e %e %e %e\n",ia,ja,simu->atomDec->iaStart,simu->atomDec->iaEnd,qij,T1.a[0],T1.a[1],T1.a[0]);
 #endif
                     /*  potential energy */
                     uu += qij * T0.sca;

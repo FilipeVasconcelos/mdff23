@@ -12,6 +12,7 @@
 //-----------------------------------------------------------------------------
 void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* ions, FieldInfo* field){
 
+    printf("debug : update_iontype\n");
     if(simu->lrdf) return;
     size_t ccs,cc;
     cc=0;
