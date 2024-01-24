@@ -6,7 +6,7 @@ description="NVE BKS Potential SiO2"
 exedl_poly=/home/filipe/dev/dl_poly/execute/DLPOLY.X
 exemdff23=mdff23.x
 dl_poly=true
-mdff=true
+mdff=false
 # ====================================================
 rootexample=${PWD}
 example=${description%:*}
@@ -28,11 +28,20 @@ do
             cp ${rootexample}/config/CONTROL .
             cp ${rootexample}/config/FIELD .
             ${!exe}
-            tail -n +4 RDFDAT > RDFDAT.tmp
+            nn=129
+            tail -n +3 RDFDAT | head -n $nn > OO.tmp
+            tail -n +3 RDFDAT | head -n $((nn*2)) | tail -n $nn > OSi.tmp
+            tail -n +3 RDFDAT | tail -n $nn > SiSi.tmp
+            cat OO.tmp > RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
+            cat OSi.tmp >> RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
+            cat SiSi.tmp >> RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
         fi
         if [ ${code} == "mdff" ]
         then
-    	    cp ${rootexample}/config/control_* .
+    	    #cp ${rootexample}/config/control_* .
     	    cp ${rootexample}/config/POSFF .
     	    $exemdff23 control_md.s > log_md
     	    $exemdff23 control_gr.s > log_gr
@@ -44,7 +53,16 @@ done
 cat > plot << eof
 #!/usr/bin/gnuplot
 reset
-p 'dl_poly/RDFDAT.tmp' title 'DL\_POLY' w l ,'mdff/RDFFF' title 'MDFF' w l
+p 'dl_poly/RDFDAT.tmp' index 0 u 1:2 title 'DL\_POLY' w l ,'mdff/RDFFF' u 1:3 title 'MDFF' w l
+pause -1
+eof
+chmod u+x plot
+./plot
+
+cat > plot << eof
+#!/usr/bin/gnuplot
+reset
+p 'dl_poly/RDFDAT.tmp' index 1 u 1:2 title 'DL\_POLY' w l ,'mdff/RDFFF' u 1:4 title 'MDFF' w l
 pause -1
 eof
 chmod u+x plot
