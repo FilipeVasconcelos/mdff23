@@ -34,6 +34,10 @@ examples/ex**/POSCAR*
 examples/ex**/CONTFF*
 examples/ex**/is_*
 examples/ex**/data_*
+examples/ex**/data
+examples/ex**/opt**
+examples/ex**/static**
+examples/ex**/err**
 
 #example ex09/ex10
 examples/ex**/comp

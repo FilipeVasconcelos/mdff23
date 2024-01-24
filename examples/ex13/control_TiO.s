@@ -4,10 +4,10 @@
 #lmd true 
 lstatic true
 fposff rnn
-ftrajff rnn
+ftrajff rvf
 lverletList false 
-cutshortrange  8.5 
-cutlongrange   8.5
+cutshortrange  5.0
+cutlongrange   5.0
 skindiff  1.0 
 lpstress true
 #------------------------
@@ -24,15 +24,15 @@ nhc_yosh_order 3
 nhc_mults      2
 timesca_thermo 0.1 
 temp           2500.0
-tstart         20000
-tprint         10
+tstart         0 
+tprint         1
 type_traj      XDATCAR
 # ------------
 #   Field
 # ------------
 lcoulombic true 
 lautoES true 
-epsw     1e-12 
+epsw     1e-8
 lbhmft  false
 lbhmftd true
 massit 47.867   # Ti
@@ -44,18 +44,18 @@ qit    -2.0     # O
 #--------------
 lbhmftd true 
 #        Ti-Ti         Ti-O           O-O
-Abhmftd  0.0          1170.0896       7902.1866
+Abhmftd  0.0        1170.0896       7902.1866
 Bbhmftd  0.0           2.86431         4.54668
-Cbhmftd  0.0           0.0             13.145549
-Dbhmftd  0.0           0.0             71.279954
+Cbhmftd  0.0           0.0            13.145549
+Dbhmftd  0.0           0.0            71.279954
 BDbhmftd 0.0           0.0             2.64562
 !INCLUDE <BHMFT.POT>  
 # ------------
 #    PIM 
 # ------------
-algo_pim scfkO
+algo_pim scf
 omegakO 0.7
-conv_tol_ind  1e-12 
+conv_tol_ind  1e-8
 algo_extrapolate_dipole aspc
 extrapolate_order 0   
 min_scf_pim_iter 3
