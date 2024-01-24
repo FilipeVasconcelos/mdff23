@@ -122,7 +122,7 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
             }
         }
         fprintf(fp,FORMAT_EE(1),rr);
-        for (mp=0;mp<npairs+1;mp++) {
+        for (mp=0;mp<npairs+2;mp++) {
             fprintf(fp,FORMAT_EE(1),grr[igr][mp]);
         }
         fprintf(fp,"\n");

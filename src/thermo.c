@@ -78,11 +78,13 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     pvir_lj     = thermo->pvir_lj;
     pvir_bhmftd = thermo->pvir_bhmftd;
     pvir_coul   = thermo->pvir_coul;
+    double temp_r    = calc_temp(simu->nion, e_kin); //* (double) simu->nion ;
 
     if (simu->lreducedN) {
         pvir_lj     /= (double) simu->nion;
         pvir_bhmftd /= (double) simu->nion;
         pvir_coul   /= (double) simu->nion;
+        temp_r      *= (double) simu->nion;
     }
 
     double pvir_nb, pvir_tot;
@@ -90,8 +92,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     pvir_tot = pvir_nb + pvir_coul; 
     
     //double temp_r    = calc_temp(simu->nion, e_kin) * (double) simu->nion ;
-    double temp_r    = calc_temp(simu->nion, e_kin); //* (double) simu->nion ;
-    double pressure  = ( pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU ) / PRESS_UNIT;
+    double pressure  = ( (double) simu->nion * pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU ) / PRESS_UNIT;
     thermo->pressure = pressure;
 
     double iso;

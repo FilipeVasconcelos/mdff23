@@ -11,6 +11,7 @@ typedef struct OptInfo {
     int                    istep; /* current step in optimisation */
     double              grad_tol; /* gradient stop criterion  */
     double               eps_tol; /* espilon stop criterion  */
+    bool                    traj;
     char allwd_optimizer[SIZE_ALLOWED_OPTIMIZER][MAX_LEN+1];
 
 } OptInfo;

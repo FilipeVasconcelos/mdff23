@@ -28,7 +28,7 @@ FILE* fopenp(bool ionode, char* filename,char* option){
 // ****************************************************************************
 void fclosep(bool ionode, FILE* fp) {
     if (fclose(fp))     {
-       io_node printf("error closing file.");
+       io_node printf("error closing file.\n");
 #ifdef MPI
         MPI_Finalize();
 #endif
@@ -42,7 +42,7 @@ void fclosep(bool ionode, FILE* fp) {
 void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var){
     if (strcmp(buffer,strvar) == 0 ) {
         if (fscanf(fp,"%d",var)==EOF){
-            pErrorVar("reading variable %s",strvar);
+            pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
@@ -52,7 +52,7 @@ void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var
     if (strcmp(buffer,strvar) == 0 ) {
         for(size_t k=0;k<size;k++){
             if (fscanf(fp,"%d",&var[k])==EOF){
-                pErrorVar("reading variable array %s",strvar);
+                pErrorVar("reading variable array %s\n",strvar);
                 printf("     at index :%zu",k);
                 exit(1);
             }
@@ -63,7 +63,7 @@ void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var
 void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, double* var){
     if (strcmp(buffer,strvar) == 0 ) {
         if (fscanf(fp,"%lf",var)==EOF){
-            pErrorVar("reading variable %s",strvar);
+            pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
@@ -75,7 +75,7 @@ void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype,
             for(int jt=0;jt<ntype;jt++){
                 if (jt >= it) {
                     if (fscanf(fp,"%lf",&var[it][jt])==EOF){
-                        pErrorVar("reading variable %s",strvar);
+                        pErrorVar("reading variable %s\n",strvar);
                         exit(1);
                     }
                 }
@@ -90,7 +90,7 @@ void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index
             (*index)++;
         }
         else {
-            pErrorVar("reading variable %s",strvar);
+            pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
@@ -102,7 +102,7 @@ void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool
             *var=check_boolstring(ionode,strvar,buffer);
         }
         else {
-            pErrorVar("reading variable %s",strvar);
+            pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
@@ -116,7 +116,7 @@ void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, in
             *var=check_string(ionode,strvar,buffer,kind); 
         }
         else {
-            pErrorVar("reading variable %s",strvar);
+            pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
