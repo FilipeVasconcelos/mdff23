@@ -7,11 +7,15 @@
 #include "ewald.h"
 #include "field.h"
 #include "pim.h"
-//#define DEBUG_SCF
-//#define DEBUG_DIPOLE
-//#define DEBUG_EFIELD_SCF_PIM
-//#define DEBUG_ASPC
-//#define DEBUG_INNER_KO
+
+#ifdef DEBUG
+    #define DEBUG_SCF
+    #define DEBUG_DIPOLE
+    #define DEBUG_EFIELD_SCF_PIM
+    #define DEBUG_ASPC
+    #define DEBUG_INNER_KO
+    #define DEBUG_INDUCED_MOMENT
+#endif
 
 /******************************************************************************/
 /* SCF kO algo                                                                */
@@ -24,7 +28,7 @@ void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonTy
 {
 
 #ifdef DEBUG_SCF
-    printf("inside momentpolaSCF \n");
+    printf("inside momentpolaSCFkO \n");
 #endif
     int it;
     int iscf;
@@ -378,9 +382,12 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
     */
     multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &u_coul_stat, ef_stat, false,  false,  true, false, true, true, false, true);
 
-#ifdef DEFINE_SCF
-    printf("after first multipole_ES in momentpolaSCF \n");
+#ifdef DEBUG_SCF
+    for (int ia=0;ia<simu->nion;ia++){
+        printf("after first multipole_ES in momentpolaSCF %lf\n",ef_stat[ia][0]);
+    }
 #endif
+
     /* first electric field is static */
     for (int ia=0;ia<simu->nion;ia++){
         for (int i=0;i<3;i++){
@@ -447,19 +454,19 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
             }
         }
 #ifdef DEBUG_EFIELD_SCF_PIM
-#define SAMPLE 10
+#define SAMPLE 1
         for(size_t ia=0;ia<SAMPLE;ia++){
-            printf("ef_stat : ");
+            printf("%d ef_stat : ",iscf);
             for (size_t k=0;k<3;k++){
-                printf(ee,ef_stat[ia][k]);
+                printf(FORMAT_EE(1),ef_stat[ia][k]);
             }
-            printf("ef_ind : ");
+            printf(" ef_ind : ");
             for (size_t k=0;k<3;k++){
-                printf(ee,ef_ind[ia][k]);
+                printf(FORMAT_EE(1),ef_ind[ia][k]);
             }
-            printf("ef : ");
+            printf(" ef : ");
             for (size_t k=0;k<3;k++){
-                printf(ee,ef[ia][k]);
+                printf(FORMAT_EE(1),ef[ia][k]);
             }
             putchar('\n');
         }
@@ -680,6 +687,12 @@ void induced_moment(size_t nion, Ion* ions, IonType* types, double (*mu_ind)[3],
             }
         }
     }
+#ifdef DEBUG_INDUCED_MOMENT
+    printf("debug : induced mu_ind "FORMAT_EE(5)"\n",mu_ind[0][0],
+                                                    ions[0].polia[0][0],
+                                                    ions[0].polia[1][0],
+                                                    ions[0].polia[2][0],ef[0][0]);
+#endif
 }
 
 /******************************************************************************/
