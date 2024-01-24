@@ -226,7 +226,7 @@ B 0.5 0.5 0.5
 // typefile 0 : TRAJFF
 // typefile 1 : XDATCAR 
 // ****************************************************************************
-void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int key, size_t step, TypeFile typefile, int coord)
+void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int ff, size_t step, TypeFile typefile, int coord)
 {
 
     double *xxx, *yyy, *zzz;
@@ -265,10 +265,10 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         }
 
         fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
-        if ( key > 0) {
+        if ( ff > 0) {
             fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
         }
-        if (key > 1) {
+        if ( ff > 1) {
             fprintf(fp,FORMAT_FF(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
         }
         fprintf(fp,"\n");
@@ -349,7 +349,7 @@ void sample_config(bool ionode, Global* simu,Ion* ions, IonType* types, char* la
 }
 
 /*-----------------------------------------------------------------------------*/
-void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions){
+void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* ions){
 
     // HEADER is known at this point//
     size_t size_t_;
@@ -387,6 +387,17 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Ion* ions){
             check_fscanf_fp_lf_var(&ions[ia].fz,"reading %s force of ion [%zu] in TRAJFF\n","z",ia);
         }
     }
+    // if position are in direct coordinates => cartesian coordinates
+    if ((strcmp(cpos,"Direct") == 0 ) || (strcmp(cpos,"D") == 0 )) {
+        io_node printf("\natomic positions in Direct coordinates -> Cartesian coordinates\n");
+        for (size_t ia=0; ia<simu->nion; ia++ ) {
+            dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz, simuCell->A);
+        }
+    }
+    else{
+        io_node printf("\natomic positions in Cartesian coordinates\n");
+    }
+    io_node putchar('\n');
 }
 //*****************************************************************************
 // com[0] type0
