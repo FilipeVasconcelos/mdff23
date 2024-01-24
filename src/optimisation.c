@@ -6,6 +6,10 @@
 #include "md.h"
 #include "config.h"
 #include "optimisation.h"
+//#define DEBUG
+#ifdef DEBUG
+    #define DEBUG_OPT_SHOW_THERMO
+#endif
 /******************************************************************************/
 void init_opt(bool ionode, char* filename, OptInfo* opt)
 {
@@ -105,24 +109,29 @@ static lbfgsfloatval_t lbfgs_evaluate(
     /***************************************
             direct to cartesian
      ***************************************/
-    for(size_t ia=0; ia < data->simu->nion; ia++) {
-        dirkar ( &data->ions[ia].rx , &data->ions[ia].ry , &data->ions[ia].rz , data->simuCell->A ) ;
-   }
+    //for(size_t ia=0; ia < data->simu->nion; ia++) {
+    //    dirkar ( &data->ions[ia].rx , &data->ions[ia].ry , &data->ions[ia].rz , data->simuCell->A ) ;
+   //}
 
     engforce(data->ionode, data->simu, data->simuCell, data->ions, data->types, data->field, data->md, data->thermo);
     /***************************************
             cartesian to direct
      ***************************************/
-    for(size_t ia=0; ia < data->simu->nion; ia++) {
-        kardir ( &data->ions[ia].rx , &data->ions[ia].ry , &data->ions[ia].rz , data->simuCell->B ) ;
-    }
+    //for(size_t ia=0; ia < data->simu->nion; ia++) {
+    //    kardir ( &data->ions[ia].rx , &data->ions[ia].ry , &data->ions[ia].rz , data->simuCell->B ) ;
+    //}
     /* Initialize the variables. */
+#ifdef DEBUG_OPT_SHOW_THERMO
+    info_thermo(data->ionode, 0, 0, NULL, data->simuCell, data->simu,data->field, data->md, data->thermo);
+#else
     info_thermo(data->ionode, -1, 0, NULL, data->simuCell, data->simu,data->field, data->md, data->thermo);
+#endif
     for (size_t ia = 0;ia < data->simu->nion ; ia++ ) {
         g[                     ia] =  - data->ions[ia].fx;
         g[  data->simu->nion + ia] =  - data->ions[ia].fy;
         g[2*data->simu->nion + ia] =  - data->ions[ia].fz;
     }
+    printf("debug : evaluate %e\n",data->thermo->u_tot);
     return data->thermo->u_tot;
 }
 
@@ -140,6 +149,7 @@ static int lbfgs_progress(
     int ls
     )
 {
+    printf("debug : here\n");
     Data* data=(Data*) instance;
     data->opt->istep=k;
     if ( k % data->opt->kprint == 0 ) {
@@ -165,9 +175,9 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     /***************************************
             cartesian to direct
      ***************************************/
-    for(size_t ia=0; ia < simu->nion; ia++) {
-        kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
-    }
+    //for(size_t ia=0; ia < simu->nion; ia++) {
+    //    kardir ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->B ) ;
+    //}
     /* Initialize the variables. */
     for (size_t ia = 0;ia < simu->nion; ia++) 
     {
@@ -178,14 +188,14 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     /* Initialize the parameters for the L-BFGS optimization. */
     lbfgs_parameter_t param;
     lbfgs_parameter_init(&param);
-    param.m=3;
+    param.m=5;
     param.epsilon=opt->eps_tol;
     //param.min_step=param.xtol;
     //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING;
     //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_ARMIJO;
     param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_WOLFE;
     //param.linesearch = LBFGS_LINESEARCH_BACKTRACKING_STRONG_WOLFE; 
-    //param.max_linesearch = 1000;
+    param.max_linesearch = 1000;
     //param.ftol=0.01;
     //param.gtol=0.1;
    // param.delta=1e-8;
@@ -249,9 +259,9 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     /***************************************
             direct to cartesian
      ***************************************/
-    for(size_t ia=0; ia < data->simu->nion; ia++) {
-        dirkar ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->A ) ;
-    }
+    //for(size_t ia=0; ia < data->simu->nion; ia++) {
+    //    dirkar ( &ions[ia].rx , &ions[ia].ry , &ions[ia].rz , simuCell->A ) ;
+    //}
     write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff, data->opt->istep, ISCFF, simu->coordff);
     lbfgs_free(x);
     return 0;
@@ -269,7 +279,7 @@ void opt_main(bool ionode, Global* simu, Cell* simuCell,
     for(size_t ic=0;ic<opt->nconf;ic++) {
         opt->kprint=1;
         printf("read configuration %zu\n",ic);
-        read_next_traj(ionode, fp, simu,ions);
+        read_next_traj(ionode, fp, simu, simuCell, ions);
         switch (opt->ioptimizer) {
             case 0: /* LBFGS */
                 lbfgs_driver(ionode, simu, simuCell, ions, types, field, md, thermo, opt);
