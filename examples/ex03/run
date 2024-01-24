@@ -12,6 +12,7 @@ usage()
     echo "-----------------------------------------------------------------"
     echo "Usage : $0 [N]"
     echo "N : between 3 and 13 to compare to some tabulated energies"
+    echo "[Ctrl+C to stop minimisation]"
     exit 1 
 }
 
@@ -27,4 +28,5 @@ cd $rep
     fftoxyz.py -i ISCFF.min -o ISCFF.xyz --scale 3.405 > /dev/null
     rasmol -spacefill -xyz ISCFF.xyz 
 cd ..
+vmd.exe -e run_vmd
 

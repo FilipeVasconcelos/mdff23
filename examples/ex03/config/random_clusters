@@ -9,6 +9,12 @@ from config import Config
 from config import Ion
 import subprocess
 import re
+import signal
+import sys
+
+def signal_handler(sig, frame):
+    print('random_clusters')
+    sys.exit(0)
 
 def write_TRAJFF(nion,ions,filename):
 
@@ -29,6 +35,7 @@ def write_TRAJFF(nion,ions,filename):
 
 if __name__ == "__main__" :
 
+    signal.signal(signal.SIGINT, signal_handler)
     parser = argparse.ArgumentParser(description='Running optimization calculation on LJ cluster')
     parser.add_argument('-n','--nion', help='Number of ions', required=True,default=12,type=int)
     args = vars(parser.parse_args())
@@ -75,6 +82,7 @@ if __name__ == "__main__" :
                         min_energy = energy
                         min_it = it
                         subprocess.call("cp -p ISCFF"+" ISCFF.min", shell=True)
+                        subprocess.call("cp -p OPTFF"+" OPTFF.min", shell=True)
                         out=(
                                 f'config  : {it:4d} '
                                 f'energy  : {energy:14.6f} ' 
