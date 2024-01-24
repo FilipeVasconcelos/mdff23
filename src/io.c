@@ -16,7 +16,7 @@ FILE* fopenp(bool ionode, char* filename,char* option){
     FILE * fp;
     fp = fopen (filename, option);
     if (NULL == fp ) {
-        pError("file");
+        pError("file ");
         printf("%s not found\n",filename);
 #ifdef MPI
         MPI_Finalize();
