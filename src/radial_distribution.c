@@ -32,8 +32,8 @@ void init_rdf(bool ionode, char* filename, Global* simu, Cell* simuCell, RadialI
     rdf->nr=malloc(rdf->nbins*sizeof(*rdf->nr));
     for (size_t igr=0;igr<rdf->nbins;igr++){
         //printf("%d %d\n",igr,ntype);
-        for(size_t it1=0;it1<simu->ntype;it1++){
-            for(size_t it2=0;it2<simu->ntype;it2++){
+        for(size_t it1=0;it1<simu->ntype+1;it1++){
+            for(size_t it2=0;it2<simu->ntype+1;it2++){
                 rdf->nr[igr][it1][it2]=0.0;
             }
         }
@@ -63,10 +63,11 @@ int rdf_readtraj(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     FILE* fp=fopenp(ionode, "TRAJFF","r");
     printf("after fopenp %zu %s\n",simu->nion,simu->configname);
     for(size_t ic=0;ic<rdf->nconf;ic++) {
-        printf("\rread configuration %zu",ic);
+        fprintf(stderr,"\rRadial Distribution : read configuration %zu",ic);
         read_next_traj(ionode, fp, simu, simuCell, ions);
         get_nr(simu, simuCell,ions, rdf);
     }
+    fprintf(stderr,"\n");
     fclosep(ionode,fp);
     write_rdf(ionode, simu, simuCell, rdf, types);
     printf("\nwrite RDFFF\n");
@@ -83,6 +84,7 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
     //double average_volume;
 
     npairs=simu->ntype*(simu->ntype+1)/2;
+//    fprintf(stderr,"debug : npairs %d ntype %zu\n",npairs,simu->ntype);
 
     grr=malloc(rdf->nbins*sizeof *grr);
     FILE * fp;
@@ -108,21 +110,23 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
         //vol = vol / average_volume;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         vol = vol / simuCell->Omega;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         // all - all pairs 
+//        fprintf(stderr,"debug : igr %d nr %d\n",igr,rdf->nr[igr][simu->ntype][simu->ntype]);
         grr[igr][0] = ((double) rdf->nr[igr][simu->ntype][simu->ntype])  / ( rdf->nconf * vol * simu->nion * simu->nion);
         // type pairs
         mp = 1;
         for(it1=0;it1<simu->ntype;it1++){
-            for(it2=0;it2<simu->ntype;it2++){
+            for(it2=it1;it2<simu->ntype;it2++){
             if ( mp < 0 || mp > npairs+1 ) {
                 pErrorVar("ERROR out of bound of gr in write_rdf %d\n",mp);
             }
             grr[igr][mp] = ( (double) rdf->nr[igr][it1][it2]) / 
                              (double) ( rdf->nconf * vol * types[it1].nionit * types[it2].nionit ); 
+        //    fprintf(stderr,"debug mp : %d it1 %d it2 %d\n",mp,it1,it2);
             mp++;
             }
         }
         fprintf(fp,FORMAT_EE(1),rr);
-        for (mp=0;mp<npairs+2;mp++) {
+        for (mp=0;mp<npairs+1;mp++) {
             fprintf(fp,FORMAT_EE(1),grr[igr][mp]);
         }
         fprintf(fp,"\n");
