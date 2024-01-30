@@ -4,31 +4,32 @@
 lmd true
 fposff rnn
 ftrajff rvf
-lverletList false 
+lverletList true 
 cutshortrange  5.0 
 cutlongrange   5.0
-skindiff  1.0 
+skindiff       1.0 
 #------------------------
 #    MD
 #------------------------
 integrator     nve-vv 
-npas           8000
-dt             0.0005
-nprint         100
-fprint         100
-tstart         4000
-tprint         10 
-nequil         4000
+npas           10000
+dt             0.0016
+nprint         1000
+fprint         1000
+cprint         1000
+tstart         0
+tprint         10
+nequil         10000
 nequi_period   1
 temp           2500.0
-lcsvr true
-taucsvr        0.1 
+lcsvr true 
+taucsvr        0.01 
 # -------------------
 #   Field
 # -------------------
 lautoES true 
 lcoulombic true
-epsw      1e-5
+epsw   1e-5
 massit 15.99994 # O
 massit 28.084   # Si
 qit    -1.2     # O     

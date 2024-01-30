@@ -1,4 +1,4 @@
 lrdf true
 fposff rvf
-nconf 400
-dr 0.1
+nconf 1000
+dr 0.05
