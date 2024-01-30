@@ -395,7 +395,7 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* i
         }
     }
     else{
-        io_node printf(" atomic positions in Cartesian coordinates");
+        io_node printf(" atomic positions in Cartesian coordinates\n");
     }
 }
 //*****************************************************************************

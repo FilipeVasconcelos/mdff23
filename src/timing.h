@@ -1,13 +1,18 @@
 #ifndef TIMING_H
 #define TIMING_H
 
-#define SIZE_TIMERS 10
+#define SIZE_TIMERS 16
 
 typedef enum { 
     ENGFORCE,
     NMLJ,
     BHMFTD,
     COUL,
+    COUL_DIR,
+    COUL_REC,
+    CHARGE_DENSITY,
+    STRUCT_FACT,
+    DIPOLE,
     MDSTEP,
     VERLET,
     PROP_AGATE,

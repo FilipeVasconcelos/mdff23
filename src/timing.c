@@ -76,7 +76,7 @@ void info_timing(bool ionode, double startingTime, size_t ntimers, TimingInfo* t
         double elapsedTime=((double) clock()-startingTime)/CLOCKS_PER_SEC;
 #endif
         for (size_t i=0;i<ntimers;i++){
-            if (timers[i].cumulative> 0.01*elapsedTime) printf("%-18s : %5.3lf (s) \n",timers[i].label,timers[i].cumulative);
+            if (timers[i].cumulative> 0.01*elapsedTime) printf("%-25s : %5.3lf (s) \n",timers[i].label,timers[i].cumulative);
         }
         LSEPARATOR;
         printf("Total Elapsed time : %5.3f (s)\n", elapsedTime );

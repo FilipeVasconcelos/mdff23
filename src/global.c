@@ -54,6 +54,11 @@ Global* init_global(bool ionode, char* filename)
     add_timers(&simu->ntimers, simu->timers, "    -> nmlj");
     add_timers(&simu->ntimers, simu->timers, "    -> bhmftd");
     add_timers(&simu->ntimers, simu->timers, "    -> coul");
+    add_timers(&simu->ntimers, simu->timers, "    -> ewald_dir");
+    add_timers(&simu->ntimers, simu->timers, "    -> ewald_rec");
+    add_timers(&simu->ntimers, simu->timers, "      -> charge_density");
+    add_timers(&simu->ntimers, simu->timers, "      -> struct_fact_rhon");
+    add_timers(&simu->ntimers, simu->timers, "    -> get_dipole");
     add_timers(&simu->ntimers, simu->timers, "MD");
     add_timers(&simu->ntimers, simu->timers, "check_verletlist");
     add_timers(&simu->ntimers, simu->timers, "propagator");
