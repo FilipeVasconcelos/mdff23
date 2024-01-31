@@ -4,7 +4,7 @@ NA=205
 NB=51
 #set -x
 echo "    rho     a"
-for (( i=27; i<36; i++ ))
+for (( i=0; i<36; i++ ))
 do
     density=$(python3 -c "print(f'{0.6+$i*0.02:3.2f}')")
     cell=$(python3 -c "print(f'{(${N}/${density})**(1.0/3.0):15.12f}')")
@@ -30,3 +30,4 @@ do
     cp TRAJFF TRAJFF_${density}
     cp ISCFF  ISCFF_${density}
 done
+#set multiplot layout 2,2 title "EX04 : Radial Distribution NVE BKS Potential SiO2"

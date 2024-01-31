@@ -171,14 +171,18 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     }
     //printf("debug forces after engforce_nmlj: %lf %lf %lf\n",ions[0].fx,ions[0].fy,ions[0].fz);
     if ( (field->lbhmft) || (field->lbhmftd) ) {
+        start_timer(simu->timers,BHMFTD);
         engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
+        mesure_time(simu->timers,BHMFTD);
     }
     if (field->lcoulombic) {
         double (*ef)[3];
         bool cata=false;
         ef=malloc(simu->nion*sizeof(*ef));
         if (field->coul->lpim) {
+            start_timer(simu->timers,DIPOLE);
             get_dipoles_from_pola(ionode,simu, simuCell, ions, types, field, thermo, field->pim, md, &thermo->u_pol, &cata);
+            mesure_time(simu->timers,DIPOLE);
         }
         double dummy;
         CoulInfo save_info;
@@ -186,8 +190,11 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
        // if (cata) {
        //     updateCoulInfo(field->coul,field->coul->lqch,false,field->coul->ldmp,field->coul->lqua,field->coul->lpim);
        // }
-                                                                   //          forces stress    ef    efg   dir   rec  inpim  update_sf
-        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &dummy, ef, true,  true,  true, false, true, true, false, true);
+        start_timer(simu->timers,COUL);
+        multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &dummy, ef,
+    //          forces stress    ef    efg   dir   rec  inpim  update_sf               
+                true,  true,  true, false, true, true, false, true);
+        mesure_time(simu->timers,COUL);
         copyCoulInfo(save_info,field->coul);
 #ifdef DEBUG_CONGIG_FIELD_COUL
         printf("  u_coul %e\n",thermo->u_coul);

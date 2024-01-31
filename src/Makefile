@@ -9,12 +9,13 @@ $(info installation dir $(shell readlink -f $(INSTALL_DIR)) )
 
 EXE=mdff23.x mdff23_RED.x
 
-CC=gcc
+CC=clang
+#CC=gcc
 #CC=mpicc
 $(info CC  $(shell which $(CC) ))
 
-CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp  
-#CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp -Ofast -Wunused-result
+#CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp  
+CFLAGS=-O5 -msse4 -mavx2 -ffast-math -fopenmp -Ofast -Wunused-result
 CFLAGS+=-I/usr/lib/gcc/x86_64-linux-gnu/6.3.0/include/
 #CFLAGS=-g -Wall -fopenmp
 $(info CFLAGS   $(CFLAGS))

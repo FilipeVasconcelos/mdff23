@@ -28,6 +28,7 @@ void init_opt(bool ionode, char* filename, OptInfo* opt)
         read_int(ionode,fp,buffer,"opt_nconf",&opt->nconf);
         read_int(ionode,fp,buffer,"opt_printflag",&opt->printflag);
         read_int(ionode,fp,buffer,"opt_period",&opt->period);
+        read_bool(ionode,fp,buffer,"opt_traj",&opt->traj);
     }
     fclosep(ionode,fp);
 
@@ -157,6 +158,10 @@ static int lbfgs_progress(
         printf(FORMAT_ee(3), xnorm, gnorm, step);
         printf(FORMAT_EE(3)"\n", data->thermo->u_tot, data->thermo->pressure, phigrad(data->simu->nion,data->ions));
         data->opt->kprint = data->opt->printflag * data->opt->kprint;
+    }
+    if (data->opt->traj) {
+            write_config(data->ionode, "OPTFF", "a", data->simu, data->simuCell, data->types, data->ions, 0, 
+                         data->opt->istep-1, data->simu->type_traj, 0);
     }
     return 0;
 }

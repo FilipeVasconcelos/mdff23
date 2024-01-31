@@ -17,6 +17,8 @@ src/mdff23_RED.x
 test/
 
 __pycache__**
+examples/ex04/POSFF
+examples/ex04/temp.s
 examples/ex**/cp2k
 examples/ex**/mdff
 examples/ex**/dl_poly

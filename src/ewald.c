@@ -129,7 +129,7 @@ void set_autoES(bool ionode, Global* simu, Cell* simuCell, EwaldInfo* ewald){
     }
     eps=dmin(fabs(ewald->epsw),0.5);
     tol=sqrt(fabs(log(eps*simu->cutlongrange)));
-    alpha=sqrt(abs(log(eps*simu->cutlongrange*tol)))/simu->cutlongrange;
+    alpha=sqrt(fabs(log(eps*simu->cutlongrange*tol)))/simu->cutlongrange;
     tol1=sqrt(-log(eps*simu->cutlongrange*(2.0*tol*alpha)*(2.0*tol*alpha)));
     ewald->alphaES = alpha;
     for(int k=0;k<3;k++){
@@ -148,8 +148,6 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
 #ifdef DEBUG_EWALD
     printf("inside multipole_ES\n");
 #endif
-//    double (*ef)[3];
-//    ef=malloc(simu->nion*sizeof(*ef));
     double (*efg)[3][3];
     efg=malloc(simu->nion*sizeof(*efg));
     double u_dir, u_rec;
@@ -187,9 +185,11 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
                 }
             }
         }
+        start_timer(simu->timers,COUL_DIR);
         multipole_ES_dir(simu,simuCell,ions,types,field, 
                          &u_dir, ef_dir, efg_dir, fx_dir, fy_dir, fz_dir, tau_dir, 
                          do_forces, do_stress, do_ef, do_efg);
+        mesure_time(simu->timers,COUL_DIR);
 
 #ifdef DEBUG_EWALD_DIR
         for (int i=0;i<3;i++){
@@ -201,11 +201,9 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         //statime(19);
         if ( inpim ) {
             field->ewald->cc_multipole_ES_dir_pim+=1;
-            //mestime(&ewaldDirpimCPUtime,19,18);
         }
         else {
             field->ewald->cc_multipole_ES_dir+=1;
-            //mestime(&ewaldDirCPUtime,19,18);
         }
     } /* do DIR */
 
@@ -213,7 +211,6 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
     /*                RECIPROCAL SPACE                           */
     /*************************************************************/
     if ( do_rec ) {
-        //statime(20);
         for (size_t i=0;i<3;i++){
             for (size_t j=0;j<3;j++){
                 tau_rec[i][j]=0.0;
@@ -236,17 +233,16 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
             }
         }
         u_rec=0.0;
+        start_timer(simu->timers,COUL_REC);
         multipole_ES_rec(simu, simuCell, ions, field,
                          &u_rec, ef_rec, efg_rec, fx_rec, fy_rec, fz_rec, tau_rec,
                          do_forces, do_stress, do_ef, do_efg);
-        //statime(21);
+        mesure_time(simu->timers,COUL_REC);
         if ( inpim ) {
             field->ewald->cc_multipole_ES_rec_pim+=1;
-          //  mestime(&ewaldRecpimCPUtime,21,20);
         }
         else {
             field->ewald->cc_multipole_ES_rec+=1;
-            //mestime(&ewaldRecCPUtime,21,20);
         }
 
 #ifdef DEBUG_EWALD_REC
@@ -946,7 +942,6 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
 
 
 #ifdef MPI
-    statime(8);
     MPI_Allreduce_sumDouble(u_dir,1);
     MPI_Allreduce_sumDouble(fx_dir,simu->nion);
     MPI_Allreduce_sumDouble(fy_dir,simu->nion);
@@ -956,8 +951,6 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
     MPI_Allreduce_sumDouble(tau_dir[0],3);
     MPI_Allreduce_sumDouble(tau_dir[1],3);
     MPI_Allreduce_sumDouble(tau_dir[2],3);
-    //statime(9);
-    //mestime(&COMMCPUtime,9,8);
 #endif
 
     /***************************************
@@ -986,12 +979,10 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
 #endif
     double uu;
     double kx,ky,kz,Ak,kcoe;
-    //double rxi,ryi,rzi;
     double fxij,fyij,fzij;
     double qi;
-//    double k_dot_r;
+    double k_dot_r;
     double k_dot_mu;
-    double ckria,skria;
     double rhonk_R,rhonk_I,str;
     double recarg;
     double recarg2;
@@ -1003,48 +994,48 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
         }
     }
     int ik,ia;
-
+    double ckria,skria;
     uu=0;
-    if ( coul->lpim ) struct_fact(simu->nion, ions, km);
+    //start_timer(simu->timers,STRUCT_FACT);
     //struct_fact(simu->nion, ions, km);
+    //mesure_time(simu->timers,STRUCT_FACT);
 
-   #pragma omp parallel default(none) shared(simu,simuCell, ions, km, coul, field, u_rec,ef_rec,efg_rec,fx_rec,fy_rec,fz_rec,tau_rec, do_ef,do_efg,do_forces,do_stress,uu,ttau) private(ik,ia,qi,kx,ky,kz,Ak,kcoe,k_dot_mu,rhonk_R,rhonk_I,str,fxij,fyij,fzij,ckria,skria,recarg,recarg2)
+   #pragma omp parallel default(none) shared(simu,simuCell, ions, km, coul, field, u_rec,ef_rec,efg_rec,fx_rec,fy_rec,fz_rec,tau_rec,do_ef,do_efg,\
+                                             do_forces,do_stress,uu,ttau,stderr) \
+                                      private(ik,ia,qi,kx,ky,kz,Ak,kcoe,k_dot_mu,rhonk_R,rhonk_I,str,fxij,fyij,fzij,recarg,recarg2,k_dot_r,ckria,skria)
     {
-        #pragma omp for reduction (+:uu,ttau,fx_rec[:simu->nion],fy_rec[:simu->nion],fz_rec[:simu->nion],ef_rec[:simu->nion],efg_rec[:simu->nion]) schedule(dynamic,16)
+       #pragma omp for reduction (+:uu,ttau,fx_rec[:simu->nion],fy_rec[:simu->nion],fz_rec[:simu->nion],ef_rec[:simu->nion],efg_rec[:simu->nion]) schedule(dynamic,16)
         for (ik=km->kptDec->iaStart;ik<km->kptDec->iaEnd;ik++){
-   //     for (ik=0;ik<km->nk;ik++){
             if (km->kk[ik] == 0.0) continue;
-            //if (km->Ak[ik]<1e-8) continue;
+            //if (km->Ak[ik]<1e-7) continue;
             kx   = km->kx[ik];
             ky   = km->ky[ik];
             kz   = km->kz[ik];
             Ak   = km->Ak[ik];
             kcoe = km->kcoe[ik];
-            km->rhon_R[ik]=0.0;
-            km->rhon_I[ik]=0.0;
+//#define DEBUG_EWALD_KPOINTS
 #ifdef DEBUG_EWALD_KPOINTS
             printf("%4d %16.8lf %16.8lf %16.8lf %16.8lf %16.8lf %16.8f\n", ik, km->kx[ik], km->ky[ik], km->kz[ik],km->kk[ik],Ak,kcoe);
 #endif
-            if ( 0) {//coul->lpim ) { 
+            if (0) {//coul->lpim ) { 
+                start_timer(simu->timers,CHARGE_DENSITY);
                 /* charge density at ik */ 
                 if ( ( coul->lqch ) && ( coul->ldip ) ) {
                     //printf("charge_density_qmu\n");
                     charge_density_qmu(km,ions, simu->nion,ik);
                 } else {
-                    //if ( coul->lqch ) printf("charge_density_q\n");
-                    //if ( coul->ldip ) printf("charge_density_mu\n");
-                    if ( coul->lqch ) charge_density_q(km, ions, simu->nion, ik);
+                    if ( coul->lqch ) charge_density_q (km, ions, simu->nion, ik);
                     if ( coul->ldip ) charge_density_mu(km, ions, simu->nion, ik);
                 }
                 rhonk_R = km->rhon_R[ik];
                 rhonk_I = km->rhon_I[ik];
+                mesure_time(simu->timers,CHARGE_DENSITY);
             } 
-            else {
+            else if (1) {
+    //start_timer(timers,STRUCT_FACT);
                 struct_fact_rhon(km, ions, simu->nion, ik, coul->lqch, coul->ldip, &rhonk_R, &rhonk_I);
-            //    printf("struct_fact_rhon %lf %lf\n",rhonk_R, rhonk_I);
-                //rhonk_R = km->rhon_R[ik];
-                //rhonk_I = km->rhon_I[ik];
-            }
+    //mesure_time(timers,STRUCT_FACT);
+            } 
 #ifdef DEBUG_EWALD_REC
             printf("k %d %d %d"ee(3)"\n",ik,kcoul.kptDec.iaStart,kcoul.kptDec.iaEnd,str,rhonk_R,rhonk_I);
 #endif
@@ -1054,18 +1045,10 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
 
             /* second sum */
             for (ia=0;ia<simu->nion;ia++){
-                qi=ions[ia].qia;
+                qi= ions[ia].qia;
                 ckria = km->ckria[ik][ia];
                 skria = km->skria[ik][ia];
-                /*  
-                rxi = ions[ia].rx;
-                ryi = ions[ia].ry;
-                rzi = ions[ia].rz;
-                k_dot_r  = ( kx * rxi + ky * ryi + kz * rzi );
-                ckria=cos(k_dot_r);
-                skria=sin(k_dot_r);
-                */
-                recarg  = Ak * (rhonk_I*ckria - rhonk_R*skria);
+                recarg  = Ak * ( rhonk_I * ckria - rhonk_R * skria );
                 recarg2 = Ak * ( rhonk_R * ckria + rhonk_I * skria );
 
                 if ( ( do_ef ) || ( do_forces ) ) {
@@ -1073,6 +1056,17 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
                     fyij = ky * recarg;
                     fzij = kz * recarg;
                 }
+                if ( do_forces ) {
+                    fx_rec[ia] += -qi * fxij;
+                    fy_rec[ia] += -qi * fyij;
+                    fz_rec[ia] += -qi * fzij;
+                    if (! coul->ldip ) continue ;
+                    k_dot_mu = ( ions[ia].muia[0] * kx + ions[ia].muia[1] * ky + ions[ia].muia[2] * kz ) * recarg2;
+                    fx_rec[ia] += kx * k_dot_mu;
+                    fy_rec[ia] += ky * k_dot_mu;
+                    fz_rec[ia] += kz * k_dot_mu;
+                }
+                //if (1) continue;
 
                 if ( do_ef ) {
                     ef_rec[ia][0] += -fxij ;
@@ -1088,19 +1082,6 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
                     efg_rec[ia][0][2] += kx * kz * recarg2;
                     efg_rec[ia][1][2] += ky * kz * recarg2;
                 }
-
-                if ( do_forces ) {
-                    fx_rec[ia] += -qi * fxij;
-                    fy_rec[ia] += -qi * fyij;
-                    fz_rec[ia] += -qi * fzij;
-                    if (! coul->ldip ) continue ;
-                    k_dot_mu = ( ions[ia].muia[0] * kx + ions[ia].muia[1] * ky + ions[ia].muia[2] * kz ) * recarg2;
-                    fx_rec[ia] += kx * k_dot_mu;
-                    fy_rec[ia] += ky * k_dot_mu;
-                    fz_rec[ia] += kz * k_dot_mu;
-                }
-
-
             }
             if ( do_stress ) {
                 ttau[0][0] +=   ( 1.0 - kcoe * kx * kx ) * str;
@@ -1147,7 +1128,6 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
         }
     }
 #ifdef MPI
-    statime(8);
     MPI_Allreduce_sumDouble(u_rec,1);
     MPI_Allreduce_sumDouble(fx_rec,simu->nion);
     MPI_Allreduce_sumDouble(fy_rec,simu->nion);
@@ -1157,10 +1137,7 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
     MPI_Allreduce_sumDouble(tau_rec[0],3);
     MPI_Allreduce_sumDouble(tau_rec[1],3);
     MPI_Allreduce_sumDouble(tau_rec[2],3);
-    //statime(9);
-    //mestime(&COMMCPUtime,9,8);
 #endif
-
 
 }
 

@@ -162,35 +162,25 @@ void struct_fact(size_t nion, Ion* ions, Kmesh* km){
 
     int ik,ia;
 
-    #pragma omp parallel default(none) \
-                         shared(ions,nion,km) \
-                         private(ik,ia,kx,ky,kz,rxi,ryi,rzi,k_dot_r)
-    {
-        for (ik=km->kptDec->iaStart;ik<km->kptDec->iaEnd;ik++){
-#ifdef DEBUG_STRUCT_FACT_
-            printf("k %d %d %d\n",ik,km->kptDec->iaStart,km->kptDec->iaEnd);
-#endif
-            if (km->kk[ik] == 0.0) continue;
-            kx   = km->kx[ik];
-            ky   = km->ky[ik];
-            kz   = km->kz[ik];
-            for (ia=0;ia<nion;ia++){
-                rxi = ions[ia].rx;
-                ryi = ions[ia].ry;
-                rzi = ions[ia].rz;
-                k_dot_r  = ( kx * rxi + ky * ryi + kz * rzi );
-                km->ckria[ik][ia]=cos(k_dot_r);
-                km->skria[ik][ia]=sin(k_dot_r);
-            } /* ia */ 
-        } /* kpoint sum */
-    } /*omp*/
+    for (ik=km->kptDec->iaStart;ik<km->kptDec->iaEnd;ik++){
+        if (km->kk[ik] == 0.0) continue;
+        kx   = km->kx[ik];
+        ky   = km->ky[ik];
+        kz   = km->kz[ik];
+        for (ia=0;ia<nion;ia++){
+            rxi = ions[ia].rx;
+            ryi = ions[ia].ry;
+            rzi = ions[ia].rz;
+            k_dot_r  = ( kx * rxi + ky * ryi + kz * rzi );
+            km->ckria[ik][ia]=cos(k_dot_r);
+            km->skria[ik][ia]=sin(k_dot_r);
+        } /* ia */ 
+    } /* kpoint sum */
 }
 /******************************************************************************/
 void charge_density_q(Kmesh* km, Ion* ions, size_t nion, int ik){
-
     double rhonk_R,rhonk_I;
     double qi;
-
     rhonk_R = 0.0;
     rhonk_I = 0.0;
     for (int ia=0;ia<nion;ia++){
@@ -200,16 +190,13 @@ void charge_density_q(Kmesh* km, Ion* ions, size_t nion, int ik){
     }
     km->rhon_R[ik] += rhonk_R;
     km->rhon_I[ik] += rhonk_I;
-
 }
 
 /******************************************************************************/
 void charge_density_mu(Kmesh* km, Ion* ions, size_t nion, int ik){
-
     double kx,ky,kz;
     double k_dot_mu;
     double rhonk_R,rhonk_I;
-
     kx   = km->kx[ik];
     ky   = km->ky[ik];
     kz   = km->kz[ik];
@@ -226,12 +213,10 @@ void charge_density_mu(Kmesh* km, Ion* ions, size_t nion, int ik){
 
 /******************************************************************************/
 void charge_density_qmu(Kmesh* km, Ion* ions, size_t nion, int ik){
-
     double kx,ky,kz;
     double rhonk_R,rhonk_I;
     double qi;
     double k_dot_mu;
-
     kx   = km->kx[ik];
     ky   = km->ky[ik];
     kz   = km->kz[ik];
@@ -247,37 +232,35 @@ void charge_density_qmu(Kmesh* km, Ion* ions, size_t nion, int ik){
     }
     km->rhon_R[ik] += rhonk_R;
     km->rhon_I[ik] += rhonk_I;
-
 }
 /******************************************************************************/
-void struct_fact_rhon(Kmesh* km, Ion* ions, size_t nion, int ik, bool lqch, bool ldip, double *rhonk_R,double *rhonk_I){
+void struct_fact_rhon(Kmesh* km,  Ion* ions, size_t nion, int ik, bool lqch, bool ldip, double *rhonk_R,double *rhonk_I){
 
 #ifdef DEBUG_STRUCT_FACT
     printf("inside struct_fact_rhon\n");
 #endif
     double kx,ky,kz;
     double rxi,ryi,rzi;
-    double k_dot_r,k_dot_mu;
-    //double rhonk_R,rhonk_I;
-    double skria,ckria;
+    double k_dot_r, k_dot_mu;
     double qi;
+    double ckria,skria;
 
     *rhonk_R=0.0;
     *rhonk_I=0.0;
-    if (km->kk[ik] == 0.0) return ;
-    kx   = km->kx[ik];
-    ky   = km->ky[ik];
-    kz   = km->kz[ik];
-    for (int ia=0;ia<nion;ia++){
+    kx=km->kx[ik];
+    ky=km->ky[ik];
+    kz=km->kz[ik];
+    for (size_t ia=0;ia<nion;ia++){
         rxi = ions[ia].rx;
         ryi = ions[ia].ry;
         rzi = ions[ia].rz;
         k_dot_r  = ( kx * rxi + ky * ryi + kz * rzi );
         ckria=cos(k_dot_r);
         skria=sin(k_dot_r);
+        km->ckria[ik][ia]=ckria;
+        km->skria[ik][ia]=skria;
         if ( lqch ) {
             qi  = ions[ia].qia;
-            //printf("charge density  qi : %d %s %lf\n",ia, ions[ia].atypia,qi);
             *rhonk_R  += qi * ckria;
             *rhonk_I  += qi * skria;
         }
@@ -286,11 +269,7 @@ void struct_fact_rhon(Kmesh* km, Ion* ions, size_t nion, int ik, bool lqch, bool
             *rhonk_R += -k_dot_mu * skria;
             *rhonk_I +=  k_dot_mu * ckria;
         }
-        km->ckria[ik][ia]=ckria;
-        km->skria[ik][ia]=skria;
-
     } 
-    //km->str[ik] = (rhonk_R*rhonk_R + rhonk_I*rhonk_I) * Ak;
-    //km->rhon_R[ik] = rhonk_R;
-    //km->rhon_I[ik] = rhonk_I;
+    km->rhon_R[ik]=*rhonk_R;
+    km->rhon_I[ik]=*rhonk_I;
 }

@@ -1,0 +1,9 @@
+mol default style CPK
+mol representation CPK
+mol addrep 0 CPK 
+mol new tmp/OPTFF.min type VASP_XDATCAR5 
+pbc box -center origin
+animate goto start 
+animate speed 1
+
+

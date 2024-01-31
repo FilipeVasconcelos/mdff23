@@ -389,15 +389,14 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* i
     }
     // if position are in direct coordinates => cartesian coordinates
     if ((strcmp(cpos,"Direct") == 0 ) || (strcmp(cpos,"D") == 0 )) {
-        io_node printf("\natomic positions in Direct coordinates -> Cartesian coordinates\n");
+        io_node printf("atomic positions in Direct coordinates -> Cartesian coordinates\n");
         for (size_t ia=0; ia<simu->nion; ia++ ) {
             dirkar(&ions[ia].rx,&ions[ia].ry,&ions[ia].rz, simuCell->A);
         }
     }
     else{
-        io_node printf("\natomic positions in Cartesian coordinates\n");
+        io_node printf(" atomic positions in Cartesian coordinates\n");
     }
-    io_node putchar('\n');
 }
 //*****************************************************************************
 // com[0] type0

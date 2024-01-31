@@ -4,6 +4,7 @@
 #include "mpiff.h"
 #include "ewald.h"
 #include "coulombic.h"
+#include "timing.h"
 typedef struct Kmesh {
 int                      nk; /* total number of kpoints                                          */
 int                 kmax[3]; /* nb of kpts in each recip. direction in ewald sum.                */
