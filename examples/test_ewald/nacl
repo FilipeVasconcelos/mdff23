@@ -1,0 +1,12 @@
+#!/bin/bash
+mina=5.0
+maxa=6.0
+n=10
+da=$(python3 -c "print(($maxa-$mina)/10)")
+for ((i=0;i<=10;i++))
+do
+    a=$(python3 -c "print($mina+$i*$da)")
+    cat POSFF_template | sed -e "s/__a__/$a/g" > POSFF
+    mdff23.x control.s > log_$i
+    echo "$a $(grep Utot log_$i)"
+done
