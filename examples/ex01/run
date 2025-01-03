@@ -39,7 +39,7 @@ do
 	    cp ${rootexample}/config/FIELD .
 	    cp ${rootexample}/config/CONFIG .
 	    ${!exe} 
-            ${bin}/read_statis > ene
+            ${bin}/read_statis ene
         fi
         cd ..
     fi
