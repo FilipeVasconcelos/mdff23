@@ -58,6 +58,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_int(ionode,fp,buffer,"tstart",&md->tstart);
         read_int(ionode,fp,buffer,"nequil",&md->nequil);
         read_int(ionode,fp,buffer,"nequilT",&md->nequilT);
+        read_int(ionode,fp,buffer,"nequil_period",&md->nequilT); /* same keyword as mdff */
         read_int(ionode,fp,buffer,"nhc_n",&md->nhc_n);
         read_int(ionode,fp,buffer,"nhc_mults",&md->nhc_mults);
         read_int(ionode,fp,buffer,"nhc_yosh_order",&md->nhc_yosh_order);
@@ -126,7 +127,13 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         if (!md->nequil) {
             printf("with no equilibration\n");
         } else {
-            printf("with equilibration:\n berendsen scaling ( is not canonical ...and so NVE)\n");
+            if (md->lcsvr && md->rescale_allowed) {
+                printf("with equilibration:\n stochastic velocity rescaling (CSVR, Bussi et al. JCP 126, 014101 (2007))\n");
+                printf(" canonical sampling during the nequil first steps, conserved quantity : Htot\n");
+            } else {
+                printf("with equilibration:\n berendsen scaling ( is not canonical ...and so NVE)\n");
+            }
+            if (md->lcsvr && !md->rescale_allowed) printf("WARNING lcsvr only works with integrator nve-vv : ignored\n");
             if (md->egrator==0) printf("WARNING WITH nve-lf no equilibration possible\n");
         }
         printf("npas                                        = %d \n", md->npas );

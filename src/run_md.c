@@ -50,7 +50,12 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         if ( (md->istep) && (md->istep!=md->npas) &&
              ( md->rescale_allowed        )   &&
              ( md->istep < md->nequil     )   &&
-             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions,thermo); 
+             ( md->istep%md->nequilT == 0 ) ) {
+            rescale_velocities(ionode,true,simu,md,ions,thermo);
+            /* kinetic energy must be consistent with the rescaled velocities
+               (otherwise h_tot = e_tot + csvr_conint is not conserved)     */
+            thermo->e_kin=calc_kin(simu->nion,ions);
+        }
 
         /* --------------------------------- */
         /*          stdout info              */
