@@ -375,7 +375,8 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
     for (int i=0;i<3;i++){
         thermo->pvir_coul+= thermo->tau_coul[i][i] / 3.0 ;
     }
-    thermo->pvir_coul *= PRESS_UNIT;
+    /* tau_coul is already in GPa (inveOmegaPU), like tau_lj and tau_bhmftd:
+     * no extra PRESS_UNIT factor (it left pvir_coul in eV/A^3) */
 
 #ifdef DEBUG_EWALD
     putchar('\n');
@@ -1116,9 +1117,9 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
             tau_rec[j][k]=ttau[j][k];
         }
     }
-    tau_rec[0][1]=(ttau[0][1]+ttau[1][0])*0.5;
-    tau_rec[0][2]=(ttau[0][2]+ttau[2][0])*0.5;
-    tau_rec[1][2]=(ttau[1][2]+ttau[2][1])*0.5;
+    /* only the upper triangle of ttau is accumulated in the k loop
+     * (ttau[1][0], ttau[2][0], ttau[2][1] stay at zero): do not average
+     * with the lower triangle, it halved the off-diagonal terms */
     tau_rec[1][0]=tau_rec[0][1];
     tau_rec[2][0]=tau_rec[0][2];
     tau_rec[2][1]=tau_rec[1][2];

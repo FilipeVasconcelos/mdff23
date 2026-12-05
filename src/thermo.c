@@ -92,7 +92,11 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     pvir_tot = pvir_nb + pvir_coul; 
     
     //double temp_r    = calc_temp(simu->nion, e_kin) * (double) simu->nion ;
-    double pressure  = ( (double) simu->nion * pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU ) / PRESS_UNIT;
+    /* P = P_vir + N kB T / V  (GPa). The virial pressures stored in thermo
+     * are already in GPa (tau * inveOmegaPU) and extensive quantities,
+     * so use them before the lreducedN scaling. */
+    double pressure  = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul )
+                     + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU;
     thermo->pressure = pressure;
 
     double iso;
