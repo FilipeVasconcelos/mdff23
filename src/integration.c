@@ -242,6 +242,7 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
             G[md->nhc_n-1] = ( vxi[md->nhc_n-2] * vxi[md->nhc_n-2] / Q[md->nhc_n-2] - md->temp);
             vxi[md->nhc_n-1] += G[md->nhc_n-1] * dts4;
             for (int inh=md->nhc_n-2;inh>-1;inh--){
+                if (inh>0) G[inh] = ( vxi[inh-1] * vxi[inh-1] / Q[inh-1] - md->temp);
                 //scale thermo momentum
                 vxi[inh] *= exp (-vxi[inh+1] * dts8 / Q [inh+1] );
                 //propagate thermo momentum
@@ -257,7 +258,7 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
                 xi[i] += vxi[i] * dts2 / Q[i];
             }
             G[0] = 2.0*(*kin)*s*s - L * md->temp;
-            for (int inh=0;inh<md->nhc_n-2;inh++){
+            for (int inh=0;inh<md->nhc_n-1;inh++){
                 //scale thermo momentum
                 vxi[inh] *= exp(-vxi[inh+1] * dts8 / Q [inh+1] );
                 //propagate thermo momentum

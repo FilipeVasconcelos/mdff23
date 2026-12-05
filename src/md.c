@@ -65,7 +65,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     fclosep(ionode,fp);
 
     /* tauTberendsen == dt => simple velocity rescale */
-    if ( (md->nequil > 0 ) && (md->tauTberendsen==0.0)) md->tauTberendsen=md->dt;
+    // also needed when nequil == 0 : init_velocities rescales with tauTberendsen
+    if (md->tauTberendsen==0.0) md->tauTberendsen=md->dt;
 
     md->temp           *= BOLTZ_UNIT ; // temp = kB * T
     md->dt             *= TIME_UNIT  ; // angstrom*(atomicmassunit/eV)** 0.5  <= ps
