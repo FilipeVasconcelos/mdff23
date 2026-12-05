@@ -27,12 +27,13 @@ massit 10.811   # B
 # ------------
 #    PIM 
 # ------------
-algo_pim scfkO
+# same parameters as mdff/examples/ex09 (control_template.F)
+algo_pim scf
 omegakO 0.7
-conv_tol_ind  __CONV_SCF__ 
+conv_tol_ind  1e-11
 algo_extrapolate_dipole aspc
 extrapolate_order 2   
-min_scf_pim_iter 10  
+min_scf_pim_iter 3  
 max_scf_pim_iter 100
 !INCLUDE <PIM.POT>
 !INCLUDE <PIMD.POT>
