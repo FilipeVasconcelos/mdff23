@@ -64,7 +64,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_int(ionode,fp,buffer,"tstart",&md->tstart);
         read_int(ionode,fp,buffer,"nequil",&md->nequil);
         read_int(ionode,fp,buffer,"nequilT",&md->nequilT);
-        read_int(ionode,fp,buffer,"nequil_period",&md->nequilT); // same keyword as mdff
+        read_int(ionode,fp,buffer,"nequil_period",&md->nequilT); /* same keyword as mdff */
         read_int(ionode,fp,buffer,"nhc_n",&md->nhc_n);
         read_int(ionode,fp,buffer,"nhc_mults",&md->nhc_mults);
         read_int(ionode,fp,buffer,"nhc_yosh_order",&md->nhc_yosh_order);
