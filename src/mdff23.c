@@ -145,6 +145,10 @@ int main(int argc, char *argv[])
     {
         // Molecular Dynamics quantities 
         init_md(ionode,control_filename,simu,md,types);
+        if ( md->egrator == 4 && field->lcoulombic ) {
+            io_node pError("npt-nhcnp : not available with coulombic interactions (Ewald k-vectors depend on the cell)\n");
+            exit(-1);
+        }
     }
     // Static run // Energy & Forces  
     if ( simu->lstatic )  

@@ -42,6 +42,9 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->nhc_mults=1;
     md->timesca_thermo=1.0;
     md->timesca_baro=1.0;
+    md->press=0.0;
+    md->xe=0.0;
+    md->ve=0.0;
 
 
     char buffer[MAX_LEN+1];
@@ -56,6 +59,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
         read_double(ionode,fp,buffer,"timesca_thermo",&md->timesca_thermo);
         read_double(ionode,fp,buffer,"timesca_baro",&md->timesca_baro);
+        read_double(ionode,fp,buffer,"press",&md->press);
         read_int(ionode,fp,buffer,"npas",&md->npas);
         read_int(ionode,fp,buffer,"nprint",&md->nprint);
         read_int(ionode,fp,buffer,"fprint",&md->fprint);
@@ -80,6 +84,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->tauTberendsen  *= TIME_UNIT  ;
     md->taucsvr        *= TIME_UNIT  ;
     md->timesca_thermo *= TIME_UNIT  ;
+    md->timesca_baro   *= TIME_UNIT  ;
+    md->press          *= PRESS_UNIT ; // eV/A^3 <= GPa
 
     if (md->egrator == 0 && md->nequil >0 ){
         md->lleapequi=true;
@@ -95,12 +101,20 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     }
 
     if (md->egrator == 3 ) md->nhc_n=1; // nvt-nh : one thermostat
-    if (md->egrator == 2 || md->egrator == 3 ){
+    if (md->egrator == 2 || md->egrator == 3 || md->egrator == 4 ){
         md->vxi=malloc(md->nhc_n*sizeof(md->vxi));
         md->xi=malloc(md->nhc_n*sizeof(md->xi));
         for (int inhc=0;inhc < md->nhc_n;inhc++){
             md->vxi[inhc]=0.0;
             md->xi[inhc]=0.0;
+        }
+    }
+    if (md->egrator == 4 ){
+        md->vxib=malloc(md->nhc_n*sizeof(md->vxib));
+        md->xib=malloc(md->nhc_n*sizeof(md->xib));
+        for (int inhc=0;inhc < md->nhc_n;inhc++){
+            md->vxib[inhc]=0.0;
+            md->xib[inhc]=0.0;
         }
     }
 
@@ -112,9 +126,13 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
 
 }
 void free_md(MDInfo* md){
-    if (md->egrator==2 || md->egrator==3) {
+    if (md->egrator==2 || md->egrator==3 || md->egrator==4) {
         free(md->vxi);
         free(md->xi);
+    }
+    if (md->egrator==4) {
+        free(md->vxib);
+        free(md->xib);
     }
 }
 /******************************************************************************/
@@ -131,6 +149,13 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         if (md->egrator == 3) {
             printf("  + Nose Hoover thermostat (one thermostat, no chain)\n");
             printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
+        }
+        if (md->egrator == 4) {
+            printf("NPT ensemble --- velocity verlet integrator (isotropic cell)\n");
+            printf("  + Nose Hoover chain N thermostat and barostat (Martyna, Tobias, Klein)\n");
+            printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
+            printf("time scale barostat  : timesca_baro   = "FORMAT_ee(1)" ps\n",md->timesca_baro/TIME_UNIT);
+            printf("pressure                                    = %.5f (GPa)\n", md->press/PRESS_UNIT);
         }
         if (md->egrator == 2) {
             printf("  + Nose Hoover chain N thermostat  (see Martyna et al.)\n");

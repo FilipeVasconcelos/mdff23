@@ -36,6 +36,11 @@ typedef struct MDInfo{
     int                   nhc_n; /* length of the Nose-Hoover chain */
     double           *vxi,  *xi; /* thermostat coordinates coupled to the particules */
     double          *vxib, *xib; /* barostat coordinates coupled to the volume */
+    /*****************************************************************************/
+    /*                 NPT (isotropic, Martyna-Tobias-Klein)                     */
+    /*****************************************************************************/
+    double                press; /* external pressure (input in GPa)             */
+    double               xe, ve; /* barostat : xe = log(V/V0)/3 and its momentum */
 }MDInfo;
 
 
