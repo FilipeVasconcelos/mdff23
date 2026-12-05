@@ -29,6 +29,7 @@
 #include "mpiff.h"
 #include "run_md.h"
 #include "radial_distribution.h"
+#include "vib.h"
 #include "optimisation.h"
 
 
@@ -104,6 +105,11 @@ int main(int argc, char *argv[])
         //from TRAJFF
         read_header(ionode, "TRAJFF", &nion, &ntype, configname, simuCell, types);
     }
+    else if (simu->lvib)
+    {
+        //from ISCFF (as mdff)
+        read_header(ionode, "ISCFF", &nion, &ntype, configname, simuCell, types);
+    }
     // we can now set some global parameters of the simulation
     set_global(simu,nion,ntype,configname,simuCell);
     info_global(ionode,simu);
@@ -122,6 +128,10 @@ int main(int argc, char *argv[])
         printf("here\n");
         //from TRAJFF
         read_config(ionode, "TRAJFF", simu, simuCell, ions, types);
+    }
+    else if (simu->lvib)
+    {
+        read_config(ionode, "ISCFF", simu, simuCell, ions, types);
     }
     info_simuCell(ionode, simuCell);
 
@@ -170,6 +180,13 @@ int main(int argc, char *argv[])
         RadialInfo* rdf=malloc(sizeof(RadialInfo));
         init_rdf(ionode, control_filename, simu, simuCell, rdf, types);
         rdf_readtraj(ionode, simu, simuCell, ions, types, rdf);
+    }
+    else if (simu->lvib)
+    {
+        VibInfo* vib=malloc(sizeof(VibInfo));
+        init_vib(ionode, control_filename, vib);
+        vib_main(ionode, simu, simuCell, ions, types, field, vib);
+        free(vib);
     }
     else if (simu->lopt)
     {

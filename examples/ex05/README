@@ -1,1 +1,12 @@
-ex07  : NVE BKS potential SiO2 
+ex05  : density of states and phonon bands of FCC Lennard-Jones argon (as mdff/examples/ex05)
+
+New calculation in mdff23 : lvib true (src/vib.c, port of vib.f90 of mdff).
+  vibcalc vib      : hessian of ISCFF, eigenvalues (EIGFF), dos (DOSFF), modes (VECTFF)
+  vibcalc vib+dos  : dos from (nkphon+1)^3 k-points (DOSKFF : total, T1, T2, L)
+  vibcalc vib+band : phonon band from ks to kf, nkphon points (DOSKFF)
+Frequencies are sqrt of the eigenvalues of the force constant matrix (no mass),
+as in mdff. Only n-m Lennard-Jones potentials.
+
+Checked against mdff (Fortran) on this example : EIGFF, DOSFF, the three bands
+and the k-point dos are identical to all printed digits. VECTFF differs only by
+the choice of basis inside degenerate modes.

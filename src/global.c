@@ -39,6 +39,7 @@ Global* init_global(bool ionode, char* filename)
     simu->lopt    =false;   // optimisation run
     simu->lstatic =false;   // energy & forces run
     simu->ldist   =false;   // distance table calculation 
+    simu->lvib    =false;   // vibrational analysis 
 
     simu->lreduced=false;
     simu->lreducedN=false;
@@ -83,6 +84,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lrdf",&simu->lrdf);
         read_bool(ionode,fp,buffer,"lmd",&simu->lmd);
         read_bool(ionode,fp,buffer,"lopt",&simu->lopt);
+        read_bool(ionode,fp,buffer,"lvib",&simu->lvib);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
         read_double(ionode,fp,buffer,"cutshortrange",&simu->cutshortrange);
@@ -107,7 +109,15 @@ void global_controlf(bool ionode,char* filename,Global* simu){
 void info_global(bool ionode, Global* simu){
     if (ionode) {
         printlabel(true, "Global information");
-        if (simu->lrdf) {
+        if (simu->lvib) {
+            printf("Vibrational analysis requested : \n");
+            printf("configname                      : %s \n",simu->configname);
+            printf("number of types  (ntype)        : %zu\n",simu->ntype);
+            printf("number of ions   (nion)         : %zu\n",simu->nion);
+            printf("number density   (rhoN)         : %lf\n",simu->rhoN);
+            printf("input configurations            : ISCFF \n");
+        }
+        else if (simu->lrdf) {
             printf("Radial Distribution calculation requested : \n");
             printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
         }
