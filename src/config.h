@@ -65,6 +65,7 @@ void read_config(bool ionode, char* filename, Global* simu, Cell* simuCell,Ion* 
 void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, 
                   int ff, size_t step, TypeFile format, int coord);
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
+void write_nmrff(bool ionode, char* filename, char* opt, Global* simu, Ion* ions, bool vasp_sign);
 void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* ions);

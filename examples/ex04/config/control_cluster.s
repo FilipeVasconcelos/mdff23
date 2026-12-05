@@ -9,3 +9,4 @@ epsw 1e-12
 doefg true
 qit 0.1
 qit -0.8
+lefg_vasp_sign true

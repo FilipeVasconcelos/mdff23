@@ -208,7 +208,10 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
             }
         }
         write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
-        if (field->coul->doefg) write_efgall(ionode, "EFGALL", "w", simu, simuCell, types, ions);
+        if (field->coul->doefg) {
+            write_efgall(ionode, "EFGALL", "w", simu, simuCell, types, ions);
+            write_nmrff(ionode, "NMRFF", "w", simu, ions, field->coul->lefg_vasp_sign);
+        }
         free(ef);
     }
 #ifdef DEBUG_ENGFORCE

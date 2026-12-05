@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+#include <lapacke.h>
 #ifdef MPI
 #include <mpi.h>
 #endif
@@ -314,6 +316,33 @@ void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         fprintf(fp,"\n");
     }
     fclosep(ionode,fp);
+}
+// ****************************************************************************
+/* principal components of the EFG at ions (NMR), as NMRFF of mdff:          */
+/* eigenvalues sorted as |vxx| <= |vyy| <= |vzz|, eta = (vxx - vyy) / vzz     */
+/* vasp_sign : sign convention of VASP / GULP (- efg)                         */
+void write_nmrff(bool ionode, char* filename, char* opt, Global* simu, Ion* ions, bool vasp_sign)
+{
+    if (!ionode) return;
+    double sgn = vasp_sign ? -1.0 : 1.0;
+    FILE * fp=fopen(filename,opt);
+    fprintf(fp,"#     ia type              vxx              vyy              vzz              eta\n");
+    for(int ia=0;ia<simu->nion;ia++){
+        double v[9], w[3];
+        for(int i=0;i<3;i++) for(int j=0;j<3;j++) v[3*i+j]=sgn*ions[ia].efgia[i][j]*COUL_UNIT;
+        if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',3,v,3,w)!=0) {
+            fprintf(stderr,"ERROR: LAPACKE_dsyev failed in write_nmrff\n");
+            exit(-1);
+        }
+        for(int i=0;i<2;i++){ /* sort by increasing absolute value */
+            int imin=i;
+            for(int j=i+1;j<3;j++) if (fabs(w[j])<fabs(w[imin])) imin=j;
+            double t=w[i]; w[i]=w[imin]; w[imin]=t;
+        }
+        double eta = (w[2]!=0.0) ? (w[0]-w[1])/w[2] : 0.0;
+        fprintf(fp,"%8d  %-3s%17.8f%17.8f%17.8f%17.8f\n",ia+1,ions[ia].atypia,w[0],w[1],w[2],eta);
+    }
+    fclose(fp);
 }
 // ****************************************************************************
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
