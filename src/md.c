@@ -70,6 +70,10 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_int(ionode,fp,buffer,"nhc_yosh_order",&md->nhc_yosh_order);
     }
     fclosep(ionode,fp);
+    if (md->nhc_n < 1) {
+        if (ionode) fprintf(stderr,"ERROR: nhc_n must be >= 1\n");
+        exit(-1);
+    }
 
     /* tauTberendsen == dt => simple velocity rescale */
     // also needed when nequil == 0 : init_velocities rescales with tauTberendsen
