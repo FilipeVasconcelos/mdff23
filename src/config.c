@@ -32,6 +32,7 @@ void init_zeros_ions(size_t nion, Ion* ions){
                 ions[ia].quadia[i][j]=0.0;
                 ions[ia].polia[i][j]=0.0;
                 ions[ia].invepolia[i][j]=0.0;
+                ions[ia].efgia[i][j]=0.0;
             }
             for(size_t o=0;o<MAX_EXTRAPOLATE_ORDER;o++){
                 ions[ia].dipia_ind[o][i]=0.0;
@@ -286,10 +287,30 @@ void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* sim
     printheader(fp, simu, simuCell, types, 0);
     fprintf(fp,"       ia type              Ex                  Ey                  Ez\n");
     for(int ia=0;ia<simu->nion;ia++){
-        fprintf(fp,"%8d %2s ",ia,ions[ia].atypia);
+        fprintf(fp,"%8d %2s ",ia+1,ions[ia].atypia);
         for(int i=0;i<3;++i){
-            fprintf(fp,FORMAT_EE(1),ions[ia].efia[i]);
+            fprintf(fp,FORMAT_EE(1),ions[ia].efia[i]*COUL_UNIT);
         }
+        fprintf(fp,"\n");
+    }
+    fclosep(ionode,fp);
+}
+// ****************************************************************************
+/* electric field gradient at ions (V/A^2 in physical units), same columns as */
+/* EFGALL of mdff                                                             */
+void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
+{
+    FILE * fp=fopenp(ionode,filename,opt);
+    printheader(fp, simu, simuCell, types, 0);
+    fprintf(fp,"       ia type             vxx                 vyy                 vzz                 vxy                 vxz                 vyz\n");
+    for(int ia=0;ia<simu->nion;ia++){
+        fprintf(fp,"%8d %2s ",ia+1,ions[ia].atypia);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][0]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[1][1]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[2][2]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][1]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][2]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[1][2]*COUL_UNIT);
         fprintf(fp,"\n");
     }
     fclosep(ionode,fp);

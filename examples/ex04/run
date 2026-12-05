@@ -1,33 +1,74 @@
 #!/bin/bash
-N=256
-NA=205
-NB=51
-#set -x
-echo "    rho     a"
-for (( i=0; i<36; i++ ))
+# ====================================================
+# Example 4 : electric field and electric field gradient (EFG / NMR)
+# (same calculations as mdff/examples/ex04/run_ex4.sh)
+export OMP_NUM_THREADS=1
+exemdff23=mdff23.x
+exemdff23RED=mdff23_RED.x
+# ====================================================
+sep1='=============================================================================================='
+sep2='---------------------------------------------------------'
+rootexample=${PWD}
+rm -rf run_dir ; mkdir -p run_dir ; cd run_dir
+cp ${rootexample}/config/* .
+
+col() { # value of column $2 of ion 1 in file $1
+    awk -v c=$2 '$1=="1" && NF>=5 {printf("%.7f", $c); exit}' $1
+}
+
+echo $sep1
+echo "EXAMPLE 4 : testing electric field gradient / NMR"
+echo $sep1
+echo $sep2
+echo "First example: From Nymand and Linse, J. Chem. Phys. 112, 6152 (2000)"
+echo "               (reduced units, Ewald with tin-foil boundary conditions)"
+echo $sep2
+echo "Method           U              E1,x            V1,xx           V1,yy            f1,x"
+for tag in twocharges twodipoles twocharges_twopola
 do
-    density=$(python3 -c "print(f'{0.6+$i*0.02:3.2f}')")
-    cell=$(python3 -c "print(f'{(${N}/${density})**(1.0/3.0):15.12f}')")
-    echo $density $cell
-    random_struct.py -n 256 -t "A B" -i "${NA} ${NB}" --cubic --cell ${cell} --fcc > /dev/null
-    cp POSFF.FCC POSFF
-    cat control.s | sed -e "s/__FPOSFF__/rnn/g"     | \
-                    sed -e "s/__NEQUIL__/1000000/g" | \
-                    sed -e "s/__TSTART__/1000000/g" | \
-                    sed -e "s/__TPERIOD__/1000/g"   | \
-                    sed -e "s/__NPAS__/1000000/g"   > temp.s
-    mdff23_RED.x temp.s > log_equil_${density}
-    cp CONTFF POSFF
-    cat control.s | sed -e "s/__FPOSFF__/rvf/g"   | \
-                    sed -e "s/__NEQUIL__/0/g"     | \
-                    sed -e "s/__TSTART__/0/g"     | \
-                    sed -e "s/__TPERIOD__/1000/g" | \
-                    sed -e "s/__NPAS__/1000000/g" > temp.s
-    mdff23_RED.x temp.s > log_prod_${density}
-    mdff23_RED.x control_opt.s > log_opt_${density}
-    grep "U = " log_opt_${density} > is_${density}
-    echo $density $(awk 'BEGIN{u=0.0;p=0.0;count=0} {u+=$3;p+=$9;count+=1} END {print(u/count,p/count) }' is_${density})
-    cp TRAJFF TRAJFF_${density}
-    cp ISCFF  ISCFF_${density}
+    cp POSFF.$tag POSFF
+    $exemdff23RED control_$tag.s > stdout_$tag
+    cp EFGALL EFGALL.$tag ; cp EFALL EFALL.$tag ; cp CONTFF CONTFF.$tag
+    U=$(awk '$1=="Utot" {printf("%.7f", $NF); exit}' stdout_$tag)
+    Fx=$(awk 'NR>9 && NF==10 {printf("%.7f", $8); exit}' CONTFF)
+    case $tag in
+        twocharges)
+            echo "                                        Two charges"
+            echo "ES             -1.0021255      0.9956865        2.0003749       -1.0001874       0.9956865" ;;
+        twodipoles)
+            echo "                                        Two dipoles"
+            echo "ES             -2.0087525      2.0087525        5.9992460       -2.9996230       5.9992460" ;;
+        twocharges_twopola)
+            echo "                                        Two charges and two polarizabilities"
+            echo "ES             -1.012" ;;
+    esac
+    echo "mdff23         $U      $(col EFALL 3)       $(col EFGALL 3)       $(col EFGALL 4)       $Fx"
 done
-#set multiplot layout 2,2 title "EX04 : Radial Distribution NVE BKS Potential SiO2"
+
+echo $sep1
+echo $sep2
+echo "Second example: cluster (9 atoms)"
+echo "EFG Tensor principal components (NMR) :"
+echo $sep2
+cp POSFF.cluster POSFF
+$exemdff23 control_cluster.s > stdout_cluster
+cp EFGALL EFGALL.cluster
+efg_nmr.py EFGALL.cluster --vasp-sign | tee NMRFF.cluster
+echo ""
+echo $sep2
+echo "GULP output "
+echo $sep2
+echo "  -------------------------------------------------------------------------------"
+echo "     Site no.    Diagonalised EFGs (V/Angs**2)          Asymmetry"
+echo "                   xx        yy        zz               Parameter"
+echo "  -------------------------------------------------------------------------------"
+echo "         1       15.2454   16.4848  -31.7301             0.0391"
+echo "         2       13.1974   15.5994  -28.7968             0.0834"
+echo "         3       20.5185   23.5380  -44.0565             0.0685"
+echo "         4       12.0418   14.6251  -26.6669             0.0969"
+echo "         5        8.6231   10.8748  -19.4979             0.1155"
+echo "         6       22.1626   24.1320  -46.2946             0.0425"
+echo "         7        7.7041    9.9389  -17.6430             0.1267"
+echo "         8       16.7300   17.0914  -33.8214             0.0107"
+echo "         9       -0.8228   -3.4544    4.2772             0.6153"
+echo "  -------------------------------------------------------------------------------"

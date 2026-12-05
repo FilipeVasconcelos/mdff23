@@ -1,0 +1,33 @@
+#!/bin/bash
+N=256
+NA=205
+NB=51
+#set -x
+echo "    rho     a"
+for (( i=0; i<36; i++ ))
+do
+    density=$(python3 -c "print(f'{0.6+$i*0.02:3.2f}')")
+    cell=$(python3 -c "print(f'{(${N}/${density})**(1.0/3.0):15.12f}')")
+    echo $density $cell
+    random_struct.py -n 256 -t "A B" -i "${NA} ${NB}" --cubic --cell ${cell} --fcc > /dev/null
+    cp POSFF.FCC POSFF
+    cat control.s | sed -e "s/__FPOSFF__/rnn/g"     | \
+                    sed -e "s/__NEQUIL__/1000000/g" | \
+                    sed -e "s/__TSTART__/1000000/g" | \
+                    sed -e "s/__TPERIOD__/1000/g"   | \
+                    sed -e "s/__NPAS__/1000000/g"   > temp.s
+    mdff23_RED.x temp.s > log_equil_${density}
+    cp CONTFF POSFF
+    cat control.s | sed -e "s/__FPOSFF__/rvf/g"   | \
+                    sed -e "s/__NEQUIL__/0/g"     | \
+                    sed -e "s/__TSTART__/0/g"     | \
+                    sed -e "s/__TPERIOD__/1000/g" | \
+                    sed -e "s/__NPAS__/1000000/g" > temp.s
+    mdff23_RED.x temp.s > log_prod_${density}
+    mdff23_RED.x control_opt.s > log_opt_${density}
+    grep "U = " log_opt_${density} > is_${density}
+    echo $density $(awk 'BEGIN{u=0.0;p=0.0;count=0} {u+=$3;p+=$9;count+=1} END {print(u/count,p/count) }' is_${density})
+    cp TRAJFF TRAJFF_${density}
+    cp ISCFF  ISCFF_${density}
+done
+#set multiplot layout 2,2 title "EX04 : Radial Distribution NVE BKS Potential SiO2"

@@ -53,7 +53,8 @@ double (dipia_ind)[MAX_EXTRAPOLATE_ORDER+1][3]; /* save induced dipole of ion */
 double                          (quadia)[3][3]; /* quadrupole of ion static */
 double                           (polia)[3][3]; /* polarizability tensor on ion */
 double                       (invepolia)[3][3]; /* inverse polarizability tensor on ion */
-double                               (efia)[3];  /* dipole of ion static +induced */
+double                               (efia)[3];  /* electric field at ion */
+double                          (efgia)[3][3];  /* electric field gradient at ion (if doefg) */
 } Ion;
 
 void init_zeros_ions(size_t nion, Ion* ions);
@@ -64,6 +65,7 @@ void read_config(bool ionode, char* filename, Global* simu, Cell* simuCell,Ion* 
 void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, 
                   int ff, size_t step, TypeFile format, int coord);
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
+void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions);
 void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* ions);
 void center_of_mass_pos(Global* simu, Ion* ions, double** com);

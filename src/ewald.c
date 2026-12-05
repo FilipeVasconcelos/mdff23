@@ -50,7 +50,9 @@ void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, Ewald
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
+    ewald->lsurf=false;
     while (EOF != fscanf(fp, "%s\n", buffer)) {
+        read_bool  (ionode,fp,buffer,"lsurf",&ewald->lsurf);
         read_bool  (ionode,fp,buffer,"lautoES",&ewald->lautoES);
         read_double(ionode,fp,buffer,"alphaES",&ewald->alphaES);
         read_double(ionode,fp,buffer,"epsw",&ewald->epsw);
@@ -275,9 +277,17 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         musq += ions[ia].muia[0]*ions[ia].muia[0] + ions[ia].muia[1]*ions[ia].muia[1] + ions[ia].muia[2]*ions[ia].muia[2];
     }
 
-    u_surf = qt[0]*qt[0] + qt[1]*qt[1] + qt[2]*qt[2];
-    u_surf = u_surf * TPI * simuCell->inveOmega / 3.0;
+    /* surface term (as mdff with lsurf) : total dipole M = sum q r + sum mu */
+    /* u_surf = 2pi/3V |M|^2 , ef_surf = - 4pi/3V M                            */
+    double qmu[3]={0.0,0.0,0.0};
     u_surf = 0.0;
+    if (field->ewald->lsurf) {
+        for(size_t ia=0;ia<simu->nion;ia++){
+            for (int i=0;i<3;i++) qmu[i]+=ions[ia].muia[i];
+        }
+        for (int i=0;i<3;i++) qmu[i]+=qt[i];
+        u_surf = ( qmu[0]*qmu[0] + qmu[1]*qmu[1] + qmu[2]*qmu[2] ) * TPI * simuCell->inveOmega / 3.0;
+    }
     alpha2 = ewald->alphaES * ewald->alphaES;
     selfa  = ewald->alphaES / SQRT_PI ;
     selfa2 = 2.0 * selfa * alpha2 / 3.0;
@@ -309,6 +319,7 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         /* --------------------------*/
         for (int i=0;i<3;i++){
             ef[ia][i] = ef_self[ia][i];
+            if (field->ewald->lsurf) ef[ia][i] += - 2.0 * TPI * simuCell->inveOmega / 3.0 * qmu[i];
 #ifdef DEBUG_EWALD
             printf("EF : %d %d self : %15.8e ",ia,i,ef_self[ia][i]);
 #endif
@@ -338,6 +349,7 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
                 if ( do_rec ) {
                     efg[ia][i][j] += efg_rec[ia][i][j];
                 }
+                if ( do_efg ) ions[ia].efgia[i][j] = efg[ia][i][j];
             }
         }
         /* ---------------------------- */
@@ -460,7 +472,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
     double muj[3];
     //double thetaj[3][3];
     bool ldamp;
-    bool qch_i,qch_j,qch_iETj;
+    bool qch_i,qch_j,qch_iOUj;
     bool dip_i,dip_j,dip_iETj,dip_iOUj;
     //bool qua_i,qua_j,qua_iOUj,qua_iETj;
 
@@ -511,7 +523,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
             efg_dir,ef_dir,alpha2,alpha3,alpha5,alpha7,alpha9,\
           fx_dir,fy_dir,fz_dir,ttau,uu,do_forces,do_stress,do_ef,do_efg,lqchdiptask,stderr) \
     private(ita,jta,ia,j1,jb,je,ja,qi,qj,qij,mui,muj,rij,rxi,ryi,rzi,d2,qch_i,dip_i,qch_j,dip_j,\
-            dip_iETj,dip_iOUj,qch_iETj,d,d3,d5,d7,d9,dm1,dm3,dm5,dm7,dm9,dm11,T0,T1,T2,T3,T4,T5,\
+            dip_iETj,dip_iOUj,qch_iOUj,d,d3,d5,d7,d9,dm1,dm3,dm5,dm7,dm9,dm11,T0,T1,T2,T3,T4,T5,\
             fdamp1,fdamp2,fdampdiff1,fdampdiff2,expon,F0,F1,F2,F3,F4,F5,F1d1,F2d1,F1d2,F2d2,\
             F1_dm3,F2_dm5,F3_dm7,F4_dm9,F5_dm11,ldamp,F2d1_dm5,F2d2_dm5,F1d1_dm3,F1d2_dm3,fij)
     {
@@ -574,7 +586,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
                 fprintf(stderr,"debug : ia %zu ja %zu d2 %e cut %e\n",ia,ja,d2,simu->cutlrsq);
 #endif 
                 if ( d2 > simu->cutlrsq ) continue ;
-                qch_iETj = qch_i && qch_j;
+                qch_iOUj = qch_i || qch_j; /* the field at an uncharged ion needs the charge of the other one */
                 //qch_iOUj = qch_i || qch_j;
                 dip_iOUj = dip_i || dip_j;
                 dip_iETj = dip_i && dip_j;
@@ -794,7 +806,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
                                     charge-charge interaction
                     ===========================================================
                 */
-                if ( (coul->lqch) && (qch_iETj) ) {
+                if ( (coul->lqch) && (qch_iOUj) ) {
 #ifdef DEBUG_EWALD_DIR_
                     printf("inside charge-charge interaction %d %d %d %d %e %e %e %e\n",ia,ja,simu->atomDec->iaStart,simu->atomDec->iaEnd,qij,T1.a[0],T1.a[1],T1.a[0]);
 #endif
@@ -1061,11 +1073,14 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
                     fx_rec[ia] += -qi * fxij;
                     fy_rec[ia] += -qi * fyij;
                     fz_rec[ia] += -qi * fzij;
-                    if (! coul->ldip ) continue ;
-                    k_dot_mu = ( ions[ia].muia[0] * kx + ions[ia].muia[1] * ky + ions[ia].muia[2] * kz ) * recarg2;
-                    fx_rec[ia] += kx * k_dot_mu;
-                    fy_rec[ia] += ky * k_dot_mu;
-                    fz_rec[ia] += kz * k_dot_mu;
+                    /* no "continue" here : it skipped the electric field and
+                       its gradient below when there are no dipoles */
+                    if ( coul->ldip ) {
+                        k_dot_mu = ( ions[ia].muia[0] * kx + ions[ia].muia[1] * ky + ions[ia].muia[2] * kz ) * recarg2;
+                        fx_rec[ia] += kx * k_dot_mu;
+                        fy_rec[ia] += ky * k_dot_mu;
+                        fz_rec[ia] += kz * k_dot_mu;
+                    }
                 }
                 //if (1) continue;
 
