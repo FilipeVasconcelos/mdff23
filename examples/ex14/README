@@ -1,0 +1,4 @@
+ex14 : test full restart with different systems (NVE lennard jones argon, PIM SiO2 NVE and NVT)
+       for each test two trajectories are compared = full / split 1 + split 2
+       split 1 writes RESTART (lwrite_restart true), split 2 starts from it (full_restart true)
+       same systems and parameters as mdff/examples/ex14

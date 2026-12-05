@@ -31,6 +31,9 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->cprint=1000;
     md->tprint=1000;
     md->tstart=0;
+    md->lwrite_restart=false;
+    md->full_restart=false;
+    md->istep_offset=0;
     md->nequil=0;
     md->nequilT=1;
     md->tauTberendsen=0.0;
@@ -54,6 +57,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_double(ionode,fp,buffer,"tauTberendsen",&md->tauTberendsen);
         read_double(ionode,fp,buffer,"taucsvr",&md->taucsvr);
         read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
+        read_bool(ionode,fp,buffer,"lwrite_restart",&md->lwrite_restart);
+        read_bool(ionode,fp,buffer,"full_restart",&md->full_restart);
         read_double(ionode,fp,buffer,"timesca_thermo",&md->timesca_thermo);
         read_double(ionode,fp,buffer,"timesca_baro",&md->timesca_baro);
         read_int(ionode,fp,buffer,"npas",&md->npas);
