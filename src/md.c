@@ -36,6 +36,9 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->tauTberendsen=0.0;
     md->lcsvr   =false;   // stochastic rescaling 
     md->taucsvr=0.0;
+    md->lwrite_restart=false;
+    md->full_restart=false;
+    md->istep_offset=0;
 
 
     char buffer[MAX_LEN+1];
@@ -58,6 +61,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_int(ionode,fp,buffer,"tstart",&md->tstart);
         read_int(ionode,fp,buffer,"nequil",&md->nequil);
         read_int(ionode,fp,buffer,"nequilT",&md->nequilT);
+        read_bool(ionode,fp,buffer,"lwrite_restart",&md->lwrite_restart);
+        read_bool(ionode,fp,buffer,"full_restart",&md->full_restart);
         read_int(ionode,fp,buffer,"nhc_n",&md->nhc_n);
         read_int(ionode,fp,buffer,"nhc_mults",&md->nhc_mults);
         read_int(ionode,fp,buffer,"nhc_yosh_order",&md->nhc_yosh_order);

@@ -23,6 +23,9 @@ typedef struct MDInfo{
     int                 egrator; /* int version of integrator */
     bool              lleapequi; /* true if integrator == nve-lf and nequil > 0 */
     bool        rescale_allowed;
+    bool         lwrite_restart; /* write RESTART at the end of the run (as in mdff)      */
+    bool           full_restart; /* start from RESTART instead of POSFF velocities         */
+    int            istep_offset; /* steps already done before a restart                   */
     //int  yosh_allowed[ALLWD_YOSH_PARAM]; 1 3 5 6 7 9 
     char allwd_integrator[SIZE_ALLOWED_INTEGRATOR][MAX_LEN+1];
     int  allwd_rescale_integrator[SIZE_ALLOWED_RESCALE_INTEGRATOR];
