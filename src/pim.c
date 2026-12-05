@@ -157,7 +157,8 @@ void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonTy
     }
     if ( ( ionode ) && ( iopnode(md->istep,md->npas,md->nprint ) ) )  {
         putchar('\n');
-        printf("  scf converged in %d iterations, rmsd "FORMAT_EE(1)"\n",iscf,rmsd);
+        if (rmsd>pim->conv_tol_ind) printf("  WARNING : scf NOT converged after %d iterations, rmsd "FORMAT_EE(1)"\n",iscf,rmsd);
+        else printf("  scf converged in %d iterations, rmsd "FORMAT_EE(1)"\n",iscf,rmsd);
         putchar('\n');
 #ifdef DEBUG_ASPC
         printf("  ASPC scf dipia_ind ");
@@ -414,7 +415,8 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
             }
         }
         /* predictor */
-        if ( 0) { //( iscf > 0 ) && (md->npas))  {
+        /* first iteration : dipoles extrapolated from previous MD steps (ASPC) */
+        if ( ! iscf ) {
             extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,1);
         }
         else {
@@ -473,7 +475,7 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
 #endif
         u_coul_pol = u_coul_stat - u_coul_ind;
         /* corrector */
-        //if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions,types,pim,md,mu_ind,ef,2);
+        if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions,types,pim,md,mu_ind,ef,2);
         // stop criteria
         rmsd=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef);
 
@@ -490,7 +492,8 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
     }
     if ( iopnode(md->istep,md->npas,md->nprint ) )  {
         putchar('\n');
-        printf("  scf converged in %d iterations, rmsd %e\n",iscf,rmsd);
+        if (rmsd>pim->conv_tol_ind) printf("  WARNING : scf NOT converged after %d iterations, rmsd %e\n",iscf,rmsd);
+        else printf("  scf converged in %d iterations, rmsd %e\n",iscf,rmsd);
         putchar('\n');
 #ifdef DEBUG_ASPC
         printf("  ASPC scf dipia_ind ");
@@ -595,7 +598,13 @@ void extrapolate_dipole_aspc(bool ionode, size_t nion, Ion* ions, IonType* types
                 }
             //    if (!ia) printf("inside predictor %d %lf %lf\n",k,ions[ia].dipia_ind[k][0],mu_ind[k][0]);
             }
-            for (int k=ext_ord+1;k>0;k--){
+        }
+        /* shift the history: dipia_ind has MAX_EXTRAPOLATE_ORDER+1 slots,
+         * never write past the last one (as in mdff20) */
+        int kshift = ext_ord;
+        if (kshift < pim->extrapolate_order) kshift += 1;
+        for (int ia=0;ia<nion;ia++){
+            for (int k=kshift;k>0;k--){
                 for (int i=0;i<3;i++){
                     ions[ia].dipia_ind[k][i]=ions[ia].dipia_ind[k-1][i];
                 }
@@ -792,6 +801,14 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
             mu_ind[ia][i]=0.0;
         }
     }
+    // the static electric field computed at the start of the SCF loop must
+    // only see the permanent dipoles: muia still holds the total dipoles
+    // (static + induced) of the previous MD step, reset it to dipia.
+    for (int ia=0;ia<simu->nion;ia++){
+        for (int i=0;i<3;i++){
+            ions[ia].muia[i]=ions[ia].dipia[i];
+        }
+    }
     //pim algo !
     switch (pim->algo) {
         case 0 :
@@ -806,7 +823,7 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
     double sum_dipole[3]={0.0,0.0,0.0};
     for (int ia=0;ia<simu->nion;ia++){
         for (int i=0;i<3;i++){
-            ions[ia].muia[i] = mu_ind[ia][i]; //ions[ia].dipia[i] + mu_ind[ia][i];
+            ions[ia].muia[i] = ions[ia].dipia[i] + mu_ind[ia][i];
             sum2_dipole[i]+=mu_ind[ia][i]*mu_ind[ia][i];
             sum_dipole[i]+=mu_ind[ia][i];
         }
