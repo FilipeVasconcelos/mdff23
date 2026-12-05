@@ -286,6 +286,40 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
 }
 
 /******************************************************************************/
+/* Nose-Hoover thermostat (one thermostat, no chain)                         */
+/* same algorithm as nose_hoover in mdff (Fortran) integration.f90            */
+/******************************************************************************/
+static void nh_half_step(Global* simu, Ion* ions, MDInfo* md, double kin, double Q, double L, double dt2, double dt4){
+    md->vxi[0] += ( 2.0*kin - L * md->temp ) * dt4 / Q;
+    double s = exp ( - md->vxi[0] * dt2 );
+    for (int ia=0;ia<simu->nion;ia++){
+        ions[ia].vx *= s;
+        ions[ia].vy *= s;
+        ions[ia].vz *= s;
+    }
+    md->vxi[0] += ( 2.0*kin*s*s - L * md->temp ) * dt4 / Q;
+    md->xi[0]  += md->vxi[0] * dt2;
+}
+
+void nh(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+
+    double dt2 = md->dt * 0.5;
+    double dt4 = dt2 * 0.5;
+    double L   = 3.0 * (double) simu->nion ;
+    double Q   = md->timesca_thermo * md->timesca_thermo * md->temp * L;
+    double kin;
+
+    kin=calc_kin(simu->nion,ions);
+    nh_half_step(simu, ions, md, kin, Q, L, dt2, dt4);
+    prop_pos_vel_verlet(ionode, simu, simuCell, ions, types, field, md, thermo, &kin);
+    nh_half_step(simu, ions, md, kin, Q, L, dt2, dt4);
+    thermo->e_kin=calc_kin(simu->nion,ions);
+
+    // conserved quantity energy in NVT ensemble
+    thermo->e_nvt = L * md->temp * md->xi[0] + md->vxi[0] * md->vxi[0] * 0.5 * Q;
+}
+
+/******************************************************************************/
 void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, 
                 FieldInfo* field, MDInfo* md, ThermoInfo* thermo)
 {
@@ -300,6 +334,9 @@ void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* typ
             break;
         case 2: /* nvt-nhc_n*/
             nhcn(ionode, simu, simuCell, ions, types, field, md, thermo);
+            break;
+        case 3: /* nvt-nh */
+            nh(ionode, simu, simuCell, ions, types, field, md, thermo);
             break;
     }
     mesure_time(simu->timers,PROP_AGATE);

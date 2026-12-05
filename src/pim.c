@@ -85,7 +85,10 @@ void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonTy
     while ( ( (iscf<pim->max_scf_pim_iter) && (rmsd>pim->conv_tol_ind))  || (iscf<pim->min_scf_pim_iter) ) {
 
         /* predictor */
-        if ( 0) { //( ! iscf ) && (md->istep>1) ) {
+        /* as in mdff (moment_from_pola_scf_kO_v1) : in MD, the first
+         * iteration starts from the dipoles extrapolated from the previous
+         * steps (ASPC predictor) */
+        if ( ( ! iscf ) && simu->lmd && pim->algo_extrapolate_dipole == 1 ) {
             extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,1);
         }
         else {
@@ -131,7 +134,9 @@ void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonTy
         u_coul_pol = u_coul_stat - u_coul_ind;
 
         /* corrector */
-        //if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,2);
+        if ( ( ! iscf ) && simu->lmd && pim->algo_extrapolate_dipole == 1 ) {
+            extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,2);
+        }
 
         rmsd=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef);
         /* kO */
@@ -416,7 +421,7 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
         }
         /* predictor */
         /* first iteration : dipoles extrapolated from previous MD steps (ASPC) */
-        if ( ! iscf ) {
+        if ( ( ! iscf ) && simu->lmd && pim->algo_extrapolate_dipole == 1 ) {
             extrapolate_dipole_aspc(true,simu->nion, ions, types, pim, md, mu_ind,ef,1);
         }
         else {
@@ -475,7 +480,9 @@ void momentpolaSCF(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType
 #endif
         u_coul_pol = u_coul_stat - u_coul_ind;
         /* corrector */
-        if (!iscf) extrapolate_dipole_aspc(true,simu->nion, ions,types,pim,md,mu_ind,ef,2);
+        if ( ( ! iscf ) && simu->lmd && pim->algo_extrapolate_dipole == 1 ) {
+            extrapolate_dipole_aspc(true,simu->nion, ions,types,pim,md,mu_ind,ef,2);
+        }
         // stop criteria
         rmsd=get_rmsd_mu(simu->nion, ions,types, mu_ind, ef);
 
@@ -748,8 +755,16 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
     }
     //allwd_algo_extrapolate_dipole
     for (size_t k=0;k<SIZE_ALLOWED_EXTRAPOLATE_DIPOLE;k++){
-        strcpy_allwd(k,pim->allwd_algo[k],EXTRAPOLATE_DIPOLE);
+        strcpy_allwd(k,pim->allwd_algo_extrapolate_dipole[k],EXTRAPOLATE_DIPOLE);
     }
+    // same defaults as mdff (Fortran, pim_default_tag)
+    pim->algo                    = 0;    // scf
+    pim->omegakO                 = 0.7;
+    pim->conv_tol_ind            = 1e-6;
+    pim->min_scf_pim_iter        = 3;
+    pim->max_scf_pim_iter        = 100;
+    pim->extrapolate_order       = 0;
+    pim->algo_extrapolate_dipole = 1;    // aspc
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
