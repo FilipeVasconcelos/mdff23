@@ -19,7 +19,7 @@ epsw     __EPSW__
 lbhmft  __BHMFT__
 lbhmftd __BHMFTD__
 massit 15.99994 # O
-massit 28.084   # Si
+massit 28.0855  # Si
 massit 10.811   # B
 !INCLUDE <IONS.POT>
 !INCLUDE <BHMFTD.POT>  
