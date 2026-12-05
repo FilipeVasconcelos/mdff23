@@ -36,6 +36,12 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->tauTberendsen=0.0;
     md->lcsvr   =false;   // stochastic rescaling 
     md->taucsvr=0.0;
+    // same defaults as mdff (Fortran, md_default_tag)
+    md->nhc_n=2;
+    md->nhc_yosh_order=1;
+    md->nhc_mults=1;
+    md->timesca_thermo=1.0;
+    md->timesca_baro=1.0;
 
 
     char buffer[MAX_LEN+1];
@@ -58,6 +64,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_int(ionode,fp,buffer,"tstart",&md->tstart);
         read_int(ionode,fp,buffer,"nequil",&md->nequil);
         read_int(ionode,fp,buffer,"nequilT",&md->nequilT);
+        read_int(ionode,fp,buffer,"nequil_period",&md->nequilT); // same keyword as mdff
         read_int(ionode,fp,buffer,"nhc_n",&md->nhc_n);
         read_int(ionode,fp,buffer,"nhc_mults",&md->nhc_mults);
         read_int(ionode,fp,buffer,"nhc_yosh_order",&md->nhc_yosh_order);
@@ -87,7 +94,8 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         printf("fprint : cannot be 0 changed to 1\n");
     }
 
-    if (md->egrator == 2 ){
+    if (md->egrator == 3 ) md->nhc_n=1; // nvt-nh : one thermostat
+    if (md->egrator == 2 || md->egrator == 3 ){
         md->vxi=malloc(md->nhc_n*sizeof(md->vxi));
         md->xi=malloc(md->nhc_n*sizeof(md->xi));
         for (int inhc=0;inhc < md->nhc_n;inhc++){
@@ -104,7 +112,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
 
 }
 void free_md(MDInfo* md){
-    if (md->egrator==2) {
+    if (md->egrator==2 || md->egrator==3) {
         free(md->vxi);
         free(md->xi);
     }
@@ -119,6 +127,11 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         if (md->egrator == 0) printf("NVE ensemble --- leap-frog integrator\n");
         if (md->egrator == 1) printf("NVE ensemble --- velocity verlet integrator\n");
         if (md->egrator == 2) printf("NVT ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 3) printf("NVT ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 3) {
+            printf("  + Nose Hoover thermostat (one thermostat, no chain)\n");
+            printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
+        }
         if (md->egrator == 2) {
             printf("  + Nose Hoover chain N thermostat  (see Martyna et al.)\n");
             printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
