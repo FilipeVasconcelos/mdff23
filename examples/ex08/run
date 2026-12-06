@@ -1,0 +1,61 @@
+#!/bin/bash
+# ====================================================
+# user settings
+export OMP_NUM_THREADS=2
+description="NPT (isotropic, Nose Hoover chains) lennard jones argon"
+exedl_poly=DLPOLY.X
+execp2k=cp2k
+exemdff23=mdff23.x
+dl_poly=false
+cp2k=false
+mdff=true
+# ====================================================
+rootexample=${PWD}
+example=${description%:*}
+echo "----------------------------------------------------------"
+echo -e ${description} 
+echo "----------------------------------------------------------"
+for code in dl_poly cp2k mdff
+do
+    if ${!code}
+    then
+        exe=exe${code}
+        echo "running ${code} test ${example}"
+        rm -rf ${code} 
+        mkdir -p ${code}
+        cd ${code}
+        if [ ${code} == "dl_poly" ]
+        then
+            cp ${rootexample}/config/CONFIG .
+            cp ${rootexample}/config/CONTROL_* .
+            cp ${rootexample}/config/FIELD .
+            for run in 1 2 3
+            do
+                cp CONTROL_${run} CONTROL
+                ${!exe}
+                tail -n +4 RDFDAT > RDFDAT_${run}.npt
+            done
+        fi
+        if [ ${code} == "cp2k" ]
+        then
+            cp ${rootexample}/config/argon_*.inp .
+            for run in 1 2 3
+            do
+                ${!exe} -i argon_${run}.inp -o argon_${run}.out
+            done
+        fi
+        if [ ${code} == "mdff" ]
+        then
+    	    cp ${rootexample}/config/control_* .
+    	    cp ${rootexample}/config/POSFF .
+            for run in 1 2 3
+            do
+    	        $exemdff23 control_md_${run}.s > log_md_${run}
+                mv OSZIFF OSZIFF_${run}
+    	        $exemdff23 control_gr.s > log_gr_${run}
+                mv RDFFF RDFFF_${run}.npt
+            done
+        fi
+        cd ..
+    fi
+done
