@@ -242,7 +242,8 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
             dts2 = dts  * 0.5;
             dts4 = dts2 * 0.5;
             dts8 = dts4 * 0.5;
-            G[md->nhc_n-1] = ( vxi[md->nhc_n-2] * vxi[md->nhc_n-2] / Q[md->nhc_n-2] - md->temp);
+            /* nhc_n = 1 : G[0] is the force from the particles (no vxi[-1]) */
+            if (md->nhc_n > 1) G[md->nhc_n-1] = ( vxi[md->nhc_n-2] * vxi[md->nhc_n-2] / Q[md->nhc_n-2] - md->temp);
             vxi[md->nhc_n-1] += G[md->nhc_n-1] * dts4;
             for (int inh=md->nhc_n-2;inh>-1;inh--){
                 if (inh>0) G[inh] = ( vxi[inh-1] * vxi[inh-1] / Q[inh-1] - md->temp);
