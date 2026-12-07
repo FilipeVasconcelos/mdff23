@@ -104,10 +104,7 @@ double box_muller(double mean, double sigma) {
     double C,U,V,R;
     U=randD();
     V=randD();
-    /*while ( (U==0.0) || (V==0.0)) {
-        U=randD();
-        V=randD();
-    }*/
+    while ( U==0.0 ) U=randD(); /* avoid log(0) */
     R = sqrt( -2.0 * log(U));
     C = cos ( 2.0 * PI * V );
     return mean + R * C * sigma;

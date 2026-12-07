@@ -403,11 +403,17 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* i
 
     // HEADER is known at this point//
     size_t size_t_;
-    double double_;
     char  str_[MAX_LEN+1];
     check_fscanf_fp_zu(&size_t_,"reading header (nion) in TRAJFF\n");
     check_fscanf_fp_ss(str_,"reading header (configname) in TRAJFF\n");
-    for (size_t i=0;i<9;i++){ check_fscanf_fp_lf(&double_,"reading header (cell) in TRAJFF\n"); }
+    // the cell of each configuration is read (it changes in NPT trajectories)
+    for (int i=0;i<3;i++){
+        for (int j=0;j<3;j++){
+            check_fscanf_fp_lf(&simuCell->A[i][j],"reading header (cell) in TRAJFF\n");
+        }
+    }
+    lattice(simuCell);
+    simu->rhoN=(double)simu->nion * simuCell->inveOmega;
     check_fscanf_fp_zu(&size_t_,"reading header (ntype) in TRAJFF\n");
     for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_ss(str_,"reading header (atypit) in TRAJFF\n");}
     for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_zu(&size_t_,"reading header (nionit) in TRAJFF\n");}

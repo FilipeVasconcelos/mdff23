@@ -11,6 +11,7 @@
 #include "field.h"
 #include "integration.h"
 #include "timing.h"
+#include "restart.h"
 //#include <signal.h>
 /******************************************************************************/
 void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo){
@@ -19,12 +20,14 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
 
     if (simu->lverletList) gen_pbc_verletlist(ionode, simu, simuCell, ions, field);
     engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
+    // the first SCF at t=0 has shifted the dipole history : put back the one of the previous run
+    if (md->full_restart) read_restart_dipoles(ionode, simu, ions);
 
     FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
 
     printlabel(ionode, "properties at t=0");
-    info_thermo(ionode, 0, 0, NULL, simuCell, simu, field, md, thermo);
-    info_thermo(ionode, 1, 0, fpOSZIFF, simuCell, simu, field, md, thermo);
+    info_thermo(ionode, 0, md->istep_offset, NULL, simuCell, simu, field, md, thermo);
+    info_thermo(ionode, 1, md->istep_offset, fpOSZIFF, simuCell, simu, field, md, thermo);
     printlabel(ionode, "starting main MD loop");
 
     /* ----------------------------------------------------*/
@@ -50,13 +53,18 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         if ( (md->istep) && (md->istep!=md->npas) &&
              ( md->rescale_allowed        )   &&
              ( md->istep < md->nequil     )   &&
-             ( md->istep%md->nequilT == 0 ) ) rescale_velocities(ionode,true,simu,md,ions,thermo); 
+             ( md->istep%md->nequilT == 0 ) ) {
+            rescale_velocities(ionode,true,simu,md,ions,thermo);
+            /* kinetic energy must be consistent with the rescaled velocities
+               (otherwise h_tot = e_tot + csvr_conint is not conserved)     */
+            thermo->e_kin=calc_kin(simu->nion,ions);
+        }
 
         /* --------------------------------- */
         /*          stdout info              */
         /* --------------------------------- */
         if ( (ionode) && iopnode(md->istep,md->npas,md->nprint) ) {
-            info_thermo(ionode, 0, md->istep, NULL, simuCell, simu, field, md, thermo);
+            info_thermo(ionode, 0, md->istep + md->istep_offset, NULL, simuCell, simu, field, md, thermo);
             writime_step(md->istep, simu->ntimers, simu->timers, MDSTEP);
             mesure_time(simu->timers, MDSTEP);
         }
@@ -64,7 +72,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /*          OSZIFF info              */
         /* --------------------------------- */
         if ( iopnode(md->istep,md->npas,md->fprint) ) {
-            info_thermo(ionode, 1, md->istep, fpOSZIFF, simuCell, simu, field, md, thermo);
+            info_thermo(ionode, 1, md->istep + md->istep_offset, fpOSZIFF, simuCell, simu, field, md, thermo);
         }
         /* --------------------------------- */
         /*          CONTFF info              */
@@ -83,6 +91,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     /* ----------------------------------------------------*/
     write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, md->npas, CONTFF, simu->coordff);
     sample_config(ionode,simu,ions,types,"at the end of md");
+    if (md->lwrite_restart) write_restart(ionode, simu, ions, md);
     fclosep(ionode,fpOSZIFF);
 
 }

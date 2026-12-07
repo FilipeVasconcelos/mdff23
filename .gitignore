@@ -52,3 +52,4 @@ examples/ex**/frce
 examples/ex**/config/pot_mdff/tmp
 
 examples/ex04/run_dir/
+examples/ex15/run_*

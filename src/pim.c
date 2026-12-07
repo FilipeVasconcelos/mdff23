@@ -535,15 +535,17 @@ void extrapolate_dipole_aspc(bool ionode, size_t nion, Ion* ions, IonType* types
 
     // switch to lower order of extrapolation
     // if time step is not large enough to store previous dipoles steps
-    if ( md->istep >= pim->extrapolate_order+1 ) {
+    // after a restart, the dipoles of the previous steps are known
+    int istep = md->istep + md->istep_offset;
+    if ( istep >= pim->extrapolate_order+1 ) {
         ext_ord = pim->extrapolate_order;
     }
     else {
-        if ( ! md->istep ) { //if istep > 0
+        if ( ! istep ) { //if istep > 0
             ext_ord = 0;
         }
         else {
-          ext_ord = md->istep - 1;
+          ext_ord = istep - 1;
         }
     }
     switch (ext_ord) {

@@ -8,6 +8,9 @@
 #include "field.h"
 #include "thermo.h"
 #include "integration.h"
+#include "cell.h"
+#include "constants.h"
+#include "nmlj.h"
 
 #ifdef DEBUG
     #define DEBUG_NVT_NHCN
@@ -239,7 +242,8 @@ void chain_nhcn ( bool ionode, Global* simu, Ion* ions, MDInfo* md, double *kin 
             dts2 = dts  * 0.5;
             dts4 = dts2 * 0.5;
             dts8 = dts4 * 0.5;
-            G[md->nhc_n-1] = ( vxi[md->nhc_n-2] * vxi[md->nhc_n-2] / Q[md->nhc_n-2] - md->temp);
+            /* nhc_n = 1 : G[0] is the force from the particles (no vxi[-1]) */
+            if (md->nhc_n > 1) G[md->nhc_n-1] = ( vxi[md->nhc_n-2] * vxi[md->nhc_n-2] / Q[md->nhc_n-2] - md->temp);
             vxi[md->nhc_n-1] += G[md->nhc_n-1] * dts4;
             for (int inh=md->nhc_n-2;inh>-1;inh--){
                 if (inh>0) G[inh] = ( vxi[inh-1] * vxi[inh-1] / Q[inh-1] - md->temp);
@@ -319,6 +323,213 @@ void nh(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, Fi
     thermo->e_nvt = L * md->temp * md->xi[0] + md->vxi[0] * md->vxi[0] * 0.5 * Q;
 }
 
+
+/******************************************************************************/
+/*            NPT : isotropic cell, Nose-Hoover chains (npt-nhcnp)            */
+/* Martyna, Tuckerman, Tobias, Klein, Mol. Phys. 87, 1117 (1996)              */
+/* same scheme as nose_hoover_chain_n_p in mdff (Fortran) integration.f90     */
+/******************************************************************************/
+
+/* one Yoshida sub-step (dts) of a Nose-Hoover chain of length n coupled to   */
+/* Nf degrees of freedom with kinetic energy twoK/2. returns the scaling of   */
+/* the coupled velocities.                                                    */
+static double nhc_substep(int n, double* v, double* x, double* Q, double temp,
+                          double twoK, double Nf, double dts){
+    double dts2 = dts  * 0.5;
+    double dts4 = dts2 * 0.5;
+    double dts8 = dts4 * 0.5;
+    double G;
+    /* descending pass */
+    G = (n>1) ? v[n-2]*v[n-2]/Q[n-2] - temp : twoK - Nf*temp;
+    v[n-1] += G * dts4;
+    for (int i=n-2;i>=0;i--){
+        G = (i>0) ? v[i-1]*v[i-1]/Q[i-1] - temp : twoK - Nf*temp;
+        v[i] *= exp ( - v[i+1] * dts8 / Q[i+1] );
+        v[i] += G * dts4;
+        v[i] *= exp ( - v[i+1] * dts8 / Q[i+1] );
+    }
+    double s = exp ( - v[0] * dts2 / Q[0] );
+    for (int i=0;i<n;i++) x[i] += v[i] * dts2 / Q[i];
+    twoK *= s*s;
+    /* ascending pass */
+    for (int i=0;i<n-1;i++){
+        G = (i>0) ? v[i-1]*v[i-1]/Q[i-1] - temp : twoK - Nf*temp;
+        v[i] *= exp ( - v[i+1] * dts8 / Q[i+1] );
+        v[i] += G * dts4;
+        v[i] *= exp ( - v[i+1] * dts8 / Q[i+1] );
+    }
+    G = (n>1) ? v[n-2]*v[n-2]/Q[n-2] - temp : twoK - Nf*temp;
+    v[n-1] += G * dts4;
+    return s;
+}
+
+/* virial pressure (eV/A^3) driving the barostat, LJ tail included */
+static double pvirial_tot(Cell* simuCell, FieldInfo* field, ThermoInfo* thermo){
+    double pvir = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul ) * PRESS_UNIT;
+    if (field->lnmlj) pvir += field->nmlj->pvtail;
+    return pvir;
+}
+
+/* G_e = (1 + 3/L) 2K + 3 V ( P_vir - P_ext ) */
+static double force_baro(double kin, double pvir, double Omega, MDInfo* md, double L){
+    return ( 1.0 + 3.0 / L ) * 2.0 * kin + 3.0 * Omega * ( pvir - md->press );
+}
+
+/* order 1 : barostat kick then thermostats ; order 2 : thermostats then kick */
+static void chain_nhcnp(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo,
+                        MDInfo* md, double* kin, double* Q, double* Qb, double W, double L, int order){
+    double yosh_w[7];
+    double dt2 = md->dt * 0.5;
+    switch ( md->nhc_yosh_order ) {
+        case 1: yosh_w[0]=1.0; break;
+        case 3:
+            yosh_w[0] = 1.0/(2.0-pow(2.0,1.0/3.0));
+            yosh_w[1] = 1.0 - 2.0 * yosh_w[0];
+            yosh_w[2] = yosh_w[0];
+            break;
+        case 5:
+            yosh_w[0] = 1.0/(4.0-pow(4.0,1.0/3.0));
+            yosh_w[1] = yosh_w[0]; yosh_w[2] = yosh_w[0]; yosh_w[3] = yosh_w[0];
+            yosh_w[4] = 1.0 - 4.0 * yosh_w[0];
+            break;
+        case 7:
+            yosh_w[0]=  .78451361047756;
+            yosh_w[1]=  .235573213359357;
+            yosh_w[2]=-1.17767998417887;
+            yosh_w[3]= 1.0-2.0*(yosh_w[0]+yosh_w[1]+yosh_w[2]);
+            yosh_w[4]=yosh_w[2]; yosh_w[5]=yosh_w[1]; yosh_w[6]=yosh_w[0];
+            break;
+        default :
+            fprintf(stderr,"ERROR : value of yoshida order not available\n");
+            exit(-1);
+    }
+    if (order == 1) md->ve += force_baro(*kin, pvirial_tot(simuCell,field,thermo), simuCell->Omega, md, L) * dt2;
+
+    double s = 1.0;
+    for (int k=0;k<md->nhc_mults;k++){
+        for (int j=0;j<md->nhc_yosh_order;j++){
+            double dts = yosh_w[j] * md->dt / ((double) md->nhc_mults);
+            /* thermostat of the barostat (one degree of freedom) */
+            md->ve *= nhc_substep(md->nhc_n, md->vxib, md->xib, Qb, md->temp, md->ve*md->ve/W, 1.0, dts);
+            /* thermostat of the particles */
+            double sj = nhc_substep(md->nhc_n, md->vxi, md->xi, Q, md->temp, 2.0*(*kin)*s*s, L, dts);
+            s *= sj;
+        }
+    }
+    for(int ia=0; ia<simu->nion; ia++) {
+        ions[ia].vx *= s;
+        ions[ia].vy *= s;
+        ions[ia].vz *= s;
+    }
+    *kin = calc_kin(simu->nion,ions);
+
+    if (order == 2) md->ve += force_baro(*kin, pvirial_tot(simuCell,field,thermo), simuCell->Omega, md, L) * dt2;
+}
+
+/* sinh(x)/x */
+static double sinhx_x(double x){
+    double x2 = x*x;
+    double e2 = 1.0/6.0, e4 = e2/20.0, e6 = e4/42.0, e8 = e6/72.0, e10 = e8/110.0;
+    return ( ( ( (e10*x2+e8)*x2+e6)*x2 + e4) *x2 + e2 ) * x2 + 1.0;
+}
+
+static void prop_pos_vel_verlet_npt(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types,
+                                    FieldInfo* field ,MDInfo* md, ThermoInfo* thermo, double* kin, double L, double W){
+    double dt2 = md->dt * 0.5;
+    double dt4 = dt2 * 0.5;
+    double alpha = 1.0 + 3.0 / L;
+    double arg, aa, bb;
+
+    /* v(t+dt/2) */
+    arg = alpha * md->ve * dt4 / W;
+    aa  = exp ( - arg );
+    bb  = aa * dt2 * sinhx_x(arg);
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].vx = ions[ia].vx * aa * aa + ions[ia].fx * bb * ions[ia].invemassia;
+        ions[ia].vy = ions[ia].vy * aa * aa + ions[ia].fy * bb * ions[ia].invemassia;
+        ions[ia].vz = ions[ia].vz * aa * aa + ions[ia].fz * bb * ions[ia].invemassia;
+    }
+
+    /* volume : xe = log(V/V0)/3 */
+    double dxe = md->ve * md->dt / W;
+    double Omega_old = simuCell->Omega;
+    md->xe += dxe;
+    for (int i=0;i<3;i++){
+        for (int j=0;j<3;j++){
+            simuCell->A[i][j] *= exp(dxe);
+        }
+    }
+    lattice(simuCell);
+    simu->rhoN = (double) simu->nion * simuCell->inveOmega;
+    /* long range correction of LJ : u ~ 1/V , p ~ 1/V^2 */
+    if (field->lnmlj) {
+        double f = Omega_old / simuCell->Omega;
+        field->nmlj->utail  *= f;
+        field->nmlj->ptail  *= f*f;
+        field->nmlj->pvtail *= f*f;
+    }
+
+    /* r(t+dt) */
+    arg = md->ve * dt2 / W;
+    aa  = exp ( arg );
+    bb  = aa * md->dt * sinhx_x(arg);
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].rx = ions[ia].rx * aa * aa + ions[ia].vx * bb;
+        ions[ia].ry = ions[ia].ry * aa * aa + ions[ia].vy * bb;
+        ions[ia].rz = ions[ia].rz * aa * aa + ions[ia].vz * bb;
+    }
+
+    /********************/
+    engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
+    /********************/
+
+    /* v(t+dt) */
+    arg = alpha * md->ve * dt4 / W;
+    aa  = exp ( - arg );
+    bb  = aa * dt2 * sinhx_x(arg);
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].vx = ions[ia].vx * aa * aa + ions[ia].fx * bb * ions[ia].invemassia;
+        ions[ia].vy = ions[ia].vy * aa * aa + ions[ia].fy * bb * ions[ia].invemassia;
+        ions[ia].vz = ions[ia].vz * aa * aa + ions[ia].fz * bb * ions[ia].invemassia;
+    }
+    *kin = calc_kin(simu->nion,ions);
+}
+
+static void nhcnp(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+
+    int n = md->nhc_n;
+    double L = 3.0 * (double) simu->nion ;
+    double *Q  = malloc(n*sizeof(*Q));
+    double *Qb = malloc(n*sizeof(*Qb));
+    for(int i=0;i<n;i++){
+        Q[i]  = md->timesca_thermo * md->timesca_thermo * md->temp;
+        Qb[i] = md->timesca_baro   * md->timesca_baro   * md->temp;
+    }
+    Q[0] *= L;
+    double W = ( L + 3.0 ) * md->timesca_baro * md->timesca_baro * md->temp;
+
+    double kin = calc_kin(simu->nion,ions);
+    chain_nhcnp(simu, simuCell, ions, field, thermo, md, &kin, Q, Qb, W, L, 1);
+    prop_pos_vel_verlet_npt(ionode, simu, simuCell, ions, types, field, md, thermo, &kin, L, W);
+    chain_nhcnp(simu, simuCell, ions, field, thermo, md, &kin, Q, Qb, W, L, 2);
+    thermo->e_kin = kin;
+
+    /* conserved quantity of the NPT ensemble (added to Htot)                 */
+    /* P V + ve^2/2W + L kT xi_1 + kT sum_{i>1} xi_i + kT sum xib_i           */
+    /*     + sum vxi^2/2Q + sum vxib^2/2Qb                                    */
+    double e_npt = md->press * simuCell->Omega + md->ve * md->ve * 0.5 / W ;
+    e_npt += L * md->temp * md->xi[0];
+    for (int i=0;i<n;i++){
+        if (i>0) e_npt += md->temp * md->xi[i];
+        e_npt += md->temp * md->xib[i];
+        e_npt += md->vxi[i]  * md->vxi[i]  * 0.5 / Q[i];
+        e_npt += md->vxib[i] * md->vxib[i] * 0.5 / Qb[i];
+    }
+    thermo->e_nvt = e_npt;
+    free(Q);
+    free(Qb);
+}
+
 /******************************************************************************/
 void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, 
                 FieldInfo* field, MDInfo* md, ThermoInfo* thermo)
@@ -337,6 +548,9 @@ void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* typ
             break;
         case 3: /* nvt-nh */
             nh(ionode, simu, simuCell, ions, types, field, md, thermo);
+            break;
+        case 4: /* npt-nhcnp */
+            nhcnp(ionode, simu, simuCell, ions, types, field, md, thermo);
             break;
     }
     mesure_time(simu->timers,PROP_AGATE);
