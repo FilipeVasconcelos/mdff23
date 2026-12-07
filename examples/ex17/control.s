@@ -1,4 +1,4 @@
-# Example 4: BMLJ 
+# Example 17: BMLJ (Kob-Andersen A80B20, reduced units), same parameters as mdff examples/ex17
 # ======================================
 # main parameters
 # ======================================

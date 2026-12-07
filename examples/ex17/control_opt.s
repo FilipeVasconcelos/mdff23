@@ -1,5 +1,5 @@
 lopt true
-opt_nconf 1000
+opt_nconf __NCONF__
 opt_eps_tol 1e-5
 opt_period 1
 opt_printflag 2 
