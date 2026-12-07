@@ -8,6 +8,7 @@ typedef struct EwaldInfo{
     /*                       EWALD SUMMATION PARAMETERS                           */
     /* ****************************************************************************/
     bool          lautoES; /* auto-determination of Ewald parameter from epsw ( accuracy) */
+    bool            lsurf; /* surface term (vacuum boundary) as lsurf in mdff */
     double           epsw; /* accuracy of the ewald sum */
     double        alphaES; /*Ewald sum */
     int            kES[3]; /* kmax of ewald sum in reciprocal space */
