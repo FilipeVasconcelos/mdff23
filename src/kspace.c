@@ -104,6 +104,23 @@ void set_param_kmesh(Kmesh *km, Cell* C, double alpha){
 
 
 /******************************************************************************/
+/* isotropic change of the cell A -> lambda A (npt-nhcnp) : k -> k / lambda   */
+/* f = 1/lambda = (V_old/V_new)^(1/3) ; the order of the k-points is kept      */
+/******************************************************************************/
+void scale_kmesh(Kmesh *km, double alpha, double f){
+    double alpha2=alpha*alpha;
+    for (int ik=0;ik<km->nk;ik++){
+        km->kx[ik] *= f;
+        km->ky[ik] *= f;
+        km->kz[ik] *= f;
+        double kk = km->kk[ik] * f * f;
+        km->kk[ik] = kk;
+        km->Ak[ik] = exp(-kk*0.25/alpha2)/kk;
+        km->kcoe[ik]= 2.0 * ( 1.0 / kk + 1.0 / alpha2 / 4.0 );
+    }
+}
+
+/******************************************************************************/
 void reorder_kmesh(Kmesh *km){
 
     int *index;

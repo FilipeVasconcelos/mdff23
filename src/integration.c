@@ -8,6 +8,7 @@
 #include "field.h"
 #include "thermo.h"
 #include "integration.h"
+#include "kspace.h"
 #include "cell.h"
 #include "constants.h"
 #include "nmlj.h"
@@ -461,6 +462,8 @@ static void prop_pos_vel_verlet_npt(bool ionode, Global* simu,Cell* simuCell,Ion
     }
     lattice(simuCell);
     simu->rhoN = (double) simu->nion * simuCell->inveOmega;
+    /* Ewald k vectors follow the cell : k -> k (V_old/V)^(1/3) */
+    if (field->lcoulombic) scale_kmesh(field->ewald->km, field->ewald->alphaES, cbrt(Omega_old/simuCell->Omega));
     /* long range correction of LJ : u ~ 1/V , p ~ 1/V^2 */
     if (field->lnmlj) {
         double f = Omega_old / simuCell->Omega;
@@ -525,6 +528,10 @@ static void nhcnp(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         e_npt += md->vxi[i]  * md->vxi[i]  * 0.5 / Q[i];
         e_npt += md->vxib[i] * md->vxib[i] * 0.5 / Qb[i];
     }
+    /* LJ tail : the barostat is driven by the virial tail pvtail ~ 1/V^2,      */
+    /* whose potential is pvtail * V (not utail, which differs by the u(rc)     */
+    /* term) : replace utail (already in the energy) by pvtail * V              */
+    if (field->lnmlj) e_npt += field->nmlj->pvtail * simuCell->Omega - field->nmlj->utail;
     thermo->e_nvt = e_npt;
     free(Q);
     free(Qb);
