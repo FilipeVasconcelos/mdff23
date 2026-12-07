@@ -1,0 +1,61 @@
+#!/bin/bash
+# ====================================================
+# user settings
+export OMP_NUM_THREADS=2
+description="Example 07 : NVT (Nose Hoover Chain) lennard jones argon (against CP2K)"
+execp2k=cp2k
+exemdff=mdff23.x
+cp2k=true
+mdff=true
+# ====================================================
+rootexample=${PWD}
+example=${description%:*}
+echo "-----------------------------------------------"
+echo -e ${description} 
+echo "-----------------------------------------------"
+for code in cp2k mdff
+do
+    if ${!code}
+    then
+        exe=exe${code}
+        echo "running ${code} test ${example}"
+        rm -rf ${code} 
+        mkdir -p ${code}
+        cd ${code}
+        if [ ${code} == "cp2k" ]
+        then
+            cp ${rootexample}/config/argon*.inp .
+            cp ${rootexample}/config/control_gr.s .
+            for run in 1 2
+            do
+                ${!exe} -i argon_${run}.inp -o argon_${run}.out
+                xyztoff -i argon-pos-1.xyz 
+                ${exemdff} control_gr.s > /dev/null
+                mv RDFFF RDFFF.${run}
+                rm argon-pos-1.xyz
+            done
+        fi
+        if [ ${code} == "mdff" ]
+        then
+            cp ${rootexample}/config/control_* .
+            cp ${rootexample}/config/POSFF .
+            for run in 1 2
+            do
+                ${!exe} control_md_${run}.s > stdout_md_${run}
+                ${!exe} control_gr.s > /dev/null
+                mv RDFFF RDFFF.${run}
+            done
+        fi
+        cd ..
+    fi
+done
+
+cat > plot.gr << eof
+#!/usr/bin/gnuplot
+reset
+p 'cp2k/RDFFF.1' w l title "CP2K 221",'mdff/RDFFF.1' w l title "MDFF23 221",\
+  'cp2k/RDFFF.2' w l title "CP2K 332",'mdff/RDFFF.2' w l title "MDFF23 332"
+pause -1
+eof
+chmod u+x plot.gr
+./plot.gr

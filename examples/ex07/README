@@ -1,0 +1,4 @@
+ex07  : NVT (Nose Hoover Chain) lennard jones argon (against CP2K)
+two architectures of the extended system are compared : (221) and (332)
+(xyz) : (<nb_chains><yoshida_order><multitime_step>)
+same system and parameters as mdff/examples/ex07

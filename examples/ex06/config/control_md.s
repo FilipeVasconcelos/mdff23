@@ -1,3 +1,5 @@
+# Example 6 : NVT (Nose Hoover) lennard jones argon 
+# same parameters as mdff/examples/ex06 (control_md.F)
 # ------------
 #   Global 
 # ------------
@@ -9,15 +11,12 @@ skindiff  1.0
 #------------------------
 #    MD
 #------------------------
-integrator     nvt-nhcn
+integrator     nvt-nh
 npas           40000
 dt             0.006
-nprint         10000 
+nprint         100 
 fprint         100
 tprint         5 
-nhc_n          3 
-nhc_yosh_order 3 
-nhc_mults      2
 timesca_thermo 2.0 
 temp           119.8
 # ------------
@@ -25,11 +24,9 @@ temp           119.8
 # ------------
 massit 39.95    # Ar
 #--------------
-#  BHMFTD
+#  LJ
 #--------------
 lnmlj true 
-trunc linear
+trunc no
 epslj   .010323576
 sigmalj 3.405
-
-

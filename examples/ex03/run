@@ -1,6 +1,6 @@
 #!/bin/bash
 rootexample=${PWD}
-exemdff=mdff23_RED.x
+exemdff=mdff23.x
 usage()
 {
     echo "-----------------------------------------------------------------"
@@ -25,7 +25,7 @@ cd $rep
 	cp ${rootexample}/config/control_opt.s .
 	cp ${rootexample}/config/random_clusters .
 	./random_clusters --nion $1
-    fftoxyz.py -i ISCFF.min -o ISCFF.xyz --scale 3.405 > /dev/null
+    fftoxyz.py -i ISCFF.min -o ISCFF.xyz > /dev/null
     rasmol -spacefill -xyz ISCFF.xyz 
 cd ..
 vmd.exe -e run_vmd

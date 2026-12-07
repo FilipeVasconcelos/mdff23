@@ -48,6 +48,8 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     double u_lj,u_bhmftd,u_coul,u_pol;
     double e_kin,e_nvt,csvr_conint;
     u_lj=thermo->u_lj;
+    // long range (tail) correction of the lennard-jones energy, as in mdff
+    if (field->lnmlj) u_lj += field->nmlj->utail;
     u_bhmftd=thermo->u_bhmftd;
     u_coul=thermo->u_coul;
     u_pol=thermo->u_pol;

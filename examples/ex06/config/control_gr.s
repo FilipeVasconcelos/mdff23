@@ -1,3 +1,5 @@
+# same parameters as mdff/examples/ex06 (control_gr.F)
 lrdf true
-nconf 8000  
-dr 0.01
+cutshortrange 8.5
+nconf 2000  
+dr 0.05
