@@ -1,0 +1,26 @@
+Example 13 : TiO2 anatase, E(V) with the polarizable ion model (PIM)
+=====================================================================
+
+Force field : D. Corradini, D. Coslovich, ... M. Salanne,
+"DFT-based polarizable force field for TiO2 and SiO2",
+Modelling Simul. Mater. Sci. Eng. 23, 074005 (2015), tables 1 and 2
+(BMHFTD : Ti-O, O-O ; polarizabilities Ti 0.20442, O 1.59150 A^3 ;
+Tang-Toennies damping O-O, O-Ti c = 2.13327, Ti-O c = -1.90330).
+The pdf is in pdf/.
+
+Structure : anatase (Howard, Sabine, Dickson, Acta Cryst. B 47, 462 (1991),
+a = 3.7845, c = 9.5143 A), 3x3x2 supercell, 216 ions
+(POSFF.anatase_332, direct coordinates, cell __a__ / __c__ ; cif/ has the source).
+The 3x3x1 cell (c/2 = 4.76 A) is too thin for the 5 A cut-offs.
+
+./run : for each isotropic strain (-2.5 % to +7 %)
+  1) lopt (control_opt.s) : LBFGS relaxation of the positions at fixed cell
+  2) static PIM energy of the relaxed structure (control_TiO.s)
+  -> ev.dat : strain  a  c  V/TiO2  E/TiO2   (fig. 3 of the paper)
+
+mdff (fortran, examples/ex13) and mdff23 give the same curve to 1e-6 eV / TiO2.
+The minimum is near +2.75 % (V = 37.0 A^3 / TiO2, exp. 34.1) :
+the paper reports that this PIM overestimates the anatase c axis by 7 %.
+
+control.s (O, Si, Ti) is the three-type version of the same force field
+(not used by ./run). POSFF is an old relaxed 3x3x1 configuration.
