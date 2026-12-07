@@ -20,7 +20,7 @@ cprint         1000
 tstart         0
 tprint         10
 nequil         10000
-nequi_period   1
+nequil_period   1
 temp           2500.0
 lcsvr true 
 taucsvr        0.01 
