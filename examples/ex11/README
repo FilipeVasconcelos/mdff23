@@ -9,7 +9,7 @@ ex11 : Generating 5 random configurations of SiO2 with 102 atoms and
 - config/control_RI.s and control_PIM.s are the controls that mdff builds
   from control_template.F and quench.config (gen_quench_controls) :
   nve-vv, 2000 steps of 0.5 fs, rescaling every 10 steps during 1800 steps,
-  BMHFTD + Ewald (epsw 1e-4), PIM scf kO v4_1 (algo_pim scfkOv4), aspc 4.
+  BMHFTD + Ewald (epsw 1e-4), PIM scf_kO_subspace (Kirill Okhotnikov, 2014; old scf_kO_v4_1 / scfkOv4), aspc 4.
 - the PIM run starts from the last configuration of the RI run (CONTFF),
   with new velocities at 2500 K, as in mdff (no full restart).
 

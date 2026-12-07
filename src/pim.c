@@ -24,12 +24,12 @@
 /* the main idea is to perform most of calculation in real space (ewal_dir)   */
 /* as the electric dipole are shorter ranged copare to charges                */
 /******************************************************************************/
-void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
+void momentpola_scf_kO_precond(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
                    PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol)
 {
 
 #ifdef DEBUG_SCF
-    printf("inside momentpolaSCFkO \n");
+    printf("inside momentpola_scf_kO_precond \n");
 #endif
     int it;
     int iscf;
@@ -231,7 +231,7 @@ static void find_min_ex(size_t nion, double (*f_ind)[3], double (*mu_ind)[3],
     free(A); free(b); free(ipiv);
 }
 
-void momentpolaSCFkOv4(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
+void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
                        PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol)
 {
     size_t nion=simu->nion;
@@ -880,20 +880,22 @@ void info_pim(bool ionode, PIMInfo* pim){
         printlabel(true, "PIM info");
         switch (pim->algo) {
             case 0 :
-                printf("SCF algorithm\n");
+                printf("scf : fixed point mu = alpha E(mu)\n");
                 putchar('\n');
                 printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
                 printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
                 break;
             case 1 :
-                printf("SCF algorithm by kO\n");
+                printf("scf_kO_precond : residual corrected by an inner loop on the short-range\n");
+                printf("                 dipole field (Kirill Okhotnikov, 2014), as mdff\n");
                 printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
                 printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
                 printf("omegakO               : %e\n",pim->omegakO);
 
                 break;
             case 2 :
-                printf("SCF algorithm by kO v4_1 (Krylov, as mdff scf_kO_v4_1)\n");
+                printf("scf_kO_subspace : minimal residual in the subspace of all previous\n");
+                printf("                  iterates (Kirill Okhotnikov, 2014), as mdff\n");
                 printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
                 printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
                 break;
@@ -944,7 +946,7 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
         read_int(ionode,fp,buffer,"max_scf_pim_iter",&pim->max_scf_pim_iter);
         read_string(ionode,fp,buffer,"algo_pim",&pim->algo, PIM);
         read_string(ionode,fp,buffer,"algo_extrapolate_dipole",&pim->algo_extrapolate_dipole, EXTRAPOLATE_DIPOLE);
-        //algo_pim scfkO
+        //algo_pim scf_kO_precond
         //omegakO 0.7
         //conv_tol_ind  1e-6
         //algo_extrapolate_dipole aspc
@@ -953,6 +955,13 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
         //max_scf_pim_iter 100
     }
     fclosep(ionode,fp);
+    /* old names of the kO algorithms (Kirill Okhotnikov, 2014) */
+    if (pim->algo == 3 || pim->algo == 4) {
+        const char* oldn[2]={"scfkO","scfkOv4"};
+        const char* newn[2]={"scf_kO_precond","scf_kO_subspace"};
+        if ( ionode ) printf("WARNING : algo_pim %s is an old name, use %s\n",oldn[pim->algo-3],newn[pim->algo-3]);
+        pim->algo -= 2;
+    }
     if (pim->extrapolate_order>MAX_EXTRAPOLATE_ORDER) {
         if ( ionode ) printf("WARNING : extrapolate_order (PIM) will be changed according to MAX_EXTRAPOLATE_ORDER value\n");
         if ( ionode ) printf("extapolate_order %d -> %d \n",pim->extrapolate_order,MAX_EXTRAPOLATE_ORDER);
@@ -998,10 +1007,10 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
             momentpolaSCF(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
             break;
         case 1 :
-            momentpolaSCFkO(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
+            momentpola_scf_kO_precond(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
             break;
         case 2 :
-            momentpolaSCFkOv4(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
+            momentpola_scf_kO_subspace(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
             break;
     }
     // induced dipoles + static dipoles 

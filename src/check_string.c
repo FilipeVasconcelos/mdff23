@@ -24,7 +24,7 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"rnn","rvn","rvf"},                                                                    // FORMAT_FF
     {"FF","XDATCAR"},                                                                       // TYPE_TRAJ
     {"Direct","Cartesian","D","C"},                                                         // COORDFF
-    {"scf","scfkO","scfkOv4"},                                                                   // PIM
+    {"scf","scf_kO_precond","scf_kO_subspace","scfkO","scfkOv4"},                         // PIM (last two : old names)
     {"poly","aspc"},                                                                        // EXTRAPOLATE_DIPOLE
     {"lbfgs"},                                                                              // OPTIMIZER
 };

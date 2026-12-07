@@ -56,7 +56,7 @@ BDbhmftd  2.64562        0.0                  0.0
 # ------------
 #    PIM 
 # ------------
-algo_pim scfkO
+algo_pim scf_kO_precond
 omegakO 0.7
 conv_tol_ind  1e-5 
 algo_extrapolate_dipole aspc

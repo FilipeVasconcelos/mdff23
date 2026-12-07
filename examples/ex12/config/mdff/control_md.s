@@ -30,7 +30,7 @@ Bbhmftd 4.54668 3.18568
 Cbhmftd 13.145548 0.0
 Dbhmftd 71.279951 0.0
 BDbhmftd 2.64562 0.0
-algo_pim scfkO
+algo_pim scf_kO_precond
 omegakO 0.7
 conv_tol_ind 1e-6
 algo_extrapolate_dipole aspc

@@ -38,7 +38,7 @@ BDbhmftd  2.64562     0.0         0.0
 #------------------------
 #    PIM
 #------------------------
-algo_pim scfkOv4          # scf_kO_v4_1 in mdff
+algo_pim scf_kO_subspace   # same name in mdff (old scf_kO_v4_1)
 omegakO 0.7
 conv_tol_ind 1e-6
 algo_extrapolate_dipole aspc
