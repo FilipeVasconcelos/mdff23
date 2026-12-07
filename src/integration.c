@@ -525,6 +525,10 @@ static void nhcnp(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         e_npt += md->vxi[i]  * md->vxi[i]  * 0.5 / Q[i];
         e_npt += md->vxib[i] * md->vxib[i] * 0.5 / Qb[i];
     }
+    /* LJ tail : the barostat is driven by the virial tail pvtail ~ 1/V^2,      */
+    /* whose potential is pvtail * V (not utail, which differs by the u(rc)     */
+    /* term) : replace utail (already in the energy) by pvtail * V              */
+    if (field->lnmlj) e_npt += field->nmlj->pvtail * simuCell->Omega - field->nmlj->utail;
     thermo->e_nvt = e_npt;
     free(Q);
     free(Qb);
