@@ -1,0 +1,14 @@
+ex08  : NPT (isotropic, Nose Hoover chains) lennard jones argon (against DLPOLY, CP2K)
+
+Same parameters and method as mdff/examples/ex08 : integrator npt-nhcnp
+(Martyna, Tobias, Klein, Mol. Phys. 87, 1117 (1996)), 256 Ar at 85 K,
+three runs at 0.0, 0.1 and 0.05 GPa, then g(r) of each run.
+
+The printed pressure excludes the LJ tail correction (as mdff), the barostat
+includes it : the printed pressure is P + |ptail| at equilibrium.
+
+Reference (40 ps, average over the last 20 ps) :
+              mdff23            mdff (Fortran, NPT fixes)
+  0.00 GPa    rho 0.02131 A^-3  rho 0.02126 A^-3   (exp. liquid Ar 85 K : 0.0212)
+  0.10 GPa    rho 0.02387 A^-3  rho 0.02376 A^-3
+  0.05 GPa    rho 0.02268 A^-3  rho 0.02267 A^-3

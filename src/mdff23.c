@@ -19,6 +19,7 @@
 #include "config.h"
 #include "field.h"
 #include "nmlj.h"
+#include "restart.h"
 #include "bhmftd.h"
 #include "ewald.h"
 #include "mathff.h"
@@ -145,6 +146,10 @@ int main(int argc, char *argv[])
     {
         // Molecular Dynamics quantities 
         init_md(ionode,control_filename,simu,md,types);
+        if ( md->egrator == 4 && field->lcoulombic ) {
+            io_node pError("npt-nhcnp : not available with coulombic interactions (Ewald k-vectors depend on the cell)\n");
+            exit(-1);
+        }
     }
     // Static run // Energy & Forces  
     if ( simu->lstatic )  
@@ -160,7 +165,8 @@ int main(int argc, char *argv[])
     else if (simu->lmd) 
     {
         // give some velocities to ions according to temperature
-        init_velocities(ionode, false, simu, md, ions, types, thermo);
+        if (md->full_restart) read_restart_state(ionode, simu, ions, md);
+        else init_velocities(ionode, false, simu, md, ions, types, thermo);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
     }
