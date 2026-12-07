@@ -20,6 +20,7 @@ typedef struct MDInfo{
     double        tauTberendsen; /* berendsen thermostat period */
     bool                 lcsvr;  /* Stochastic velocity rescaling                          [default : false] */
     double              taucsvr; /* CSVR thermostat period */
+    double            annealing; /* quench : v *= annealing at each step (as in mdff) [default : 1.0] */
     int                 egrator; /* int version of integrator */
     bool              lleapequi; /* true if integrator == nve-lf and nequil > 0 */
     bool        rescale_allowed;

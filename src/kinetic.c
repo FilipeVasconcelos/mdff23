@@ -70,6 +70,8 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
         thermo->csvr_conint -= (lambda-ekin);
         lambda               = sqrt(lambda/ekin);
     }
+    /* quench : constant factor (as in mdff) */
+    if (md->annealing != 1.0) lambda = md->annealing;
 
     double sx=0.0; double sy=0.0; double sz=0.0;
     for(int ia=0; ia< simu->nion; ia++) {

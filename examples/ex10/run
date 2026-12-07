@@ -1,0 +1,17 @@
+#!/bin/bash
+# ====================================================
+
+sep="======================================================"
+echo $sep
+echo "# Example 10 : Generating control.s files for a set"
+echo "               of runs. see README for more details"
+echo $sep
+
+bin=$(cd $(dirname $0)/../../bin && pwd)
+dir=control_files
+rm -rf $dir
+mkdir -p $dir
+cp config/* $dir
+cd $dir
+PATH=${bin}:$PATH ${bin}/gen_quench_controls
+
