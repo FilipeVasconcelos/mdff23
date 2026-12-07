@@ -1,4 +1,4 @@
-!#Example 14: LJ argon, NVE reference run
+!#Example 15: LJ argon, NVE reference run
 
 ! ======================================================================
 ! main parameters

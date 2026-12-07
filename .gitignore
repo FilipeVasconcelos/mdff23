@@ -51,4 +51,4 @@ examples/ex**/config/test.config
 examples/ex**/frce
 examples/ex**/config/pot_mdff/tmp
 
-examples/ex14/run_*
+examples/ex15/run_*

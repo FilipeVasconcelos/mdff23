@@ -1,4 +1,4 @@
-!#Example 14: LJ argon, NVT with the CSVR thermostat
+!#Example 15: LJ argon, NVT with the CSVR thermostat
 
 ! ======================================================================
 ! main parameters
