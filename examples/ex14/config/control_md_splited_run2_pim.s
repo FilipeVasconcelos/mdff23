@@ -30,7 +30,7 @@ Cbhmftd 13.145548 0.0
 Dbhmftd 71.279951 0.0
 BDbhmftd 2.64562 0.0
 # mdff uses scf_kO_precond_linmin (not in mdff23) : scf_kO_precond here
-algo_pim scf_kO_precond
+algo_pim scf_kO_precond_linmin
 omegakO 0.7
 conv_tol_ind 1e-5
 algo_extrapolate_dipole aspc
