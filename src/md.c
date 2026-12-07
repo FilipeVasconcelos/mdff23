@@ -39,6 +39,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->tauTberendsen=0.0;
     md->lcsvr   =false;   // stochastic rescaling 
     md->taucsvr=0.0;
+    md->annealing=1.0;
     // same defaults as mdff (Fortran, md_default_tag)
     md->nhc_n=2;
     md->nhc_yosh_order=1;
@@ -59,6 +60,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_double(ionode,fp,buffer,"temp",&md->temp);
         read_double(ionode,fp,buffer,"tauTberendsen",&md->tauTberendsen);
         read_double(ionode,fp,buffer,"taucsvr",&md->taucsvr);
+        read_double(ionode,fp,buffer,"annealing",&md->annealing);
         read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
         read_bool(ionode,fp,buffer,"lwrite_restart",&md->lwrite_restart);
         read_bool(ionode,fp,buffer,"full_restart",&md->full_restart);
@@ -84,6 +86,11 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         exit(-1);
     }
 
+    /* annealing (quench) : rescaling at each step of the run, as in mdff */
+    if (md->annealing != 1.0) {
+        md->nequil=md->npas;
+        md->nequilT=1;
+    }
     /* tauTberendsen == dt => simple velocity rescale */
     // also needed when nequil == 0 : init_velocities rescales with tauTberendsen
     if (md->tauTberendsen==0.0) md->tauTberendsen=md->dt;
@@ -188,7 +195,10 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         printf("temperature                                 = %.5f (K) \n", md->temp/BOLTZ_UNIT);
         printf("nequil                                      = %d \n", md->nequil );
         printf("equilibration period                        = %d \n", md->nequilT );
-        if ( md->nequil ) {
+        if ( md->annealing != 1.0 ) {
+            printf("annealing (v *= annealing at each step)     = %.8f \n", md->annealing);
+        }
+        else if ( md->nequil ) {
             if (md->lcsvr) {
                 printf("taucsvr                                     = %.5f (ps)\n", md->taucsvr/TIME_UNIT); 
             }

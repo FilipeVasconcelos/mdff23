@@ -1,0 +1,5 @@
+#         O           B
+massit 15.99994 # O
+massit 10.811   # B
+qit    -2.0     # O
+qit     3.0     # B

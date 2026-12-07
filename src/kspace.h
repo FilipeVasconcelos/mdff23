@@ -25,6 +25,7 @@ void init_kspace(Global* simu,Cell* simuCell, Kmesh* km, double alpha, int kES[3
 void free_kspace(Kmesh* km);
 void set_param_kmesh(Kmesh *km,Cell* simuCell, double alpha);
 void reorder_kmesh(Kmesh *km);
+void scale_kmesh(Kmesh *km, double alpha, double f);
 void struct_fact(size_t nion, Ion* ions, Kmesh* km);
 void struct_fact_rhon(Kmesh* km, Ion* ions, size_t nion, int ik, bool lqch, bool ldip, double *rhonk_R,double *rhonk_I);
 void charge_density_q(Kmesh* km, Ion* ions, size_t nion, int ik);

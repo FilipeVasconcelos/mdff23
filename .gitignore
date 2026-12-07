@@ -41,7 +41,7 @@ examples/ex**/opt**
 examples/ex**/static**
 examples/ex**/err**
 
-#example ex09/ex10
+#example ex09/ex18
 examples/ex**/comp
 examples/ex**/config/DOALLC
 examples/ex**/config/pot_cp2k/input_test.*.cp2k

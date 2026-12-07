@@ -156,10 +156,6 @@ int main(int argc, char *argv[])
     {
         // Molecular Dynamics quantities 
         init_md(ionode,control_filename,simu,md,types);
-        if ( md->egrator == 4 && field->lcoulombic ) {
-            io_node pError("npt-nhcnp : not available with coulombic interactions (Ewald k-vectors depend on the cell)\n");
-            exit(-1);
-        }
     }
     // Static run // Energy & Forces  
     if ( simu->lstatic )  
@@ -176,6 +172,11 @@ int main(int argc, char *argv[])
     {
         // give some velocities to ions according to temperature
         if (md->full_restart) read_restart_state(ionode, simu, ions, md);
+        else if ( (md->temp == 0.0) && (simu->fposff > 0) ) {
+            /* as mdff : temp = 0 and velocities in POSFF (rvn/rvf) => keep them */
+            double T = calc_temp(simu->nion, calc_kin(simu->nion, ions));
+            if (ionode) printf("velocities from POSFF kept (temp = 0), input temperature = %.4f K\n", T);
+        }
         else init_velocities(ionode, false, simu, md, ions, types, thermo);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
