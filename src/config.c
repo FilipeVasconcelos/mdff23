@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #ifdef MPI
 #include <mpi.h>
 #endif
@@ -239,6 +240,13 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         /*  minimum image convention  */
         /***************************************/
         kardir ( &xxx[ia] , &yyy[ia] , &zzz[ia] , simuCell->B ) ;
+        if (typefile == XDATCAR) {
+            /* XDATCAR (vasp 5) : direct coordinates in [0,1[ */
+            xxx[ia] -= floor (xxx[ia]);
+            yyy[ia] -= floor (yyy[ia]);
+            zzz[ia] -= floor (zzz[ia]);
+            continue;
+        }
         xxx[ia] -= nint (xxx[ia]);
         yyy[ia] -= nint (yyy[ia]);
         zzz[ia] -= nint (zzz[ia]);
@@ -250,12 +258,10 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         printheader(fp, simu, simuCell, types, typefile);
 
     }
-    coord%2 ? fprintf(fp,"Cartesian ") : fprintf(fp,"Direct ");
-
-    if (typefile) {
-        fprintf(fp,"configuration = %zu \n",step);
+    if (typefile == XDATCAR) {
+        fprintf(fp,"Direct configuration= %zu \n",step+1);
     } else {
-        fprintf(fp,"\n");
+        coord%2 ? fprintf(fp,"Cartesian \n") : fprintf(fp,"Direct \n");
     }
     for(int ia=0;ia<simu->nion;ia++){
         if (!typefile) {
@@ -265,10 +271,10 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         }
 
         fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
-        if ( ff > 0) {
+        if ( ff > 0 && typefile != XDATCAR ) {
             fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
         }
-        if ( ff > 1) {
+        if ( ff > 1 && typefile != XDATCAR ) {
             fprintf(fp,FORMAT_FF(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
         }
         fprintf(fp,"\n");

@@ -80,7 +80,7 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /* --------------------------------- */
         if ( iopsnode(md->istep,md->npas,md->tprint,md->tstart) ) {
             write_config(ionode, "TRAJFF", "a", simu, simuCell, types, ions,simu->ftrajff, 
-                         md->istep-md->tstart-1, simu->type_traj, simu->coordff);
+                         md->istep-md->tstart, simu->type_traj, simu->coordff);
         }
     }
     /* ----------------------------------------------------*/
