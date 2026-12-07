@@ -103,15 +103,16 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
     }
     fprintf(fp,"\n");
 
-    for (igr=0;igr<rdf->nbins;igr++)
+    /* the last bin is only partly inside cutgr: not written (same as mdff) */
+    for (igr=0;igr<rdf->nbins-1;igr++)
     {
         rr  = ((double) igr + 0.5) * rdf->dr;
-        vol = 4 * PI * ( rdf->dr * rr * rr - ( pow(rdf->dr,3) ) / 12 );
+        vol = 4 * PI * ( rdf->dr * rr * rr + ( pow(rdf->dr,3) ) / 12 );
         //vol = vol / average_volume;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         vol = vol / simuCell->Omega;  //! only  make sense for trajectory in NPT otherwise the average volume is the current volume ) 
         // all - all pairs 
 //        fprintf(stderr,"debug : igr %d nr %d\n",igr,rdf->nr[igr][simu->ntype][simu->ntype]);
-        grr[igr][0] = ((double) rdf->nr[igr][simu->ntype][simu->ntype])  / ( rdf->nconf * vol * simu->nion * simu->nion);
+        grr[igr][0] = ((double) rdf->nr[igr][simu->ntype][simu->ntype])  / ( rdf->nconf * vol * simu->nion * (simu->nion - 1));
         // type pairs
         mp = 1;
         for(it1=0;it1<simu->ntype;it1++){
@@ -170,7 +171,7 @@ void get_nr(Global* simu, Cell* simuCell, Ion* ions, RadialInfo* rdf){
                 if ( rijsq < cut2 ) {
                     rr = sqrt(rijsq);
                     igr = (int) (rr / rdf->dr ) ;
-                    if ( igr < 0 && igr > rdf->nbins-1 ) {
+                    if ( igr < 0 || igr > rdf->nbins-1 ) {
                         printf("ERROR out of bound of gr in gr_main\n");
                         exit(-1);   
                     } 
