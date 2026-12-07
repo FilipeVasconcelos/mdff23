@@ -1,3 +1,4 @@
+# ex20 : NaCl rock salt (8 ions), Ewald sum only : Madelung energy (same as mdff ex20)
 # ------------
 #   Global 
 # ------------
