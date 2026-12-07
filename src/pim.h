@@ -27,6 +27,10 @@ void extrapolate_dipole_aspc(bool ionode, size_t nion, Ion* ions, IonType* types
 void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, PIMInfo* pim, MDInfo* md, double *upol, bool* cata);
 void init_pim(bool ionode, char* filename, PIMInfo* pim);
 void induced_moment(size_t nion, Ion* ions, IonType* types, double (*mu_ind)[3], double (*ef)[3]);
-void momentpolaSCFkO(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
+void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
+                       PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol);
+void momentpola_scf_kO_precond(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
+                   PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol);
+void momentpola_scf_kO_precond_linmin(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
                    PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol);
 #endif

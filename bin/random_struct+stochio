@@ -1,0 +1,52 @@
+#!/bin/bash
+# ------------------------------------------------------------
+# random_struct+stochio (mdff23 version of the mdff script)
+# generates random POSFF structures from the stoichiometry and
+# density given in control_stochio.s (__TARGET_NIONS__ is replaced
+# by the number of ions targeted).
+# usage : random_struct+stochio -s <nions_min> -f <nions_max> [-t tag]
+# needs stochio.py and random_struct.py (same directory)
+# ------------------------------------------------------------
+bindir=$(dirname "$(readlink -f "$0")")
+USAGE="Usage: -s <nions_min> -f <nions_max> [-t <tag>]"
+tgt_min=0
+tgt_max=0
+tag0=""
+if [ $# -eq 0 ]; then echo "$USAGE"; exit 1; fi
+while getopts ":s:f:t:" opt
+do
+    case $opt in
+        s) tgt_min=$OPTARG ;;
+        f) tgt_max=$OPTARG ;;
+        t) tag0=$OPTARG ;;
+        \?) echo "Invalid option: -$OPTARG" >&2; exit 1 ;;
+        :) echo "Option -$OPTARG requires an argument." >&2; exit 1 ;;
+    esac
+done
+if ! grep -q "__TARGET_NIONS__" control_stochio.s ; then
+    echo "__TARGET_NIONS__ should be present in control_stochio.s"
+    exit 1
+fi
+for ((tgt=$tgt_min;tgt<=$tgt_max;tgt++))
+do
+    sed -e s/__TARGET_NIONS__/$tgt/g control_stochio.s > control.s
+    python3 ${bindir}/stochio.py control.s > log
+    if grep -q EXACT log ; then
+        echo "found exact stochiometry for $tgt ions"
+        mv log log.$tgt
+        total=$(awk '$1=="total" && NF==2 {print $2}' log.$tgt)
+        box=$(grep "cell param. a" log.$tgt | awk '{print $(NF-1)}')
+        t=$(awk '/^#elem/{f=1;next} $1=="total"{f=0} f{printf("%s ",$1)}' log.$tgt)
+        i=$(awk '/^#elem/{f=1;next} $1=="total"{f=0} f{printf("%s ",$2)}' log.$tgt)
+        echo "cell parameter of cubic box : $box"
+        echo "types : $t / $i"
+        python3 ${bindir}/random_struct.py -q --random -n $total -i "$i" -t "$t" \
+                -a "$box 0.0 0.0" -b "0.0 $box 0.0" -c "0.0 0.0 $box" > /dev/null
+        tag=${tag0:-$tgt}
+        mv POSFF.RAND POSFF.randomPY.$tag
+    elif grep -q APPROXIMATED log ; then
+        echo "found approximated stochiometry for $tgt ions"
+    fi
+done
+rm -f control.s log
+exit 0

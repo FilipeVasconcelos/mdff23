@@ -32,8 +32,8 @@ Bbhmftd 4.54668 3.18568
 Cbhmftd 13.145548 0.0
 Dbhmftd 71.279951 0.0
 BDbhmftd 2.64562 0.0
-# mdff uses scf_kO_v2 : mdff23 only has the kO v1 algorithm
-algo_pim scfkO
+# mdff uses scf_kO_precond_linmin (not in mdff23) : scf_kO_precond here
+algo_pim scf_kO_precond_linmin
 omegakO 0.7
 conv_tol_ind 1e-5
 algo_extrapolate_dipole aspc

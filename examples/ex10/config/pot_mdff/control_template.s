@@ -24,7 +24,7 @@ massit 28.084   # Si
 # ------------
 #    PIM 
 # ------------
-algo_pim scfkO
+algo_pim scf_kO_precond
 omegakO 0.7
 conv_tol_ind  __CONV_SCF__ 
 algo_extrapolate_dipole aspc
