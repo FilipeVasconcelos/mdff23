@@ -8,6 +8,7 @@
 #include "field.h"
 #include "thermo.h"
 #include "integration.h"
+#include "kspace.h"
 #include "cell.h"
 #include "constants.h"
 #include "nmlj.h"
@@ -461,6 +462,8 @@ static void prop_pos_vel_verlet_npt(bool ionode, Global* simu,Cell* simuCell,Ion
     }
     lattice(simuCell);
     simu->rhoN = (double) simu->nion * simuCell->inveOmega;
+    /* Ewald k vectors follow the cell : k -> k (V_old/V)^(1/3) */
+    if (field->lcoulombic) scale_kmesh(field->ewald->km, field->ewald->alphaES, cbrt(Omega_old/simuCell->Omega));
     /* long range correction of LJ : u ~ 1/V , p ~ 1/V^2 */
     if (field->lnmlj) {
         double f = Omega_old / simuCell->Omega;
