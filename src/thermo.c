@@ -195,7 +195,8 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
                 fprintf(fp,OSZHEADER);
                 BSEPF(fp);
             }
-            fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,time,e_tot,e_kin,u_tot,u_nb,u_coul);
+            /* U_coul column = Coulomb + polarisation (as mdff), so that Utot = U_nb + U_coul */
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,time,e_tot,e_kin,u_tot,u_nb,u_coul+u_pol);
             fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,temp_r,pressure,pvir_nb,pvir_coul,simuCell->Omega,h_tot);
             oszcall+=1;
         }

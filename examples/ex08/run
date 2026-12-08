@@ -50,10 +50,10 @@ do
     	    cp ${rootexample}/config/POSFF .
             for run in 1 2 3
             do
-    	        $exemdff23 control_md_${run}.s > log_md_${run}
+    	        $exemdff23 control_md_${run}.s > stdout_md_${run}
                 mv OSZIFF OSZIFF_${run}
-    	        $exemdff23 control_gr.s > log_gr_${run}
-                mv RDFFF RDFFF_${run}.npt
+    	        $exemdff23 control_gr.s > stdout_gr_${run}
+                mv GRTFF GRTFF_${run}.npt
             done
         fi
         cd ..

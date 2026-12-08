@@ -34,8 +34,8 @@ do
         then
     	    cp ${rootexample}/config/control_* .
     	    cp ${rootexample}/config/POSFF .
-    	    $exemdff23 control_md.s > log_md
-    	    $exemdff23 control_gr.s > log_gr
+    	    $exemdff23 control_md.s > stdout_md
+    	    $exemdff23 control_gr.s > stdout_gr
         fi
         cd ..
     fi
@@ -44,7 +44,7 @@ done
 cat > plot << eof
 #!/usr/bin/gnuplot
 reset
-p 'dl_poly/RDFDAT.tmp' title 'DL\_POLY' w l ,'mdff/RDFFF' title 'MDFF' w l
+p 'dl_poly/RDFDAT.tmp' title 'DL\_POLY' w l ,'mdff/GRTFF' title 'MDFF' w l
 pause -1
 eof
 chmod u+x plot
