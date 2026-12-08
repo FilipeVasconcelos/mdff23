@@ -87,6 +87,15 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
 //    fprintf(stderr,"debug : npairs %d ntype %zu\n",npairs,simu->ntype);
 
     grr=malloc(rdf->nbins*sizeof *grr);
+    /* running coordination numbers n_ab(r) = 4 pi rho_b int_0^r g_ab(s) s^2 ds (NRTFF, as mdff) */
+    double cn[NPAIRSMAX]={0.0};
+    double nb[NPAIRSMAX];
+    FILE * fpn = fopen ("NRTFF", "w");
+    if (NULL == fpn) {
+        pError("opening file :");
+        printf(" %s\n","NRTFF");
+        exit(-1);
+    }
     FILE * fp;
     fp = fopen ("GRTFF", "w");
     if (NULL == fp) {
@@ -102,6 +111,22 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
         }
     }
     fprintf(fp,"\n");
+    nb[0] = (double) (simu->nion - 1);
+    mp = 1;
+    for (it1=0;it1<simu->ntype;it1++){
+        for(it2=it1;it2<simu->ntype;it2++){
+            nb[mp] = (double) types[it2].nionit;   /* number of it2 ions around an it1 ion */
+            mp++;
+        }
+    }
+    /* same header as GRTFF */
+    fprintf(fpn,"#                   r           ALL -- ALL");
+    for (it1=0;it1<simu->ntype;it1++){
+        for(it2=it1;it2<simu->ntype;it2++){
+            fprintf(fpn,FORMAT_SF(12)"%2s -- %-2s",types[it1].atypit,types[it2].atypit);
+        }
+    }
+    fprintf(fpn,"\n");
 
     /* the last bin is only partly inside cutgr: not written (same as mdff) */
     for (igr=0;igr<rdf->nbins-1;igr++)
@@ -131,7 +156,16 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
             fprintf(fp,FORMAT_EE(1),grr[igr][mp]);
         }
         fprintf(fp,"\n");
+        /* vol is the shell volume divided by the cell volume ; r = upper edge of the bin */
+        fprintf(fpn,FORMAT_EE(1),rr + 0.5 * rdf->dr);
+        for (mp=0;mp<npairs+1;mp++) {
+            cn[mp] += grr[igr][mp] * vol * nb[mp];
+            fprintf(fpn,FORMAT_EE(1),cn[mp]);
+        }
+        fprintf(fpn,"\n");
     }
+    fclose(fp);
+    fclose(fpn);
     free(grr);
 }
 
