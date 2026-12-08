@@ -1106,6 +1106,30 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
                 ttau[1][1] +=   ( 1.0 - kcoe * ky * ky ) * str;
                 ttau[1][2] +=         - kcoe * ky * kz   * str;
                 ttau[2][2] +=   ( 1.0 - kcoe * kz * kz ) * str;
+                /* dipole contribution : rho(k) = sum_i ( q_i + i k.mu_i ) exp(i k.r_i)
+                 * depends on k through k.mu_i. Under a strain eps, k -> ( 1 - eps ) k
+                 * at fixed mu, so that - d ( Ak |rho(k)|^2 ) / d eps_ab gets the term
+                 *     2 Ak k_b Re[ i M_a(k) conj(rho(k)) ] , M(k) = sum_i mu_i exp(i k.r_i)
+                 * (pv_tmp in CP2K ewald_methods_tb). It was missing : the virial
+                 * pressure of PIM systems was wrong and depended on alphaES. */
+                if ( coul->ldip ) {
+                    double MR[3]={0.0,0.0,0.0}, MI[3]={0.0,0.0,0.0}, st[3], kv[3]={kx,ky,kz};
+                    for (ia=0;ia<simu->nion;ia++){
+                        ckria = km->ckria[ik][ia];
+                        skria = km->skria[ik][ia];
+                        for (int a=0;a<3;a++){
+                            MR[a] += ions[ia].muia[a] * ckria;
+                            MI[a] += ions[ia].muia[a] * skria;
+                        }
+                    }
+                    for (int a=0;a<3;a++) st[a] = 2.0 * Ak * ( rhonk_I * MR[a] - rhonk_R * MI[a] );
+                    /* upper triangle, symmetrized */
+                    for (int a=0;a<3;a++){
+                        for (int b=a;b<3;b++){
+                            ttau[a][b] += 0.5 * ( st[a] * kv[b] + st[b] * kv[a] );
+                        }
+                    }
+                }
             }
         }
     } /* omp parallel */
