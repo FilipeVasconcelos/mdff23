@@ -23,5 +23,5 @@ void kardir (double *vx, double *vy, double *vz , double basis[3][3]);
 void dirkar (double *vx, double *vy, double *vz , double basis[3][3]);
 void pbc(double *rxij,double *ryij,double *rzij, double basis[3][3]);
 void info_simuCell(bool ionode,Cell* C);
-void angles_();
+void angles_(double *ang, double (*basis)[3], double *norm);
 #endif /* CELL_H */

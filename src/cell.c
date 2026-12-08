@@ -64,7 +64,7 @@ void lattice(Cell * C)
     }
     // angles (direct)
     double ang[3];
-    angles_(&ang,C->A,C->Anorm);
+    angles_(ang,C->A,C->Anorm);
     for(int i=0;i<3;i++){
         C->ang[i]=ang[i];
     }
@@ -80,7 +80,7 @@ void lattice(Cell * C)
                                 C->A[2][i]*C->A[2][i]);
     }
     // angles ( reciprocal )
-    angles_(&ang,C->B,C->Bnorm);
+    angles_(ang,C->B,C->Bnorm);
     for(int i=0;i<3;i++){
         C->rang[i]=ang[i];
     }
@@ -93,7 +93,7 @@ void lattice(Cell * C)
 }
 
 /******************************************************************************/
-void angles_(double *ang,double basis[3][3], double norm[3]){
+void angles_(double *ang, double (*basis)[3], double *norm){
 
     double radian = 180 / PI; 
     ang[0]=0.0;ang[1]=0.0;ang[2]=0.0;
