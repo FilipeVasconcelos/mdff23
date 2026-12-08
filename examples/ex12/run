@@ -18,7 +18,7 @@ then
 	$EXECP2K -i input_pim.cp2k -o output_pim.cp2k
 	mv SiO2-1.cell SiO2-pos-1.cell
 	xyztoff -i SiO2-pos-1.xyz -o TRAJFF
-	$EXEMDFF control_gr.s > log.gr
+	$EXEMDFF control_gr.s > stdout_gr
 	cd ..
 fi
 
@@ -31,8 +31,8 @@ then
 	cp ../config/mdff/control_gr.s .
 	cp ../config/mdff/control_md.s .
 	cp ../config/mdff/POSFF .
-	$EXEMDFF control_md.s > log.md 
-	$EXEMDFF control_gr.s > log.gr
+	$EXEMDFF control_md.s > stdout_md 
+	$EXEMDFF control_gr.s > stdout_gr
 	cd ..
 fi
 
@@ -41,13 +41,13 @@ cat > plot << eof
 #!/usr/bin/gnuplot -persist
 set multiplot layout 2,2 title "EX12 : Radial Distribution"
 set title "ALL-ALL"
-p 'cp2k/RDFFF' u 1:2 w l title "CP2K",'mdff/RDFFF' u 1:2 w l title "MDFF23"
+p 'cp2k/GRTFF' u 1:2 w l title "CP2K",'mdff/GRTFF' u 1:2 w l title "MDFF23"
 set title "O-O"
-p 'cp2k/RDFFF' u 1:3 w l title "CP2K",'mdff/RDFFF' u 1:3 w l title "MDFF23"
+p 'cp2k/GRTFF' u 1:3 w l title "CP2K",'mdff/GRTFF' u 1:3 w l title "MDFF23"
 set title "O-Si"
-p 'cp2k/RDFFF' u 1:4 w l title "CP2K",'mdff/RDFFF' u 1:4 w l title "MDFF23"
+p 'cp2k/GRTFF' u 1:4 w l title "CP2K",'mdff/GRTFF' u 1:4 w l title "MDFF23"
 set title "Si-Si"
-p 'cp2k/RDFFF' u 1:5 w l title "CP2K",'mdff/RDFFF' u 1:5 w l title "MDFF23"
+p 'cp2k/GRTFF' u 1:5 w l title "CP2K",'mdff/GRTFF' u 1:5 w l title "MDFF23"
 eof
 chmod u+x plot
 ./plot

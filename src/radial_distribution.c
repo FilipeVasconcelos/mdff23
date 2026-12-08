@@ -48,7 +48,7 @@ void info_rdf(bool ionode, RadialInfo* rdf){
         printf("reading configuration from TRAJFF\n");
         printf("number of config. in TRAJFF             = %d \n", rdf->nconf );
         printf("number of points in g(r)                = %d \n", rdf->nbins );
-        printf("save radial distribution function to file RDFFF\n");
+        printf("save radial distribution function to file GRTFF\n");
         putchar('\n');
     }
 }
@@ -70,7 +70,7 @@ int rdf_readtraj(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     fprintf(stderr,"\n");
     fclosep(ionode,fp);
     write_rdf(ionode, simu, simuCell, rdf, types);
-    printf("\nwrite RDFFF\n");
+    printf("\nwrite GRTFF\n");
     return 0;
 }
 
@@ -88,10 +88,10 @@ void write_rdf(bool ionode, Global* simu, Cell* simuCell, RadialInfo* rdf, IonTy
 
     grr=malloc(rdf->nbins*sizeof *grr);
     FILE * fp;
-    fp = fopen ("RDFFF", "w");
+    fp = fopen ("GRTFF", "w");
     if (NULL == fp) {
         pError("opening file :");
-        printf(" %s\n","RDFFF");
+        printf(" %s\n","GRTFF");
         exit(-1);
     }
 
