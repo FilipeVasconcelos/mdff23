@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+#include <lapacke.h>
 #ifdef MPI
 #include <mpi.h>
 #endif
@@ -32,6 +34,7 @@ void init_zeros_ions(size_t nion, Ion* ions){
                 ions[ia].quadia[i][j]=0.0;
                 ions[ia].polia[i][j]=0.0;
                 ions[ia].invepolia[i][j]=0.0;
+                ions[ia].efgia[i][j]=0.0;
             }
             for(size_t o=0;o<MAX_EXTRAPOLATE_ORDER;o++){
                 ions[ia].dipia_ind[o][i]=0.0;
@@ -239,6 +242,13 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         /*  minimum image convention  */
         /***************************************/
         kardir ( &xxx[ia] , &yyy[ia] , &zzz[ia] , simuCell->B ) ;
+        if (typefile == XDATCAR) {
+            /* XDATCAR (vasp 5) : direct coordinates in [0,1[ */
+            xxx[ia] -= floor (xxx[ia]);
+            yyy[ia] -= floor (yyy[ia]);
+            zzz[ia] -= floor (zzz[ia]);
+            continue;
+        }
         xxx[ia] -= nint (xxx[ia]);
         yyy[ia] -= nint (yyy[ia]);
         zzz[ia] -= nint (zzz[ia]);
@@ -250,12 +260,10 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         printheader(fp, simu, simuCell, types, typefile);
 
     }
-    coord%2 ? fprintf(fp,"Cartesian ") : fprintf(fp,"Direct ");
-
-    if (typefile) {
-        fprintf(fp,"configuration = %zu \n",step);
+    if (typefile == XDATCAR) {
+        fprintf(fp,"Direct configuration= %zu \n",step+1);
     } else {
-        fprintf(fp,"\n");
+        coord%2 ? fprintf(fp,"Cartesian \n") : fprintf(fp,"Direct \n");
     }
     for(int ia=0;ia<simu->nion;ia++){
         if (!typefile) {
@@ -265,10 +273,10 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
         }
 
         fprintf(fp,FORMAT_EE(3),xxx[ia],yyy[ia],zzz[ia]);
-        if ( ff > 0) {
+        if ( ff > 0 && typefile != XDATCAR ) {
             fprintf(fp,FORMAT_EE(3),ions[ia].vx,ions[ia].vy,ions[ia].vz);
         }
-        if ( ff > 1) {
+        if ( ff > 1 && typefile != XDATCAR ) {
             fprintf(fp,FORMAT_FF(3),ions[ia].fx,ions[ia].fy,ions[ia].fz);
         }
         fprintf(fp,"\n");
@@ -286,13 +294,60 @@ void write_efall(bool ionode, char* filename, char* opt, Global* simu, Cell* sim
     printheader(fp, simu, simuCell, types, 0);
     fprintf(fp,"       ia type              Ex                  Ey                  Ez\n");
     for(int ia=0;ia<simu->nion;ia++){
-        fprintf(fp,"%8d %2s ",ia,ions[ia].atypia);
+        fprintf(fp,"%8d %2s ",ia+1,ions[ia].atypia);
         for(int i=0;i<3;++i){
-            fprintf(fp,FORMAT_EE(1),ions[ia].efia[i]);
+            fprintf(fp,FORMAT_EE(1),ions[ia].efia[i]*COUL_UNIT);
         }
         fprintf(fp,"\n");
     }
     fclosep(ionode,fp);
+}
+// ****************************************************************************
+/* electric field gradient at ions (V/A^2 in physical units), same columns as */
+/* EFGALL of mdff                                                             */
+void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
+{
+    FILE * fp=fopenp(ionode,filename,opt);
+    printheader(fp, simu, simuCell, types, 0);
+    fprintf(fp,"       ia type             vxx                 vyy                 vzz                 vxy                 vxz                 vyz\n");
+    for(int ia=0;ia<simu->nion;ia++){
+        fprintf(fp,"%8d %2s ",ia+1,ions[ia].atypia);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][0]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[1][1]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[2][2]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][1]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[0][2]*COUL_UNIT);
+        fprintf(fp,FORMAT_EE(1),ions[ia].efgia[1][2]*COUL_UNIT);
+        fprintf(fp,"\n");
+    }
+    fclosep(ionode,fp);
+}
+// ****************************************************************************
+/* principal components of the EFG at ions (NMR), as NMRFF of mdff:          */
+/* eigenvalues sorted as |vxx| <= |vyy| <= |vzz|, eta = (vxx - vyy) / vzz     */
+/* vasp_sign : sign convention of VASP / GULP (- efg)                         */
+void write_nmrff(bool ionode, char* filename, char* opt, Global* simu, Ion* ions, bool vasp_sign)
+{
+    if (!ionode) return;
+    double sgn = vasp_sign ? -1.0 : 1.0;
+    FILE * fp=fopen(filename,opt);
+    fprintf(fp,"#     ia type              vxx              vyy              vzz              eta\n");
+    for(int ia=0;ia<simu->nion;ia++){
+        double v[9], w[3];
+        for(int i=0;i<3;i++) for(int j=0;j<3;j++) v[3*i+j]=sgn*ions[ia].efgia[i][j]*COUL_UNIT;
+        if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',3,v,3,w)!=0) {
+            fprintf(stderr,"ERROR: LAPACKE_dsyev failed in write_nmrff\n");
+            exit(-1);
+        }
+        for(int i=0;i<2;i++){ /* sort by increasing absolute value */
+            int imin=i;
+            for(int j=i+1;j<3;j++) if (fabs(w[j])<fabs(w[imin])) imin=j;
+            double t=w[i]; w[i]=w[imin]; w[imin]=t;
+        }
+        double eta = (w[2]!=0.0) ? (w[0]-w[1])/w[2] : 0.0;
+        fprintf(fp,"%8d  %-3s%17.8f%17.8f%17.8f%17.8f\n",ia+1,ions[ia].atypia,w[0],w[1],w[2],eta);
+    }
+    fclose(fp);
 }
 // ****************************************************************************
 void write_dipff(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions)
@@ -353,11 +408,17 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* i
 
     // HEADER is known at this point//
     size_t size_t_;
-    double double_;
     char  str_[MAX_LEN+1];
     check_fscanf_fp_zu(&size_t_,"reading header (nion) in TRAJFF\n");
     check_fscanf_fp_ss(str_,"reading header (configname) in TRAJFF\n");
-    for (size_t i=0;i<9;i++){ check_fscanf_fp_lf(&double_,"reading header (cell) in TRAJFF\n"); }
+    // the cell of each configuration is read (it changes in NPT trajectories)
+    for (int i=0;i<3;i++){
+        for (int j=0;j<3;j++){
+            check_fscanf_fp_lf(&simuCell->A[i][j],"reading header (cell) in TRAJFF\n");
+        }
+    }
+    lattice(simuCell);
+    simu->rhoN=(double)simu->nion * simuCell->inveOmega;
     check_fscanf_fp_zu(&size_t_,"reading header (ntype) in TRAJFF\n");
     for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_ss(str_,"reading header (atypit) in TRAJFF\n");}
     for (size_t it=0;it<simu->ntype;it++) { check_fscanf_fp_zu(&size_t_,"reading header (nionit) in TRAJFF\n");}

@@ -1,0 +1,40 @@
+#!/bin/bash
+# ====================================================
+# Example 11 : random SiO2 structures + short RI and PIM equilibrations
+# (same calculations as mdff/examples/ex11/run)
+export OMP_NUM_THREADS=2
+exemdff23=mdff23.x
+bin=$(dirname "$(readlink -f "$0")")/../../bin
+nstruct=5
+# ====================================================
+pwds=$PWD
+dir1=random_structs
+dir2=md_runs
+rm -rf $dir1 ; mkdir -p $dir1
+cp config/control_stochio.s $dir1/
+cd $dir1
+for i in $(seq 1 $nstruct)
+do
+    ${bin}/random_struct+stochio -s 102 -f 102 -t $i
+done
+cd $pwds
+rm -rf $dir2 ; mkdir -p $dir2
+cd $dir2
+for i in $(seq 1 $nstruct)
+do
+    mkdir -p rPOSFF.randomPY.$i
+    cd rPOSFF.randomPY.$i
+    cp ${pwds}/config/control_RI.s ${pwds}/config/control_PIM.s .
+    cp ${pwds}/${dir1}/POSFF.randomPY.$i POSFF.start
+    cp POSFF.start POSFF
+    for pot in RI PIM
+    do
+        echo "structure $i : NVE 2500K $pot"
+        $exemdff23 control_${pot}.s > log_${pot}
+        mkdir -p NVE_2500K_${pot}_rescaling
+        mv OSZIFF log_${pot} NVE_2500K_${pot}_rescaling/
+        cp CONTFF NVE_2500K_${pot}_rescaling/
+        cp CONTFF POSFF
+    done
+    cd ..
+done

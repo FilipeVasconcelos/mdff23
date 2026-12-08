@@ -48,6 +48,8 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     double u_lj,u_bhmftd,u_coul,u_pol;
     double e_kin,e_nvt,csvr_conint;
     u_lj=thermo->u_lj;
+    // long range (tail) correction of the lennard-jones energy, as in mdff
+    if (field->lnmlj) u_lj += field->nmlj->utail;
     u_bhmftd=thermo->u_bhmftd;
     u_coul=thermo->u_coul;
     u_pol=thermo->u_pol;
@@ -87,12 +89,21 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
         temp_r      *= (double) simu->nion;
     }
 
+    /* long range (tail) correction of the lennard-jones virial (GPa), as in mdff :
+       it enters the total pressure, like utail enters u_tot, but not Pvirvdw */
+    double ptail = 0.0;
+    if (field->lnmlj) ptail = field->nmlj->ptail;
+
     double pvir_nb, pvir_tot;
     pvir_nb  = pvir_lj + pvir_bhmftd;
-    pvir_tot = pvir_nb + pvir_coul; 
+    pvir_tot = pvir_nb + pvir_coul + ( simu->lreducedN ? ptail / (double) simu->nion : ptail );
     
     //double temp_r    = calc_temp(simu->nion, e_kin) * (double) simu->nion ;
-    double pressure  = ( (double) simu->nion * pvir_tot + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU ) / PRESS_UNIT;
+    /* P = P_vir + N kB T / V  (GPa). The virial pressures stored in thermo
+     * are already in GPa (tau * inveOmegaPU) and extensive quantities,
+     * so use them before the lreducedN scaling. */
+    double pressure  = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul + ptail )
+                     + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU;
     thermo->pressure = pressure;
 
     double iso;
@@ -189,7 +200,8 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
                 fprintf(fp,OSZHEADER);
                 BSEPF(fp);
             }
-            fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,time,e_tot,e_kin,u_tot,u_nb,u_coul);
+            /* U_coul column = Coulomb + polarisation (as mdff), so that Utot = U_nb + U_coul */
+            fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,time,e_tot,e_kin,u_tot,u_nb,u_coul+u_pol);
             fprintf(fp,"%7d"FORMAT_ee(6)"\n",istep,temp_r,pressure,pvir_nb,pvir_coul,simuCell->Omega,h_tot);
             oszcall+=1;
         }

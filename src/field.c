@@ -193,7 +193,7 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         start_timer(simu->timers,COUL);
         multipole_ES(ionode,simu,simuCell,ions,types,field, thermo, &dummy, ef,
     //          forces stress    ef    efg   dir   rec  inpim  update_sf               
-                true,  true,  true, false, true, true, false, true);
+                true,  true,  true, field->coul->doefg, true, true, false, true);
         mesure_time(simu->timers,COUL);
         copyCoulInfo(save_info,field->coul);
 #ifdef DEBUG_CONGIG_FIELD_COUL
@@ -208,6 +208,10 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
             }
         }
         write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
+        if (field->coul->doefg) {
+            write_efgall(ionode, "EFGALL", "w", simu, simuCell, types, ions);
+            write_nmrff(ionode, "NMRFF", "w", simu, ions, field->coul->lefg_vasp_sign);
+        }
         free(ef);
     }
 #ifdef DEBUG_ENGFORCE

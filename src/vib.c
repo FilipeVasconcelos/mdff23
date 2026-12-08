@@ -1,0 +1,363 @@
+/******************************************************************************/
+/* vibrational analysis of a configuration (ISCFF) :                          */
+/*   vib      : hessian, eigenvalues (EIGFF), dos (DOSFF), modes (VECTFF)     */
+/*   vib+dos  : dos from (nkphon+1)^3 k-points (DOSKFF)                       */
+/*   vib+band : phonon band along a path ks -> kf (DOSKFF)                    */
+/* same methods and outputs as vib.f90 in mdff (Fortran)                      */
+/* frequencies are sqrt(eigenvalues) of the force constant matrix (no mass)   */
+/******************************************************************************/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <lapacke.h>
+#include "io.h"
+#include "constants.h"
+#include "config.h"
+#include "cell.h"
+#include "field.h"
+#include "nmlj.h"
+#include "vib.h"
+
+/******************************************************************************/
+void init_vib(bool ionode, char* filename, VibInfo* vib){
+
+    // default values (same as mdff vib_default_tag)
+    vib->vibcalc=0;
+    vib->nconf=0;
+    vib->resdos=0.0;
+    vib->omegamax=0.0;
+    vib->ncell=0;
+    vib->nkphon=0;
+    vib->lwrite_vectff=false;
+    strcpy(vib->path,"G-X");
+    for (int i=0;i<3;i++) { vib->ks[i]=0.0; vib->kf[i]=0.0; }
+
+    char buffer[MAX_LEN+1];
+    char vibcalc[MAX_LEN+1];
+    FILE* fp=fopenp(ionode, filename,"r");
+    while (EOF != fscanf(fp, "%s\n", buffer)) {
+        if (strcmp(buffer,"vibcalc") == 0 ) {
+            if (fscanf(fp,"%s",vibcalc)==EOF) { pErrorVar("reading variable %s\n","vibcalc"); exit(1); }
+            if      (strcmp(vibcalc,"vib")     ==0) vib->vibcalc=0;
+            else if (strcmp(vibcalc,"vib+dos") ==0) vib->vibcalc=1;
+            else if (strcmp(vibcalc,"vib+band")==0) vib->vibcalc=2;
+            else {
+                pErrorVar("vibcalc %s not allowed (vib, vib+dos, vib+band)\n",vibcalc);
+                exit(1);
+            }
+        }
+        if (strcmp(buffer,"path") == 0 ) {
+            if (fscanf(fp,"%s",vib->path)==EOF) { pErrorVar("reading variable %s\n","path"); exit(1); }
+        }
+        if (strcmp(buffer,"ks") == 0 ) {
+            if (fscanf(fp,"%lf %lf %lf",&vib->ks[0],&vib->ks[1],&vib->ks[2])!=3) { pErrorVar("reading variable %s\n","ks"); exit(1); }
+        }
+        if (strcmp(buffer,"kf") == 0 ) {
+            if (fscanf(fp,"%lf %lf %lf",&vib->kf[0],&vib->kf[1],&vib->kf[2])!=3) { pErrorVar("reading variable %s\n","kf"); exit(1); }
+        }
+        read_int(ionode,fp,buffer,"nconf",&vib->nconf);
+        read_double(ionode,fp,buffer,"resdos",&vib->resdos);
+        read_double(ionode,fp,buffer,"omegamax",&vib->omegamax);
+        read_int(ionode,fp,buffer,"ncell",&vib->ncell);
+        read_int(ionode,fp,buffer,"nkphon",&vib->nkphon);
+        read_bool(ionode,fp,buffer,"lwrite_vectff",&vib->lwrite_vectff);
+    }
+    fclosep(ionode,fp);
+
+    if (vib->resdos <= 0.0) { pError("vib : resdos must be > 0\n"); exit(1); }
+    if (vib->nconf  <= 0  ) { pError("vib : nconf must be > 0\n"); exit(1); }
+    if (vib->vibcalc>0 && vib->ncell <= 0)  { pError("vib : ncell must be > 0 (vib+dos, vib+band)\n"); exit(1); }
+    if (vib->vibcalc>0 && vib->nkphon <= 1) { pError("vib : nkphon must be > 1 (vib+dos, vib+band)\n"); exit(1); }
+    vib->pandos = (int) ( vib->omegamax / vib->resdos ) + 1;
+    info_vib(ionode, vib);
+}
+
+/******************************************************************************/
+void info_vib(bool ionode, VibInfo* vib){
+    if (ionode) {
+        char* label[3]={"vib","vib+dos","vib+band"};
+        printlabel(true, "Vibrational analysis");
+        printf("vibcalc                                 = %s\n", label[vib->vibcalc]);
+        printf("number of config. in ISCFF              = %d\n", vib->nconf);
+        printf("resolution of the dos (resdos)          = %f\n", vib->resdos);
+        printf("maximum frequency (omegamax)            = %f\n", vib->omegamax);
+        printf("number of bins                          = %d\n", vib->pandos);
+        if (vib->vibcalc>0) {
+            printf("ncell                                   = %d\n", vib->ncell);
+            printf("nkphon                                  = %d\n", vib->nkphon);
+        }
+        if (vib->vibcalc==2) {
+            printf("path %s : %f %f %f -> %f %f %f\n", vib->path,
+                   vib->ks[0],vib->ks[1],vib->ks[2],vib->kf[0],vib->kf[1],vib->kf[2]);
+        }
+        putchar('\n');
+    }
+}
+
+/******************************************************************************/
+/* pairs within the cutoff : nearest image vector and 3x3 block of hessian    */
+typedef struct {
+    int ia, ja;
+    double r[3];
+    double h[3][3];   /* d2U / dr_ia dr_ja */
+} HessPair;
+
+/* hessian of the n-m lennard-jones potential (as mdff hessian)               */
+/* layout of hess (n = 3 nion) : x of ion ia at ia, y at nion+ia, z at 2nion+ia */
+static void hessian(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
+                    double* hess, HessPair** ppairs, size_t* npairs){
+
+    size_t nion = simu->nion;
+    size_t n = 3*nion;
+    NmljInfo* nmlj = field->nmlj;
+    for (size_t k=0;k<n*n;k++) hess[k]=0.0;
+
+    double (*rd)[3] = malloc(nion*sizeof(*rd));
+    for (size_t ia=0;ia<nion;ia++){
+        rd[ia][0]=ions[ia].rx; rd[ia][1]=ions[ia].ry; rd[ia][2]=ions[ia].rz;
+        kardir(&rd[ia][0],&rd[ia][1],&rd[ia][2],simuCell->B);
+    }
+    size_t cap = 1024, np = 0;
+    HessPair* pairs = malloc(cap*sizeof(*pairs));
+
+    for (size_t ia=0;ia<nion;ia++){
+        for (size_t ja=ia+1;ja<nion;ja++){
+            double r[3] = { rd[ia][0]-rd[ja][0], rd[ia][1]-rd[ja][1], rd[ia][2]-rd[ja][2] };
+            pbc(&r[0],&r[1],&r[2],simuCell->A);
+            double rijsq = r[0]*r[0]+r[1]*r[1]+r[2]*r[2];
+            if (rijsq >= simu->cutsrsq) continue;
+            int p1 = ions[ia].typia;
+            int p2 = ions[ja].typia;
+            double p = nmlj->plj[p1][p2], q = nmlj->qlj[p1][p2];
+            double sr = sqrt(nmlj->sigsq[p1][p2]/rijsq);
+            double c1 = ( nmlj->fc[p1][p2] / nmlj->sigsq[p1][p2] ) *
+                        ( (p+2.0)*pow(sr,p+4.0) - (q+2.0)*pow(sr,q+4.0) );
+            double c2 = nmlj->fc[p1][p2] * ( pow(sr,q+2.0) - pow(sr,p+2.0) );
+            double h[3][3];
+            for (int a=0;a<3;a++){
+                for (int b=0;b<3;b++){
+                    h[a][b] = r[a]*r[b]*c1 + ( a==b ? c2 : 0.0 );
+                    hess[(a*nion+ia)*n + b*nion+ja] = h[a][b];
+                    hess[(b*nion+ja)*n + a*nion+ia] = h[a][b];
+                }
+            }
+            if (np+2 > cap) { cap*=2; pairs=realloc(pairs,cap*sizeof(*pairs)); }
+            /* both orders (ia,ja) and (ja,ia) */
+            pairs[np].ia=ia; pairs[np].ja=ja;
+            pairs[np+1].ia=ja; pairs[np+1].ja=ia;
+            for (int a=0;a<3;a++){
+                pairs[np].r[a]=r[a]; pairs[np+1].r[a]=-r[a];
+                for (int b=0;b<3;b++){ pairs[np].h[a][b]=h[a][b]; pairs[np+1].h[a][b]=h[b][a]; }
+            }
+            np+=2;
+        }
+    }
+    /* diagonal blocks : - sum of the off diagonal ones */
+    for (size_t ia=0;ia<nion;ia++){
+        for (int a=0;a<3;a++){
+            for (int b=0;b<3;b++){
+                double t=0.0;
+                for (size_t ja=0;ja<nion;ja++){
+                    if (ja==ia) continue;
+                    t += hess[(a*nion+ia)*n + b*nion+ja];
+                }
+                hess[(a*nion+ia)*n + b*nion+ia] = -t;
+            }
+        }
+    }
+    free(rd);
+    *ppairs=pairs;
+    *npairs=np;
+}
+
+/******************************************************************************/
+/* 3 ntype x 3 ntype matrix at k (as band and doskpt in mdff) :                */
+/* D(k) = - 2/nion sum_{ia,ja} H_ia,ja sin^2(k.r_ij/2)                        */
+static void dyn_matrix_k(Global* simu, Ion* ions, HessPair* pairs, size_t npairs,
+                         double kx, double ky, double kz, int nt, double* D){
+    int n = 3*nt;
+    for (int k=0;k<n*n;k++) D[k]=0.0;
+    for (size_t ip=0;ip<npairs;ip++){
+        HessPair* P = &pairs[ip];
+        double kr = kx*P->r[0] + ky*P->r[1] + kz*P->r[2];
+        double s = sin(0.5*kr); s*=s;
+        int si = 3*ions[P->ia].typia;
+        int sj = 3*ions[P->ja].typia;
+        for (int a=0;a<3;a++)
+            for (int b=0;b<3;b++)
+                D[(si+a)*n + sj+b] += P->h[a][b] * s;
+    }
+    for (int k=0;k<n*n;k++) D[k] *= -2.0/((double) simu->nion);
+}
+
+/******************************************************************************/
+void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, VibInfo* vib){
+
+    if (!field->lnmlj || field->lcoulombic || field->lbhmft || field->lbhmftd) {
+        pError("vib : only n-m lennard-jones potentials are implemented (as in mdff)\n");
+        exit(1);
+    }
+    size_t nion = simu->nion;
+    size_t n = 3*nion;
+    int nt = (int) simu->ntype;
+    int nbin = vib->pandos + 2; /* bins 0 .. pandos+1 */
+    double* hess = malloc(n*n*sizeof(*hess));
+    double* deig = malloc(n*sizeof(*deig));
+    int* dostab    = calloc(nbin,sizeof(*dostab));
+    int* dostabtot = calloc(nbin,sizeof(*dostabtot));
+    long (*dostabk)[3*NTYPEMAX+1] = calloc(nbin,sizeof(*dostabk));
+    size_t nk = 0;
+
+    FILE *feig=NULL, *fvect=NULL, *fdos=NULL;
+    if (ionode && vib->vibcalc==0) {
+        feig =fopen("EIGFF","w");
+        fdos =fopen("DOSFF","w");
+        fvect=fopen("VECTFF","w");
+        fprintf(fvect,"       #rx               ry             dx              dy              rx              rz              dx             dz              ry              rz              dy             dz           eigenvalue\n");
+    }
+    io_node printf("hessian dimension %zu x %zu\n",n,n);
+
+    FILE* fp=fopenp(ionode, "ISCFF","r");
+    for (int ic=0;ic<vib->nconf;ic++){
+        io_node printf("read config %d\n",ic+1);
+        read_next_traj(ionode, fp, simu, simuCell, ions);
+        HessPair* pairs; size_t npairs;
+        hessian(simu, simuCell, ions, field, hess, &pairs, &npairs);
+
+        if (vib->vibcalc==0) {
+            io_node printf("start diagonalization\n");
+            lapack_int info = LAPACKE_dsyev(LAPACK_ROW_MAJOR,'V','U',(lapack_int) n,hess,(lapack_int) n,deig);
+            if (info != 0) {
+                pErrorVar("vib : improper termination of dsyev info = %d\n",(int) info);
+                exit(1);
+            }
+            io_node printf("hessian diagonalisation ok\n");
+            if (ionode) for (size_t im=0;im<n;im++) fprintf(feig,"%24.10f\n",deig[im]);
+            for (int i=0;i<nbin;i++) dostab[i]=0;
+            /* the 3 first modes are the translations */
+            for (size_t i=3;i<n;i++){
+                int ka = (int) ( sqrt(deig[i]) / vib->resdos ) + 1;
+                if (ka > vib->pandos+1 || ka < 0) {
+                    pErrorVar("vib : out of bound in dostab %zu %d %d %f (increase omegamax)\n",i,ka,vib->pandos+1,deig[i]);
+                    exit(1);
+                }
+                dostab[ka]++;
+                dostabtot[ka]++;
+            }
+            dostab[0]=3;
+            dostabtot[0]+=3;
+            if (ionode) {
+                for (int i=0;i<nbin;i++){
+                    fprintf(fdos,"%16.8f%16.8f%16.8f\n", i*vib->resdos,
+                            dostab[i]   /(3.0*nion*vib->resdos),
+                            dostabtot[i]/(3.0*nion*vib->resdos*(ic+1)));
+                }
+                fprintf(fdos,"\n\n");
+            }
+            io_node printf("dos ok\n");
+            if (ionode && vib->lwrite_vectff) {
+                /* eigenvector im is the column im of hess (row major) */
+                for (size_t im=0;im<n;im++){
+                    for (size_t ja=0;ja<nion;ja++){
+                        double dx=hess[ja*n+im], dy=hess[(nion+ja)*n+im], dz=hess[(2*nion+ja)*n+im];
+                        fprintf(fvect,"%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f%16.8f\n",
+                                ions[ja].rx,ions[ja].ry,dx,dy,
+                                ions[ja].ry,ions[ja].rz,dy,dz,
+                                ions[ja].rx,ions[ja].rz,dx,dz,deig[im]);
+                    }
+                    fprintf(fvect,"\n\n");
+                }
+            }
+        }
+
+        if (vib->vibcalc==2) {
+            /* band : nkphon points from ks to kf (units of the reciprocal
+               lattice of the conventional cell : x ncell) */
+            FILE* fk = NULL;
+            if (ionode) fk=fopen("DOSKFF","w");
+            io_node printf("path %s generated\n",vib->path);
+            int m = 3*nt;
+            double* D = malloc(m*m*sizeof(*D));
+            double* w = malloc(m*sizeof(*w));
+            for (int ik=0;ik<vib->nkphon;ik++){
+                double f[3];
+                for (int a=0;a<3;a++) f[a] = vib->ks[a] + ik*(vib->kf[a]-vib->ks[a])/(vib->nkphon-1);
+                double kc[3];
+                for (int a=0;a<3;a++)
+                    kc[a] = 2.0*PI*vib->ncell*( f[0]*simuCell->B[0][a] + f[1]*simuCell->B[1][a] + f[2]*simuCell->B[2][a] );
+                dyn_matrix_k(simu, ions, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
+                lapack_int info = LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w);
+                if (info != 0) { pErrorVar("vib band : dsyev info = %d\n",(int) info); exit(1); }
+                if (ionode) {
+                    fprintf(fk,"%7d%12.4f%12.4f%12.4f",ik+1,f[0],f[1],f[2]);
+                    for (int a=0;a<m;a++) fprintf(fk,"%18.6f",(w[a]<0.0)?-sqrt(-w[a]):sqrt(w[a]));
+                    fprintf(fk,"\n");
+                }
+            }
+            free(D); free(w);
+            if (ionode) fclose(fk);
+            io_node printf("band ok\n");
+        }
+
+        if (vib->vibcalc==1) {
+            /* dos from a (nkphon+1)^3 mesh of the reciprocal cell (x ncell) */
+            int nkp = vib->nkphon;
+            nk = (size_t)(nkp+1)*(nkp+1)*(nkp+1);
+            io_node printf("generate k-points : %zu\n",nk);
+            int m = 3*nt;
+            #pragma omp parallel
+            {
+                double* D = malloc(m*m*sizeof(*D));
+                double* w = malloc(m*sizeof(*w));
+                long (*loc)[3*NTYPEMAX+1] = calloc(nbin,sizeof(*loc));
+                #pragma omp for schedule(dynamic,64)
+                for (size_t ik=0;ik<nk;ik++){
+                    int nx = ik / ((nkp+1)*(nkp+1));
+                    int ny = (ik / (nkp+1)) % (nkp+1);
+                    int nz = ik % (nkp+1);
+                    double f[3] = { (double) nx/nkp, (double) ny/nkp, (double) nz/nkp };
+                    double kc[3];
+                    for (int a=0;a<3;a++)
+                        kc[a] = 2.0*PI*vib->ncell*( f[0]*simuCell->B[0][a] + f[1]*simuCell->B[1][a] + f[2]*simuCell->B[2][a] );
+                    dyn_matrix_k(simu, ions, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
+                    if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w) != 0) {
+                        fprintf(stderr,"ERROR : vib dos : dsyev failed\n");
+                        exit(1);
+                    }
+                    for (int a=0;a<m;a++){
+                        if (w[a] < 0.0) continue;
+                        int ka = (int) ( sqrt(w[a]) / vib->resdos ) + 1;
+                        if (ka > vib->pandos+1) {
+                            fprintf(stderr,"ERROR : vib dos : out of bound (increase omegamax) %f\n",sqrt(w[a]));
+                            exit(1);
+                        }
+                        loc[ka][0]++;
+                        loc[ka][a+1]++;
+                    }
+                }
+                #pragma omp critical
+                {
+                    for (int i=0;i<nbin;i++) for (int a=0;a<=m;a++) dostabk[i][a]+=loc[i][a];
+                }
+                free(D); free(w); free(loc);
+            }
+        }
+        free(pairs);
+    }
+    fclosep(ionode,fp);
+
+    if (vib->vibcalc==1 && ionode) {
+        FILE* fk=fopen("DOSKFF","w");
+        for (int i=0;i<nbin;i++){
+            fprintf(fk,"%16.8f",i*vib->resdos);
+            for (int a=0;a<=3*nt;a++) fprintf(fk,"%16.8f",dostabk[i][a]/(3.0*nk*vib->resdos*vib->nconf));
+            fprintf(fk,"\n");
+        }
+        fprintf(fk,"\n\n");
+        fclose(fk);
+        printf("dos (k) ok\n");
+    }
+    if (ionode && vib->vibcalc==0) { fclose(feig); fclose(fdos); fclose(fvect); }
+    free(hess); free(deig); free(dostab); free(dostabtot); free(dostabk);
+}

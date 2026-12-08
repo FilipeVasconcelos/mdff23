@@ -3,7 +3,7 @@
 EXECP2K=cp2k
 EXEMDFF=mdff23.x
 
-cp2k=false
+cp2k=true
 mdff=true
 
 if $cp2k
@@ -12,13 +12,12 @@ then
 	rm -rf cp2k
 	mkdir -p cp2k
 	cd cp2k
-	cp ../config/cp2k/control_gr.s .
+	cp ../config/mdff/control_gr.s .
 	cp ../config/cp2k/input_pim.cp2k .
 	cp ../config/cp2k/*.POT .
 	$EXECP2K -i input_pim.cp2k -o output_pim.cp2k
-	mv SiO2-1.cell SiO2-pos-1.cell
 	xyztoff -i SiO2-pos-1.xyz -o TRAJFF
-	$EXEMDFF control_gr.s > log.gr
+	$EXEMDFF control_gr.s > stdout_gr
 	cd ..
 fi
 
@@ -31,8 +30,8 @@ then
 	cp ../config/mdff/control_gr.s .
 	cp ../config/mdff/control_md.s .
 	cp ../config/mdff/POSFF .
-	$EXEMDFF control_md.s > log.md 
-	$EXEMDFF control_gr.s > log.gr
+	$EXEMDFF control_md.s > stdout_md 
+	$EXEMDFF control_gr.s > stdout_gr
 	cd ..
 fi
 

@@ -1,0 +1,18 @@
+ex11 : Generating 5 random configurations of SiO2 with 102 atoms and
+       executing a short equilibration run for each of them
+       (NVE ~ 1 ps rigid ions, then 1 ps polarizable ions, 2500 K, rescaling)
+       same parameters and methods as mdff/examples/ex11
+
+- bin/random_struct+stochio : number of ions per element (bin/stochio.py,
+  port of calc='stochio' of mdff) and random positions in the cubic box
+  at the density of control_stochio.s (bin/random_struct.py --random).
+- config/control_RI.s and control_PIM.s are the controls that mdff builds
+  from control_template.F and quench.config (gen_quench_controls) :
+  nve-vv, 2000 steps of 0.5 fs, rescaling every 10 steps during 1800 steps,
+  BMHFTD + Ewald (epsw 1e-4), PIM scf_kO_subspace (Kirill Okhotnikov, 2014; old scf_kO_v4_1 / scfkOv4), aspc 4.
+- the PIM run starts from the last configuration of the RI run (CONTFF),
+  with new velocities at 2500 K, as in mdff (no full restart).
+
+Check against mdff (same random structure, PIM static on the same
+configuration) : Utot -4303.0476 eV in both, Pvir identical, the SCF
+converges in 12 iterations with the same rmsd (6.152e-07).

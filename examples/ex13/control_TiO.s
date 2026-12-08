@@ -78,20 +78,20 @@ pol_damp_b 1 1 1 4.74888
 pol_damp_c 1 1 1 2.227
 pol_damp_k 1 1 1 4
 
-# Oxygen  O-Ti
+# O polarized by Ti
 lpoldamping 1 1 0 true
 pol_damp_b 1 1 0 3.90122
 pol_damp_c 1 1 0 2.13327
 pol_damp_k 1 1 0 4
 
-# Oxygen  Ti-O
+# Ti polarized by O
 lpoldamping 0 0 1 true
 pol_damp_b 0 0 1 3.90122
 pol_damp_c 0 0 1 -1.90330
 pol_damp_k 0 0 1 4
 
-# Oxygen  Ti-Ti
-lpoldamping 1 1 1 false
+# Ti-Ti (was "1 1 1 false", which switched off the O-O damping)
+lpoldamping 0 0 0 false
 
 
 

@@ -1,0 +1,7 @@
+#!/bin/bash
+# rho <e_IS> <P_IS> from the log_opt_* files of a previous ./run
+for f in $(ls log_opt_* | sort)
+do
+    density=${f#log_opt_}
+    grep "U = " ${f} | awk -v d=${density} '{u+=$3;p+=$9;n++} END{if(n>0) printf "%s %12.6f %12.6f\n",d,u/n,p/n}'
+done

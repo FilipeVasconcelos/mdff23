@@ -46,6 +46,19 @@ double dmin3(double a,double b,double c){
     return dmin(dmin(a,b),c);
 }
 /******************************************************************************/
+/* Moore-Penrose pseudo-inverse of a symmetric 3x3 matrix (in place) */
+int pinvsym3x3(double A[3][3]){
+    double V[9], w[3], emax=0.0;
+    for (int i=0;i<3;i++) for (int j=0;j<3;j++) V[3*i+j]=0.5*(A[i][j]+A[j][i]);
+    if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'V','U',3,V,3,w)!=0) return 2;
+    for (int k=0;k<3;k++) if (fabs(w[k])>emax) emax=fabs(w[k]);
+    for (int i=0;i<3;i++) for (int j=0;j<3;j++) {
+        A[i][j]=0.0;
+        for (int k=0;k<3;k++) if (fabs(w[k])>1e-12*emax) A[i][j]+=V[3*i+k]*V[3*j+k]/w[k];
+    }
+    return 0;
+}
+/******************************************************************************/
 int invertmatrix3x3(double A[3][3]){
     int n = 3;
     int nn= n*n;
@@ -53,9 +66,17 @@ int invertmatrix3x3(double A[3][3]){
     double WORK[9];
     int ipiv[3];
 
+    double S[3][3];
+    for (int i=0;i<3;i++) for (int j=0;j<3;j++) S[i][j]=A[i][j];
     dgetrf_(&n,&n,A[0],&n,ipiv,&ierr);
     if (ierr<0) {
         return 1;
+    }
+    if (ierr>0) {
+        /* singular matrix (e.g. polarizability only along x):
+           use the pseudo-inverse on the non-zero eigen-subspace */
+        for (int i=0;i<3;i++) for (int j=0;j<3;j++) A[i][j]=S[i][j];
+        return pinvsym3x3(A);
     }
     dgetri_(&n,A[0],&n,ipiv,WORK,&nn,&ierr);
     if (ierr<0) {
@@ -83,10 +104,7 @@ double box_muller(double mean, double sigma) {
     double C,U,V,R;
     U=randD();
     V=randD();
-    /*while ( (U==0.0) || (V==0.0)) {
-        U=randD();
-        V=randD();
-    }*/
+    while ( U==0.0 ) U=randD(); /* avoid log(0) */
     R = sqrt( -2.0 * log(U));
     C = cos ( 2.0 * PI * V );
     return mean + R * C * sigma;

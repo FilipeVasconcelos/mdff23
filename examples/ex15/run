@@ -1,0 +1,81 @@
+#!/bin/bash
+# ====================================================
+# user settings
+export OMP_NUM_THREADS=1
+description="NVE BKS Potential SiO2" 
+exedl_poly=/home/filipe/dev/dl_poly/execute/DLPOLY.X
+exemdff23=mdff23.x
+execp2k=cp2k
+dl_poly=true
+mdff=true
+cp2k=true
+# ====================================================
+rootexample=${PWD}
+example=${description%:*}
+echo "----------------------------------------------------------"
+echo -e ${description} 
+echo "----------------------------------------------------------"
+for code in dl_poly mdff cp2k
+do
+    if ${!code}
+    then
+        exe=exe${code}
+        echo "running ${code} test ${example}"
+        rm -rf ${code} 
+        mkdir -p ${code}
+        cd ${code}
+        if [ ${code} == "dl_poly" ]
+        then
+            cp ${rootexample}/config/CONFIG .
+            cp ${rootexample}/config/CONTROL .
+            cp ${rootexample}/config/FIELD .
+            ${!exe}
+            nn=129
+            tail -n +3 RDFDAT | head -n $nn > OO.tmp
+            tail -n +3 RDFDAT | head -n $((nn*2)) | tail -n $nn > OSi.tmp
+            tail -n +3 RDFDAT | tail -n $nn > SiSi.tmp
+            cat OO.tmp > RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
+            cat OSi.tmp >> RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
+            cat SiSi.tmp >> RDFDAT.tmp
+            echo "" >> RDFDAT.tmp; echo "" >> RDFDAT.tmp
+        fi
+        if [ ${code} == "mdff" ]
+        then
+    	    cp ${rootexample}/config/control_* .
+    	    cp ${rootexample}/config/POSFF .
+    	    $exemdff23 control_md.s > stdout_md
+    	    $exemdff23 control_gr.s > stdout_gr
+        fi
+        if [ ${code} == "cp2k" ]
+        then
+    	    cp ${rootexample}/config/control_gr_cp2k* .
+    	    cp ${rootexample}/config/*.POT .
+    	    cp ${rootexample}/config/input.cp2k .
+    	    $execp2k -i input.cp2k -o output.cp2k
+            xyztoff -i SiO2_BKS-1.xyz -o TRAJFF
+    	    $exemdff23 control_gr_cp2k.s > stdout_gr
+        fi
+        cd ..
+    fi
+done
+
+grep "job start" dl_poly/OUTPUT | tail -n 1 | awk '{printf("INFO: elapsed time DLPOLY %f\n",$7)}'
+grep "CP2K" cp2k/output.cp2k | tail -n 1 |awk '{printf("INFO: elapsed time CP2K %lf\n",$NF)}'
+grep "Total Elapsed time" mdff/stdout_md | awk '{printf("INFO: elapsed time MDFF %f\n",$5)}'
+cat > plot << eof
+#!/usr/bin/gnuplot -persist
+set multiplot layout 2,2 title "EX05 : Radial Distribution NVE BKS Potential SiO2"
+set title "ALL-ALL"
+p 'mdff/GRTFF' u 1:2 w l title "MDFF",'cp2k/GRTFF' u 1:2 w l title "CP2K"
+set title "O-O"
+p 'dl_poly/RDFDAT.tmp' index 0 u 1:2 title 'DL\_POLY' w l ,'mdff/GRTFF' u 1:3 title 'MDFF' w l,'cp2k/GRTFF' u 1:3 w l title "CP2K"
+set title "O-Si"
+p 'dl_poly/RDFDAT.tmp' index 1 u 1:2 title 'DL\_POLY' w l ,'mdff/GRTFF' u 1:4 title 'MDFF' w l,'cp2k/GRTFF' u 1:4 w l title "CP2K"
+set title "Si-Si"
+p 'dl_poly/RDFDAT.tmp' index 2 u 1:2 title 'DL\_POLY' w l ,'mdff/GRTFF' u 1:5 title 'MDFF' w l,'cp2k/GRTFF' u 1:5 w l title "CP2K"
+eof
+chmod u+x plot
+./plot
+

@@ -34,6 +34,8 @@ void copyCoulInfo(CoulInfo source, CoulInfo* destination)
     destination->ldmp=source.ldmp;
     destination->lqua=source.lqua;
     destination->lpim=source.lpim;
+    destination->doefg=source.doefg;
+    destination->lefg_vasp_sign=source.lefg_vasp_sign;
 }
 
 
@@ -67,7 +69,11 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     }
 
 
+    coul->doefg=false;
+    coul->lefg_vasp_sign=false;
     while (EOF != fscanf(fp, "%s\n", buffer)) {
+        read_bool(ionode,fp,buffer,"doefg",&coul->doefg);
+        read_bool(ionode,fp,buffer,"lefg_vasp_sign",&coul->lefg_vasp_sign);
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);
         // dipole on type
         if (strcmp(buffer,"dipit") == 0 ) {

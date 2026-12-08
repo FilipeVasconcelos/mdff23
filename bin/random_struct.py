@@ -124,11 +124,12 @@ if args.fcc :
                 noeuds.append(((i+0.5)/n,j/n,k/n))
                 noeuds.append((i/n,(j+0.5)/n,k/n))
                 noeuds.append((i/n,j/n,(k+0.5)/n))
-random.shuffle(noeuds)
-ia=0
-while len(noeuds)>diff:
-    conf.move(ia,pos=list(noeuds.pop()))
-    ia+=1
+if args.sc or args.fcc :
+    random.shuffle(noeuds)
+    ia=0
+    while len(noeuds)>diff:
+        conf.move(ia,pos=list(noeuds.pop()))
+        ia+=1
 
 conf.write_POSFF('POSFF.'+system)
 print("POSFF."+system+" generated")

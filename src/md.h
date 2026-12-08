@@ -20,9 +20,13 @@ typedef struct MDInfo{
     double        tauTberendsen; /* berendsen thermostat period */
     bool                 lcsvr;  /* Stochastic velocity rescaling                          [default : false] */
     double              taucsvr; /* CSVR thermostat period */
+    double            annealing; /* quench : v *= annealing at each step (as in mdff) [default : 1.0] */
     int                 egrator; /* int version of integrator */
     bool              lleapequi; /* true if integrator == nve-lf and nequil > 0 */
     bool        rescale_allowed;
+    bool         lwrite_restart; /* write RESTART at the end of the run (as in mdff)      */
+    bool           full_restart; /* start from RESTART instead of POSFF velocities         */
+    int            istep_offset; /* steps already done before a restart                   */
     //int  yosh_allowed[ALLWD_YOSH_PARAM]; 1 3 5 6 7 9 
     char allwd_integrator[SIZE_ALLOWED_INTEGRATOR][MAX_LEN+1];
     int  allwd_rescale_integrator[SIZE_ALLOWED_RESCALE_INTEGRATOR];
@@ -36,6 +40,11 @@ typedef struct MDInfo{
     int                   nhc_n; /* length of the Nose-Hoover chain */
     double           *vxi,  *xi; /* thermostat coordinates coupled to the particules */
     double          *vxib, *xib; /* barostat coordinates coupled to the volume */
+    /*****************************************************************************/
+    /*                 NPT (isotropic, Martyna-Tobias-Klein)                     */
+    /*****************************************************************************/
+    double                press; /* external pressure (input in GPa)             */
+    double               xe, ve; /* barostat : xe = log(V/V0)/3 and its momentum */
 }MDInfo;
 
 

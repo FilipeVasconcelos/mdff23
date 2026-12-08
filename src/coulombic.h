@@ -10,6 +10,8 @@ typedef struct CoulInfo {
     bool ldmp; // has damping
     bool lqua; // has quadrupoles
     bool lpim; // polarizable ion model 
+    bool lefg_vasp_sign; // NMRFF with the sign convention of VASP / GULP (as mdff)
+    bool doefg; // electric field gradient at ions (EFGALL) as doefg in mdff
 } CoulInfo;
 
 /* ****************************************************************************/

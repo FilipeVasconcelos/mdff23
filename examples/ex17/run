@@ -1,0 +1,47 @@
+#!/bin/bash
+# ==========================================================================
+# Example 17 : BMLJ (Kob-Andersen binary Lennard-Jones mixture, A80B20)
+#              reduced units, N = 256 (205 A + 51 B)
+# for each density rho :
+#   1) Berendsen equilibration at T = 1.0 from the FCC lattice (POSFF.FCC
+#      rescaled to rho)
+#   2) NVE production, a configuration stored in TRAJFF every TPERIOD steps
+#   3) inherent structures (LBFGS local minimisation of each TRAJFF config.)
+#      -> is_vs_density.dat : rho  <e_IS>  <P_IS>
+# same example as mdff (fortran) examples/ex17.
+# The original study used 1 000 000 steps per run ; the defaults below are
+# short so the example runs in a few minutes. Override them with e.g.
+#   NEQUIL=1000000 NPROD=1000000 ./run
+# ==========================================================================
+exe=${EXE:-mdff23_RED.x}
+N=256
+NEQUIL=${NEQUIL:-10000}
+NPROD=${NPROD:-10000}
+TPERIOD=${TPERIOD:-1000}
+DENSITIES=${DENSITIES:-$(awk 'BEGIN{for(i=0;i<36;i++) printf "%4.2f ",0.6+i*0.02}')}
+NCONF=$(( NPROD / TPERIOD ))
+
+echo "# rho   <e_IS>   <P_IS>   (${NCONF} inherent structures per density)" > is_vs_density.dat
+for density in ${DENSITIES}
+do
+    cell=$(awk -v n=${N} -v d=${density} 'BEGIN{printf "%.12f",(n/d)^(1.0/3.0)}')
+    echo "rho = ${density}  a = ${cell}"
+    # FCC lattice (direct coordinates) in a cubic box of side a
+    awk -v a=${cell} 'NR==3{printf "  %.12f 0.0 0.0\n",a;next}
+                      NR==4{printf "  0.0 %.12f 0.0\n",a;next}
+                      NR==5{printf "  0.0 0.0 %.12f\n",a;next}{print}' POSFF.FCC > POSFF
+    sed -e "s/__FPOSFF__/rnn/;s/__NEQUIL__/${NEQUIL}/;s/__TSTART__/${NEQUIL}/" \
+        -e "s/__TPERIOD__/${TPERIOD}/;s/__NPAS__/${NEQUIL}/" control.s > temp.s
+    ${exe} temp.s > log_equil_${density}
+    cp CONTFF POSFF
+    rm -f TRAJFF ISCFF
+    sed -e "s/__FPOSFF__/rvf/;s/__NEQUIL__/0/;s/__TSTART__/0/" \
+        -e "s/__TPERIOD__/${TPERIOD}/;s/__NPAS__/${NPROD}/" control.s > temp.s
+    ${exe} temp.s > log_prod_${density}
+    sed -e "s/__NCONF__/${NCONF}/" control_opt.s > temp.s
+    ${exe} temp.s > log_opt_${density}
+    grep "U = " log_opt_${density} > is_${density}
+    awk -v d=${density} '{u+=$3;p+=$9;n++} END{if(n>0) printf "%s %12.6f %12.6f\n",d,u/n,p/n}' is_${density} | tee -a is_vs_density.dat
+    cp TRAJFF TRAJFF_${density}
+    cp ISCFF  ISCFF_${density}
+done

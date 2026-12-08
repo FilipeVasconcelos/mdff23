@@ -133,6 +133,9 @@ static lbfgsfloatval_t lbfgs_evaluate(
         g[2*data->simu->nion + ia] =  - data->ions[ia].fz;
     }
     printf("debug : evaluate %e\n",data->thermo->u_tot);
+    /* the returned value must be the function whose gradient is g :
+       with lreducedN u_tot is per ion while g is the total gradient */
+    if (data->simu->lreducedN) return data->thermo->u_tot * (double) data->simu->nion;
     return data->thermo->u_tot;
 }
 
@@ -260,7 +263,12 @@ int lbfgs_driver(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* 
     LBFGSERR_INCREASEGRADIENT,= -994
      */
     printf("L-BFGS optimization terminated with status code = %d\n", ret);
-    printf(" U = %f  ϕ = %lf  P = %lf\n",thermo->u_tot,phigrad(simu->nion,ions),thermo->pressure);
+    /* pressure of the inherent structure : configurational part only
+       (virial + LJ long range correction), no kinetic term from the
+       velocities read in TRAJFF, as in mdff (fortran) ISTHFF */
+    double p_is = thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul;
+    if (field->lnmlj) p_is += field->nmlj->ptail;
+    printf(" U = %f  ϕ = %lf  P = %lf\n",thermo->u_tot,phigrad(simu->nion,ions),p_is);
     /***************************************
             direct to cartesian
      ***************************************/
