@@ -89,15 +89,20 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
         temp_r      *= (double) simu->nion;
     }
 
+    /* long range (tail) correction of the lennard-jones virial (GPa), as in mdff :
+       it enters the total pressure, like utail enters u_tot, but not Pvirvdw */
+    double ptail = 0.0;
+    if (field->lnmlj) ptail = field->nmlj->ptail;
+
     double pvir_nb, pvir_tot;
     pvir_nb  = pvir_lj + pvir_bhmftd;
-    pvir_tot = pvir_nb + pvir_coul; 
+    pvir_tot = pvir_nb + pvir_coul + ( simu->lreducedN ? ptail / (double) simu->nion : ptail );
     
     //double temp_r    = calc_temp(simu->nion, e_kin) * (double) simu->nion ;
     /* P = P_vir + N kB T / V  (GPa). The virial pressures stored in thermo
      * are already in GPa (tau * inveOmegaPU) and extensive quantities,
      * so use them before the lreducedN scaling. */
-    double pressure  = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul )
+    double pressure  = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul + ptail )
                      + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU;
     thermo->pressure = pressure;
 
