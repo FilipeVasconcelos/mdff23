@@ -257,8 +257,7 @@ void struct_fact_rhon(Kmesh* km,  Ion* ions, size_t nion, int ik, bool lqch, boo
     printf("inside struct_fact_rhon\n");
 #endif
     double kx,ky,kz;
-    double rxi,ryi,rzi;
-    double k_dot_r, k_dot_mu;
+    double k_dot_mu;
     double qi;
     double ckria,skria;
 
@@ -267,26 +266,28 @@ void struct_fact_rhon(Kmesh* km,  Ion* ions, size_t nion, int ik, bool lqch, boo
     kx=km->kx[ik];
     ky=km->ky[ik];
     kz=km->kz[ik];
+    double * restrict ck = km->ckria[ik];
+    double * restrict sk = km->skria[ik];
+    /* k.r stored first in sk, then cos/sin in a contiguous loop without
+       dependencies : vectorized by the compiler (libmvec), ~3x faster    */
+    for (size_t ia=0;ia<nion;ia++) sk[ia] = kx * ions[ia].rx + ky * ions[ia].ry + kz * ions[ia].rz;
+    #pragma omp simd
+    for (size_t ia=0;ia<nion;ia++){ ck[ia]=cos(sk[ia]); sk[ia]=sin(sk[ia]); }
+    double rR=0.0, rI=0.0;
     for (size_t ia=0;ia<nion;ia++){
-        rxi = ions[ia].rx;
-        ryi = ions[ia].ry;
-        rzi = ions[ia].rz;
-        k_dot_r  = ( kx * rxi + ky * ryi + kz * rzi );
-        ckria=cos(k_dot_r);
-        skria=sin(k_dot_r);
-        km->ckria[ik][ia]=ckria;
-        km->skria[ik][ia]=skria;
+        ckria=ck[ia]; skria=sk[ia];
         if ( lqch ) {
             qi  = ions[ia].qia;
-            *rhonk_R  += qi * ckria;
-            *rhonk_I  += qi * skria;
+            rR  += qi * ckria;
+            rI  += qi * skria;
         }
         if ( ldip ) {
             k_dot_mu = ( ions[ia].muia[0] * kx + ions[ia].muia[1] * ky + ions[ia].muia[2] * kz );
-            *rhonk_R += -k_dot_mu * skria;
-            *rhonk_I +=  k_dot_mu * ckria;
+            rR += -k_dot_mu * skria;
+            rI +=  k_dot_mu * ckria;
         }
-    } 
+    }
+    *rhonk_R=rR; *rhonk_I=rI;
     km->rhon_R[ik]=*rhonk_R;
     km->rhon_I[ik]=*rhonk_I;
 }
