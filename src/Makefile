@@ -9,14 +9,17 @@ $(info installation dir $(shell readlink -f $(INSTALL_DIR)) )
 
 EXE=mdff23.x mdff23_RED.x
 
-CC=clang
-#CC=gcc
+#CC=clang
+CC=gcc
 #CC=mpicc
 $(info CC  $(shell which $(CC) ))
 
 #CFLAGS=-O3 -msse4 -mavx2 -ffast-math -fopenmp  
-CFLAGS=-O5 -msse4 -mavx2 -ffast-math -fopenmp -Ofast -Wunused-result
-CFLAGS+=-I/usr/lib/gcc/x86_64-linux-gnu/6.3.0/include/
+CFLAGS=-O3 -ffast-math -fopenmp -Wunused-result
+# x86 SIMD flags only on x86_64 (they break the build on ARM, e.g. Apple Silicon)
+ifeq ($(shell uname -m),x86_64)
+    CFLAGS+=-msse4 -mavx2
+endif
 #CFLAGS=-g -Wall -fopenmp
 $(info CFLAGS   $(CFLAGS))
 LDFLAGS = -lm -fopenmp  -lblas -llapack -llapacke -llbfgs
@@ -34,13 +37,19 @@ PHYOBJ  = $(SRC:%.c=obj_PHY/%.o)
 #   -DMPI       : 
 #   possible debug/timing 
 # --------------------------------------------------------------------------- 
-ifeq ($(CC),mpicc)
+ifneq ($(findstring mpi,$(CC)),)
     CPPDEFS=-DMPI -DOMP -DHOST="$(HOST)" -DBRANCH="$(BRANCH)" 
 else
     CPPDEFS=-DOMP -DHOST="$(HOST)" 
 endif
 
 $(info CPPDEFS  $(CPPDEFS))
+
+# rebuild everything when the compiler or flags change (e.g. clang -> gcc):
+# objects from another compiler/OpenMP runtime cannot be linked together
+BUILD_FLAGS=.build_flags
+BUILD_ID:=$(CC) $(CFLAGS) $(CPPDEFS) $(LDFLAGS)
+$(shell echo '$(BUILD_ID)' | cmp -s - $(BUILD_FLAGS) || echo '$(BUILD_ID)' > $(BUILD_FLAGS))
 
 .PHONY: clean
 
@@ -54,15 +63,18 @@ mdff23_RED.x: CPPDEFS+= -DREDUCED_UNITS
 mdff23_RED.x: $(REDOBJ)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-obj_RED/%.o: %.c 
+obj_RED obj_PHY:
+	mkdir -p $@
+
+obj_RED/%.o: %.c $(BUILD_FLAGS) | obj_RED
 	$(CC) -I./ $(CFLAGS) $(CPPDEFS) -o $@ -c $<
-obj_PHY/%.o: %.c 
+obj_PHY/%.o: %.c $(BUILD_FLAGS) | obj_PHY
 	$(CC) -I./ $(CFLAGS) $(CPPDEFS) -o $@ -c $<
 
 install: $(EXE)
 	cp $(EXE) $(INSTALL_DIR)
 
 clean:
-	rm -rf obj_RED/*.o obj_PHY/*.o  $(EXE)
+	rm -rf obj_RED/*.o obj_PHY/*.o $(EXE) $(BUILD_FLAGS)
 
 $(info -----------------------------------------------------------------------)

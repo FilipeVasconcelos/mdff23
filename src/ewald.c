@@ -528,7 +528,7 @@ void multipole_ES_dir(Global* simu, Cell* simuCell, Ion* ions, IonType* types, F
             F1_dm3,F2_dm5,F3_dm7,F4_dm9,F5_dm11,ldamp,F2d1_dm5,F2d2_dm5,F1d1_dm3,F1d2_dm3,fij)
     {
         #pragma omp for reduction (+:uu,ttau,fx_dir[:simu->nion],fy_dir[:simu->nion],fz_dir[:simu->nion],\
-                                   ef_dir[:simu->nion],efg_dir[:simu->nion]) schedule(dynamic,16)
+                                   ef_dir[:simu->nion][:3],efg_dir[:simu->nion][:3][:3]) schedule(dynamic,16)
         for(ia=simu->atomDec->iaStart;ia<simu->atomDec->iaEnd;ia++) {
             rxi = ions[ia].rx;
             ryi = ions[ia].ry;
@@ -1017,7 +1017,7 @@ void multipole_ES_rec(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
                                              do_forces,do_stress,uu,ttau,stderr) \
                                       private(ik,ia,qi,kx,ky,kz,Ak,kcoe,k_dot_mu,rhonk_R,rhonk_I,str,fxij,fyij,fzij,recarg,recarg2,k_dot_r,ckria,skria)
     {
-       #pragma omp for reduction (+:uu,ttau,fx_rec[:simu->nion],fy_rec[:simu->nion],fz_rec[:simu->nion],ef_rec[:simu->nion],efg_rec[:simu->nion]) schedule(dynamic,16)
+       #pragma omp for reduction (+:uu,ttau,fx_rec[:simu->nion],fy_rec[:simu->nion],fz_rec[:simu->nion],ef_rec[:simu->nion][:3],efg_rec[:simu->nion][:3][:3]) schedule(dynamic,16)
         for (ik=km->kptDec->iaStart;ik<km->kptDec->iaEnd;ik++){
             if (km->kk[ik] == 0.0) continue;
             //if (km->Ak[ik]<1e-7) continue;
