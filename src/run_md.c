@@ -44,7 +44,9 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
         /*     check_verlet_list             */
         /* --------------------------------- */
         if (simu->lverletList) {
+            /* both lists are regenerated together : check on the non-bonded one, or on the coulombic one if there is no non-bonded term */
             if (field->lnonbonded) check_verletlist(ionode, simu, simuCell, ions, field->verlet_nb, field, md);
+            else if (field->lcoulombic) check_verletlist(ionode, simu, simuCell, ions, field->verlet_coul, field, md);
         }
         thermo->e_kin=calc_kin(simu->nion,ions);
         /* --------------------------------- */
