@@ -85,7 +85,9 @@ void gen_pbc_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Fi
                 rxij = rxi - ions[ja].rx;
                 ryij = ryi - ions[ja].ry;
                 rzij = rzi - ions[ja].rz;
-                pbc(&rxij,&ryij,&rzij,simuCell->B);
+                /* cartesian -> direct, minimum image, back to cartesian */
+                kardir(&rxij,&ryij,&rzij,simuCell->B);
+                pbc(&rxij,&ryij,&rzij,simuCell->A);
                 rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                 // non bonded sphere
                 if ( (lnonbonded) && (rijsq<=rskinsq_nb) ) {
@@ -139,6 +141,7 @@ void check_verletlist(bool ionode, Global* simu, Cell* simuCell, Ion* ions, Verl
         rxvl=ions[ia].rx-vlist->xvl[ia];
         ryvl=ions[ia].ry-vlist->yvl[ia];
         rzvl=ions[ia].rz-vlist->zvl[ia];
+        kardir(&rxvl,&ryvl,&rzvl,simuCell->B);
         pbc(&rxvl,&ryvl,&rzvl,simuCell->A);
         drnei=sqrt(rxvl*rxvl+ryvl*ryvl+rzvl*rzvl);
         if ( drnei > drneimax ) {

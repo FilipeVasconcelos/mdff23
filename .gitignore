@@ -53,3 +53,7 @@ examples/ex**/config/pot_mdff/tmp
 
 examples/ex04/run_dir/
 examples/ex21/run_*
+src/.build_flags
+src/obj_RED/
+src/obj_PHY/
+src/*.x

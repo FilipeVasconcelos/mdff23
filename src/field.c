@@ -115,7 +115,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     fclosep(ionode,fp);
     
     field_info(ionode,simu,field,types);
-    if (simu->lverletList) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange);
+    if (simu->lverletList) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange+simu->skindiff);
     if (simu->lverletList) field->verlet_nb  =init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
 
     /* NON BONDED POTENTIAL */
