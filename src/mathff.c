@@ -88,8 +88,8 @@ int invertmatrix3x3(double A[3][3]){
 
 
 /******************************************************************************/
-void init_rand(time_t t) {
-    srand((unsigned) time(&t));
+void init_rand(unsigned int seed) {
+    srand(seed);
 }
 
 /******************************************************************************/
