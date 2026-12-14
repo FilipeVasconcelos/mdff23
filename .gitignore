@@ -19,7 +19,7 @@ test/
 __pycache__**
 examples/ex17/POSFF
 examples/ex17/temp.s
-examples/ex**/cp2k
+examples/ex*/cp2k
 examples/ex**/mdff
 examples/ex**/dl_poly
 examples/ex**/dlpoly
@@ -57,3 +57,4 @@ src/.build_flags
 src/obj_RED/
 src/obj_PHY/
 src/*.x
+examples/ex*/thermo.png
