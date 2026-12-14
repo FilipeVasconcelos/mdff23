@@ -32,6 +32,9 @@ typedef struct GLOBAL{
     double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd)                         */
     double        cutlongrange;  /* cutl off for longrange interaction (coulombic)                           */
     double            skindiff;  /* skin distance in verlet list                                             */
+    bool                 lseed;  /* true if seed is given in the control file                                */
+    int                   seed;  /* fixed seed of the random number generator (initial velocities, csvr).
+                                    If absent, the seed is taken from the clock and changes at each run      */
     double             cutsrsq;
     double             cutlrsq;
 

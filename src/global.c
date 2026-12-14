@@ -30,6 +30,8 @@ Global* init_global(bool ionode, char* filename)
         strcpy_allwd(k,simu->allwd_format_ff[k],FORMAT_FF);
     }
     simu->skindiff=0.15;
+    simu->lseed=false;
+    simu->seed=0;
     simu->lverletList=false;
     simu->lpstress=false;
 
@@ -87,6 +89,8 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lvib",&simu->lvib);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
+        if (strcmp(buffer,"seed") == 0) simu->lseed=true;
+        read_int(ionode,fp,buffer,"seed",&simu->seed);
         read_double(ionode,fp,buffer,"cutshortrange",&simu->cutshortrange);
         read_double(ionode,fp,buffer,"cutlongrange",&simu->cutlongrange);
     }

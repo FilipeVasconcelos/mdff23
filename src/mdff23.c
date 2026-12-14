@@ -67,9 +67,6 @@ int main(int argc, char *argv[])
     ionode=true;
 #endif
 
-    // init random number generator (velocities)
-    //init_rand(startingDate);
-
     //main control file name from argv
     char* control_filename;
     if(argc < 2)
@@ -95,6 +92,23 @@ int main(int argc, char *argv[])
     char configname[MAX_LEN+1];
 
     Global* simu = init_global(ionode, control_filename);
+
+    // init random number generator (velocities, csvr)
+    // seed given in the control file => reproducible runs
+    // otherwise seed from the clock (changes at each run)
+    // same seed on every MPI process (taken from rank 0)
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    unsigned int seed = simu->lseed ? (unsigned int) simu->seed
+                                    : (unsigned int) (now.tv_sec ^ now.tv_nsec);
+#ifdef MPI
+    MPI_Bcast(&seed, 1, MPI_UNSIGNED, 0, MPI_COMM_WORLD);
+#endif
+    init_rand(seed);
+    if (ionode) {
+        if (simu->lseed) printf("seed                            : %u (fixed, control file)\n", seed);
+        else             printf("seed                            : %u (random, from clock)\n", seed);
+    }
     //read header to gets nion, ntype configname and simuCell 
     if ( (simu->lmd) || (simu->lstatic) || (simu->ldist) ) 
     {
