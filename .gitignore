@@ -58,3 +58,5 @@ src/obj_RED/
 src/obj_PHY/
 src/*.x
 examples/ex*/thermo.png
+examples/ex*/runs
+examples/ex02/ex02.png
