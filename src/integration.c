@@ -538,6 +538,150 @@ static void nhcnp(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
 }
 
 /******************************************************************************/
+/*            NVE : Beeman integrator (nve-be), as beeman in mdff             */
+/* r(t+dt) = r + v dt + ( 2/3 f(t) - 1/6 f(t-dt) ) dt^2 / m                   */
+/* v(t+dt) = v + ( 1/3 f(t+dt) + 5/6 f(t) - 1/6 f(t-dt) ) dt / m              */
+/* f(t-dt) is kept in ions[].fxs (set to f(0) at the start of run_md)         */
+/******************************************************************************/
+static void beeman(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types,
+                   FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+
+    const double onesix   = 1.0 / 6.0;
+    const double onethree = 2.0 * onesix;
+    const double twothree = 4.0 * onesix;
+    const double fivesix  = 5.0 * onesix;
+    double dtsq = md->dt * md->dt;
+    double *fxt, *fyt, *fzt;
+    fxt=malloc(simu->nion*sizeof(*fxt));
+    fyt=malloc(simu->nion*sizeof(*fyt));
+    fzt=malloc(simu->nion*sizeof(*fzt));
+
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].rx += ions[ia].vx * md->dt + ( twothree * ions[ia].fx - onesix * ions[ia].fxs ) * dtsq * ions[ia].invemassia;
+        ions[ia].ry += ions[ia].vy * md->dt + ( twothree * ions[ia].fy - onesix * ions[ia].fys ) * dtsq * ions[ia].invemassia;
+        ions[ia].rz += ions[ia].vz * md->dt + ( twothree * ions[ia].fz - onesix * ions[ia].fzs ) * dtsq * ions[ia].invemassia;
+        fxt[ia]=ions[ia].fx; fyt[ia]=ions[ia].fy; fzt[ia]=ions[ia].fz;
+    }
+    /********************/
+    engforce(ionode, simu, simuCell, ions, types, field, md, thermo);
+    /********************/
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].vx += ( onethree * ions[ia].fx + fivesix * fxt[ia] - onesix * ions[ia].fxs ) * md->dt * ions[ia].invemassia;
+        ions[ia].vy += ( onethree * ions[ia].fy + fivesix * fyt[ia] - onesix * ions[ia].fys ) * md->dt * ions[ia].invemassia;
+        ions[ia].vz += ( onethree * ions[ia].fz + fivesix * fzt[ia] - onesix * ions[ia].fzs ) * md->dt * ions[ia].invemassia;
+        ions[ia].fxs = fxt[ia]; ions[ia].fys = fyt[ia]; ions[ia].fzs = fzt[ia];
+    }
+    thermo->e_kin=calc_kin(simu->nion,ions);
+    free(fxt);
+    free(fyt);
+    free(fzt);
+}
+
+/******************************************************************************/
+/*  NVT : Nose-Hoover chain of two thermostats (nvt-nhc2), as nose_hoover_chain2
+    in mdff : Frenkel and Smit (Understanding Molecular Simulation, case study 25,
+    algorithm 31). vxi are the thermostat velocities.                         */
+/******************************************************************************/
+static void chain_nhc2(Global* simu, Ion* ions, MDInfo* md, double kin, double* Q, double L){
+
+    double dt2 = md->dt * 0.5;
+    double dt4 = dt2 * 0.5;
+    double dt8 = dt4 * 0.5;
+    double *vxi = md->vxi;
+    double G1, G2, s;
+
+    G2      = ( Q[0] * vxi[0] * vxi[0] - md->temp ) / Q[1];
+    vxi[1] += G2 * dt4;
+    vxi[0] *= exp ( - vxi[1] * dt8 );
+    G1      = ( 2.0 * kin - L * md->temp ) / Q[0];
+    vxi[0] += G1 * dt4;
+    vxi[0] *= exp ( - vxi[1] * dt8 );
+    s       = exp ( - vxi[0] * dt2 );
+    md->xi[0] += vxi[0] * dt2;
+    md->xi[1] += vxi[1] * dt2;
+    vxi[0] *= exp ( - vxi[1] * dt8 );
+    G1      = ( 2.0 * kin * s * s - L * md->temp ) / Q[0];
+    vxi[0] += G1 * dt4;
+    vxi[0] *= exp ( - vxi[1] * dt8 );
+    G2      = ( Q[0] * vxi[0] * vxi[0] - md->temp ) / Q[1];
+    vxi[1] += G2 * dt4;
+
+    for (int ia=0;ia<simu->nion;ia++){
+        ions[ia].vx *= s;
+        ions[ia].vy *= s;
+        ions[ia].vz *= s;
+    }
+}
+
+static void nhc2(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+
+    double L = 3.0 * (double) simu->nion ;
+    double Q[2];
+    Q[0] = md->timesca_thermo * md->timesca_thermo * md->temp * L;
+    Q[1] = md->timesca_thermo * md->timesca_thermo * md->temp;
+    double kin;
+
+    kin=calc_kin(simu->nion,ions);
+    chain_nhc2(simu, ions, md, kin, Q, L);
+    prop_pos_vel_verlet(ionode, simu, simuCell, ions, types, field, md, thermo, &kin);
+    chain_nhc2(simu, ions, md, kin, Q, L);
+    thermo->e_kin=calc_kin(simu->nion,ions);
+
+    /* conserved quantity : thermostat velocities vxi => kinetic term Q vxi^2 / 2 */
+    thermo->e_nvt = L * md->temp * md->xi[0] + md->temp * md->xi[1]
+                  + 0.5 * Q[0] * md->vxi[0] * md->vxi[0]
+                  + 0.5 * Q[1] * md->vxi[1] * md->vxi[1];
+}
+
+/******************************************************************************/
+/*  NPE equilibration (npe-vv) : Berendsen-like volume rescaling, as
+    rescale_volume in mdff. lambda = 1 - dt/tauP (P0 - P) is the volume ratio
+    (pressures in eV/A^3), lengths are scaled by lambda^(1/3).               */
+/******************************************************************************/
+void rescale_volume(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, MDInfo* md, ThermoInfo* thermo){
+
+    /* current pressure (GPa) : virial + LJ tail + kinetic, as info_thermo */
+    double ptail = (field->lnmlj) ? field->nmlj->ptail : 0.0;
+    double ekin  = calc_kin(simu->nion, ions);
+    double T     = calc_temp(simu->nion, ekin);
+    double P     = ( thermo->pvir_lj + thermo->pvir_bhmftd + thermo->pvir_coul + ptail )
+                 + (double) simu->nion * T * BOLTZ_UNIT * simuCell->inveOmegaPU;
+    P *= PRESS_UNIT; /* eV/A^3 */
+
+    double lambda  = 1.0 - ( md->dt / md->tauPberendsen ) * ( md->press - P );
+    double lambda3 = cbrt(lambda);
+    double Omega_old = simuCell->Omega;
+
+    for (int i=0;i<3;i++){
+        for (int j=0;j<3;j++){
+            simuCell->A[i][j] *= lambda3;
+        }
+    }
+    lattice(simuCell);
+    simu->rhoN = (double) simu->nion * simuCell->inveOmega;
+    for(int ia=0;ia<simu->nion;ia++){
+        ions[ia].rx *= lambda3;
+        ions[ia].ry *= lambda3;
+        ions[ia].rz *= lambda3;
+    }
+    /* Ewald k vectors and LJ tail follow the cell (as in npt-nhcnp) */
+    if (field->lcoulombic) scale_kmesh(field->ewald->km, field->ewald->alphaES, cbrt(Omega_old/simuCell->Omega));
+    if (field->lnmlj) {
+        double f = Omega_old / simuCell->Omega;
+        field->nmlj->utail  *= f;
+        field->nmlj->ptail  *= f*f;
+        field->nmlj->pvtail *= f*f;
+    }
+    if (ionode && iopnode(md->istep, md->npas, md->nprint)) {
+        putchar('\n');
+        printf("  Berendsen barostat\n");
+        printf("  current pressure      P  = %10.4f (GPa)\n", P/PRESS_UNIT);
+        printf("  wanted  pressure      P0 = %10.4f (GPa)\n", md->press/PRESS_UNIT);
+        printf("  volume rescaled by       = %12.8f\n", lambda);
+    }
+}
+
+/******************************************************************************/
 void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* types, 
                 FieldInfo* field, MDInfo* md, ThermoInfo* thermo)
 {
@@ -545,7 +689,17 @@ void prop_agate(bool ionode, Global* simu,Cell* simuCell,Ion* ions, IonType* typ
     start_timer(simu->timers,PROP_AGATE);
     switch (md->egrator) {
         case 0: /* nve-lf */
-//            prop_leap_frog();
+            prop_leap_frog(ionode, simu,simuCell,ions,types, field,md,thermo);
+            break;
+        case 5: /* nve-be */
+            beeman(ionode, simu,simuCell,ions,types, field,md,thermo);
+            break;
+        case 7: /* nvt-and : velocity verlet, collisions in run_md */
+        case 9: /* npe-vv  : velocity verlet, volume rescaling in run_md */
+            prop_velocity_verlet(ionode, simu,simuCell,ions,types, field,md,thermo);
+            break;
+        case 8: /* nvt-nhc2 */
+            nhc2(ionode, simu, simuCell, ions, types, field, md, thermo);
             break;
         case 1: /* nve-vv */
             prop_velocity_verlet(ionode, simu,simuCell,ions,types, field,md,thermo);

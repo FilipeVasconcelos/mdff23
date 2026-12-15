@@ -19,8 +19,10 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     for (size_t k=0;k<SIZE_ALLOWED_INTEGRATOR;k++){
         strcpy_allwd(k,md->allwd_integrator[k],INTEGRATOR);
     }
-    /* gen allowed rescale integrator */
+    /* gen allowed rescale integrator : nve-vv, nve-be, npe-vv (as in mdff) */
     md->allwd_rescale_integrator[0]=1;
+    md->allwd_rescale_integrator[1]=5;
+    md->allwd_rescale_integrator[2]=9;
     md->dt=0.0;
     md->temp=0.0;
     md->npas=0;
@@ -40,6 +42,10 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->lcsvr   =false;   // stochastic rescaling 
     md->taucsvr=0.0;
     md->annealing=1.0;
+    md->nuandersen=0.0;
+    md->tauPberendsen=0.0;
+    md->setvel=0;
+    md->lleapequi=false;
     // same defaults as mdff (Fortran, md_default_tag)
     md->nhc_n=2;
     md->nhc_yosh_order=1;
@@ -61,6 +67,9 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_double(ionode,fp,buffer,"tauTberendsen",&md->tauTberendsen);
         read_double(ionode,fp,buffer,"taucsvr",&md->taucsvr);
         read_double(ionode,fp,buffer,"annealing",&md->annealing);
+        read_double(ionode,fp,buffer,"nuandersen",&md->nuandersen);
+        read_double(ionode,fp,buffer,"tauPberendsen",&md->tauPberendsen);
+        read_string(ionode,fp,buffer,"setvel",&md->setvel, SETVEL);
         read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
         read_bool(ionode,fp,buffer,"lwrite_restart",&md->lwrite_restart);
         read_bool(ionode,fp,buffer,"full_restart",&md->full_restart);
@@ -94,15 +103,24 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     /* tauTberendsen == dt => simple velocity rescale */
     // also needed when nequil == 0 : init_velocities rescales with tauTberendsen
     if (md->tauTberendsen==0.0) md->tauTberendsen=md->dt;
+    if (md->tauPberendsen==0.0) md->tauPberendsen=md->dt;
+    if (md->egrator == 7 && md->nuandersen <= 0.0) {
+        if (ionode) fprintf(stderr,"ERROR: integrator nvt-and needs nuandersen > 0 (ps^-1)\n");
+        exit(-1);
+    }
 
     md->temp           *= BOLTZ_UNIT ; // temp = kB * T
     md->dt             *= TIME_UNIT  ; // angstrom*(atomicmassunit/eV)** 0.5  <= ps
     md->tauTberendsen  *= TIME_UNIT  ;
+    md->tauPberendsen  *= TIME_UNIT  ;
     md->taucsvr        *= TIME_UNIT  ;
     md->timesca_thermo *= TIME_UNIT  ;
     md->timesca_baro   *= TIME_UNIT  ;
     md->press          *= PRESS_UNIT ; // eV/A^3 <= GPa
 
+    /* nve-lfq (mdff name) : nve-vv during the nequil equilibration steps, then leap-frog.
+       nve-lf with nequil > 0 does the same (leap-frog has no velocity rescaling) */
+    if (md->egrator == 6) md->egrator = 0;
     if (md->egrator == 0 && md->nequil >0 ){
         md->lleapequi=true;
         md->egrator=1; /* switch to nve-vv */
@@ -117,17 +135,18 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     }
 
     if (md->egrator == 3 ) md->nhc_n=1; // nvt-nh : one thermostat
-    if (md->egrator == 2 || md->egrator == 3 || md->egrator == 4 ){
-        md->vxi=malloc(md->nhc_n*sizeof(md->vxi));
-        md->xi=malloc(md->nhc_n*sizeof(md->xi));
+    if (md->egrator == 8 ) md->nhc_n=2; // nvt-nhc2 : chain of two thermostats
+    if (md->egrator == 2 || md->egrator == 3 || md->egrator == 4 || md->egrator == 8 ){
+        md->vxi=malloc(md->nhc_n*sizeof(*md->vxi));
+        md->xi=malloc(md->nhc_n*sizeof(*md->xi));
         for (int inhc=0;inhc < md->nhc_n;inhc++){
             md->vxi[inhc]=0.0;
             md->xi[inhc]=0.0;
         }
     }
     if (md->egrator == 4 ){
-        md->vxib=malloc(md->nhc_n*sizeof(md->vxib));
-        md->xib=malloc(md->nhc_n*sizeof(md->xib));
+        md->vxib=malloc(md->nhc_n*sizeof(*md->vxib));
+        md->xib=malloc(md->nhc_n*sizeof(*md->xib));
         for (int inhc=0;inhc < md->nhc_n;inhc++){
             md->vxib[inhc]=0.0;
             md->xib[inhc]=0.0;
@@ -142,7 +161,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
 
 }
 void free_md(MDInfo* md){
-    if (md->egrator==2 || md->egrator==3 || md->egrator==4) {
+    if (md->egrator==2 || md->egrator==3 || md->egrator==4 || md->egrator==8) {
         free(md->vxi);
         free(md->xi);
     }
@@ -159,7 +178,26 @@ void info_md(bool ionode, bool lstatic, MDInfo* md)
         if (lstatic) printf("static  calculation ....boring\n");
         if (lstatic) return;
         if (md->egrator == 0) printf("NVE ensemble --- leap-frog integrator\n");
-        if (md->egrator == 1) printf("NVE ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 1 && md->lleapequi) printf("NVE ensemble --- velocity verlet (equilibration) then leap-frog integrator\n");
+        if (md->egrator == 1 && !md->lleapequi) printf("NVE ensemble --- velocity verlet integrator\n");
+        if (md->egrator == 5) printf("NVE ensemble --- beeman integrator\n");
+        if (md->egrator == 7) {
+            printf("NVT ensemble --- velocity verlet integrator\n");
+            printf("  + Andersen thermostat (stochastic collisions)\n");
+            printf("collision frequency  : nuandersen = %.5f ps^-1\n",md->nuandersen);
+        }
+        if (md->egrator == 8) {
+            printf("NVT ensemble --- velocity verlet integrator\n");
+            printf("  + Nose Hoover chain of two thermostats (Frenkel and Smit, case study 25)\n");
+            printf("time scale thermostat: timesca_thermo = "FORMAT_ee(1)" ps\n",md->timesca_thermo/TIME_UNIT);
+        }
+        if (md->egrator == 9) {
+            printf("NPE ensemble --- velocity verlet integrator\n");
+            printf("  + Berendsen barostat during the nequil equilibration steps\n");
+            printf("pressure                                    = %.5f (GPa)\n", md->press/PRESS_UNIT);
+            printf("tauPberendsen                               = %.5f (ps)\n", md->tauPberendsen/TIME_UNIT);
+        }
+        if (md->setvel == 1) printf("initial velocities from a uniform distribution (setvel Uniform)\n");
         if (md->egrator == 2) printf("NVT ensemble --- velocity verlet integrator\n");
         if (md->egrator == 3) printf("NVT ensemble --- velocity verlet integrator\n");
         if (md->egrator == 3) {

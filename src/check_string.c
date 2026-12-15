@@ -14,12 +14,15 @@ static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
                                        SIZE_ALLOWED_COORDFF, 
                                        SIZE_ALLOWED_PIM, 
                                        SIZE_ALLOWED_EXTRAPOLATE_DIPOLE,
-                                       SIZE_ALLOWED_OPTIMIZER};
+                                       SIZE_ALLOWED_OPTIMIZER,
+                                       SIZE_ALLOWED_SETVEL};
 
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
     {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"}, // FT
-    {"nve-lf","nve-vv","nvt-nhcn","nvt-nh","npt-nhcnp"},                                                    // INTEGRATOR 
-    {"nve-vv"},                                                                             // RESCALE_INTEGRATOR
+    /* the index is md->egrator : keep the order (new integrators are appended) */
+    {"nve-lf","nve-vv","nvt-nhcn","nvt-nh","npt-nhcnp",
+     "nve-be","nve-lfq","nvt-and","nvt-nhc2","npe-vv"},                                     // INTEGRATOR 
+    {"nve-vv","nve-be","npe-vv"},                                                           // RESCALE_INTEGRATOR (names, see md.c)
     {"no","linear","quadratic"},                                                            // TRUNCATION
     {"rnn","rvn","rvf"},                                                                    // FORMAT_FF
     {"FF","XDATCAR"},                                                                       // TYPE_TRAJ
@@ -27,6 +30,7 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"scf","scf_kO_precond","scf_kO_subspace","scfkO","scfkOv4","scf_kO_precond_linmin"},  // PIM (3,4 : old names)
     {"poly","aspc"},                                                                        // EXTRAPOLATE_DIPOLE
     {"lbfgs"},                                                                              // OPTIMIZER
+    {"MaxwBoltz","Uniform"},                                                                // SETVEL
 };
 
 void strcpy_allwd(size_t k,char* source,Strings kind){

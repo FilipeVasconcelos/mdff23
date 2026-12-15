@@ -21,6 +21,7 @@ void init_zeros_ions(size_t nion, Ion* ions){
         ions[ia].vx=0.0;ions[ia].vy=0.0;ions[ia].vz=0.0;
         ions[ia].fx=0.0;ions[ia].fy=0.0;ions[ia].fz=0.0;
         ions[ia].rxs=0.0;ions[ia].rys=0.0;ions[ia].rzs=0.0;
+        ions[ia].fxs=0.0;ions[ia].fys=0.0;ions[ia].fzs=0.0;
         ions[ia].massia=0.0;
         ions[ia].invemassia=0.0;
         ions[ia].typia=0;

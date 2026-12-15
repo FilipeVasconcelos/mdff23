@@ -18,7 +18,7 @@ void write_restart(bool ionode, Global* simu, Ion* ions, MDInfo* md){
         fprintf(fp,"%.17e %.17e %.17e %.17e %.17e %.17e\n",
                 ions[ia].rx,ions[ia].ry,ions[ia].rz,ions[ia].vx,ions[ia].vy,ions[ia].vz);
     }
-    int nhc = (md->egrator==2) ? md->nhc_n : 0;
+    int nhc = (md->egrator==2 || md->egrator==8) ? md->nhc_n : 0;
     fprintf(fp,"%d\n",nhc);
     for (int i=0;i<nhc;i++) fprintf(fp,"%.17e %.17e\n",md->xi[i],md->vxi[i]);
     fprintf(fp,"%d\n",MAX_EXTRAPOLATE_ORDER+1);
@@ -59,9 +59,9 @@ void read_restart_state(bool ionode, Global* simu, Ion* ions, MDInfo* md){
     for (int i=0;i<nhc;i++){
         double xi,vxi;
         if (fscanf(fp,"%lf %lf",&xi,&vxi)!=2) { pError("full_restart : error reading thermostat\n"); exit(-1); }
-        if (md->egrator==2 && i<md->nhc_n) { md->xi[i]=xi; md->vxi[i]=vxi; }
+        if ((md->egrator==2 || md->egrator==8) && i<md->nhc_n) { md->xi[i]=xi; md->vxi[i]=vxi; }
     }
-    if ( (md->egrator==2) && (nhc!=md->nhc_n) && ionode )
+    if ( (md->egrator==2 || md->egrator==8) && (nhc!=md->nhc_n) && ionode )
         printf("WARNING : RESTART thermostat chain length %d differs from nhc_n %d\n",nhc,md->nhc_n);
     fclose(fp);
     md->istep_offset=istep;

@@ -14,6 +14,16 @@
 #include "restart.h"
 //#include <signal.h>
 /******************************************************************************/
+/* leap-frog : r(t-dt) = r(t) - v(t) dt                                       */
+static void set_leap_frog_start(Global* simu, MDInfo* md, Ion* ions){
+    for (int ia=0;ia<simu->nion;ia++){
+        ions[ia].rxs = ions[ia].rx - ions[ia].vx * md->dt;
+        ions[ia].rys = ions[ia].ry - ions[ia].vy * md->dt;
+        ions[ia].rzs = ions[ia].rz - ions[ia].vz * md->dt;
+    }
+}
+
+/******************************************************************************/
 void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo){
 
     thermo->e_kin=calc_kin(simu->nion,ions);
@@ -22,6 +32,14 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     engforce(ionode,simu, simuCell, ions, types, field, md, thermo);
     // the first SCF at t=0 has shifted the dipole history : put back the one of the previous run
     if (md->full_restart) read_restart_dipoles(ionode, simu, ions);
+    /* nve-be : f(t-dt) at the first step taken as f(0) */
+    if (md->egrator == 5) {
+        for (int ia=0;ia<simu->nion;ia++){
+            ions[ia].fxs=ions[ia].fx; ions[ia].fys=ions[ia].fy; ions[ia].fzs=ions[ia].fz;
+        }
+    }
+    /* nve-lf : first leap value r(t-dt) = r(t) - v(t) dt (as in mdff) */
+    if (md->egrator == 0) set_leap_frog_start(simu, md, ions);
 
     FILE* fpOSZIFF=fopenp(ionode, "OSZIFF","w");
 
@@ -35,6 +53,15 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     /* ----------------------------------------------------*/
     start_timer(simu->timers, MDSTEP);
     for(md->istep=1; md->istep < md->npas+1; md->istep++) {
+
+        /* nve-lfq (or nve-lf with nequil) : leap-frog after the nve-vv equilibration */
+        if ( md->lleapequi && md->istep >= md->nequil ) {
+            md->egrator   = 0;
+            md->lleapequi = false;
+            md->rescale_allowed = false;
+            set_leap_frog_start(simu, md, ions);
+            if (ionode) printf("  step %d : end of equilibration, switch to leap-frog (nve-lf)\n", md->istep);
+        }
 
         /* --------------------------------- */
         /*     integration / propagators     */
@@ -59,6 +86,21 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
             rescale_velocities(ionode,true,simu,md,ions,thermo);
             /* kinetic energy must be consistent with the rescaled velocities
                (otherwise h_tot = e_tot + csvr_conint is not conserved)     */
+            thermo->e_kin=calc_kin(simu->nion,ions);
+        }
+        /* --------------------------------- */
+        /*     rescale volume (NPE equil)    */
+        /* --------------------------------- */
+        if ( (md->egrator == 9) && (md->istep!=md->npas) &&
+             ( md->istep < md->nequil     )   &&
+             ( md->istep%md->nequilT == 0 ) ) {
+            rescale_volume(ionode,simu,simuCell,ions,field,md,thermo);
+        }
+        /* --------------------------------- */
+        /*     Andersen collisions (NVT)     */
+        /* --------------------------------- */
+        if (md->egrator == 7) {
+            andersen_velocities(simu,md,ions);
             thermo->e_kin=calc_kin(simu->nion,ions);
         }
 
