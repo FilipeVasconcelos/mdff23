@@ -129,10 +129,65 @@ void print_velocities(bool ionode, size_t nion,Ion* ions)
 }
 
 /******************************************************************************/
+/* setvel Uniform : uniform distribution in [-0.5,0.5[, c.o.m. removed, then
+   scaled to the wanted temperature (as uniform_random_velocities in mdff,
+   Frenkel and Smit case study 4; here with the masses)                       */
+void uniform_velocities(bool ionode, Global* simu, MDInfo* md, Ion* ions)
+{
+    double sx=0.0; double sy=0.0; double sz=0.0;
+    for ( int ia=0; ia < simu->nion; ia++ ) {
+        ions[ia].vx = randD() - 0.5;
+        ions[ia].vy = randD() - 0.5;
+        ions[ia].vz = randD() - 0.5;
+        sx += ions[ia].vx;
+        sy += ions[ia].vy;
+        sz += ions[ia].vz;
+    }
+    sx*=simu->invnion;
+    sy*=simu->invnion;
+    sz*=simu->invnion;
+    for ( int ia=0; ia < simu->nion; ia++ ) {
+        ions[ia].vx -= sx;
+        ions[ia].vy -= sy;
+        ions[ia].vz -= sz;
+    }
+    double T = calc_temp(simu->nion, calc_kin(simu->nion, ions));
+    double f = sqrt( md->temp / BOLTZ_UNIT / T );
+    for ( int ia=0; ia < simu->nion; ia++ ) {
+        ions[ia].vx *= f;
+        ions[ia].vy *= f;
+        ions[ia].vz *= f;
+    }
+    if (ionode) {
+        printf("velocities from uniform distribution (setvel Uniform)\n");
+        printf("initial temperature = %.4f K\n", calc_temp(simu->nion, calc_kin(simu->nion, ions)));
+    }
+}
+
+/* nvt-and : Andersen thermostat. Each ion collides with the heat bath with
+   probability nuandersen*dt per step and gets a new Maxwell-Boltzmann velocity
+   (as andersen_velocities in mdff; nuandersen in ps^-1)                      */
+void andersen_velocities(Global* simu, MDInfo* md, Ion* ions)
+{
+    double prob = md->nuandersen * md->dt / TIME_UNIT;
+    for ( int ia=0; ia < simu->nion; ia++ ) {
+        if ( randD() < prob ) {
+            double sigma = sqrt(md->temp*ions[ia].invemassia);
+            ions[ia].vx = sigma * box_muller(0.0,1.0);
+            ions[ia].vy = sigma * box_muller(0.0,1.0);
+            ions[ia].vz = sigma * box_muller(0.0,1.0);
+        }
+    }
+}
+
 void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion* ions, IonType* types, ThermoInfo* thermo)
 {
-    maxwellboltzmann_velocities(simu,md,ions);
-    rescale_velocities(ionode,in_mdloop,simu,md,ions,thermo);
+    if (md->setvel == 1) {
+        uniform_velocities(ionode,simu,md,ions);
+    } else {
+        maxwellboltzmann_velocities(simu,md,ions);
+        rescale_velocities(ionode,in_mdloop,simu,md,ions,thermo);
+    }
     sample_config(ionode,simu,ions,types,"just after init_velocities");
 }
 

@@ -21,8 +21,11 @@ typedef struct MDInfo{
     bool                 lcsvr;  /* Stochastic velocity rescaling                          [default : false] */
     double              taucsvr; /* CSVR thermostat period */
     double            annealing; /* quench : v *= annealing at each step (as in mdff) [default : 1.0] */
+    double           nuandersen; /* nvt-and : collision frequency (input in ps^-1)            */
+    double        tauPberendsen; /* npe-vv  : berendsen barostat period (input in ps) [default : dt] */
+    int                  setvel; /* initial velocities : 0 MaxwBoltz, 1 Uniform  [default : MaxwBoltz] */
     int                 egrator; /* int version of integrator */
-    bool              lleapequi; /* true if integrator == nve-lf and nequil > 0 */
+    bool              lleapequi; /* nve-lf/nve-lfq with nequil > 0 : nve-vv during the equilibration, then leap-frog */
     bool        rescale_allowed;
     bool         lwrite_restart; /* write RESTART at the end of the run (as in mdff)      */
     bool           full_restart; /* start from RESTART instead of POSFF velocities         */

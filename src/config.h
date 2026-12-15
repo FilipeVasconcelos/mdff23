@@ -42,6 +42,7 @@ double                                rx,ry,rz; /* postion of ion */
 double                                vx,vy,vz; /* velocity of ion */
 double                                fx,fy,fz; /* force on ion */
 double                             rxs,rys,rzs; /* save position */
+double                             fxs,fys,fzs; /* force at t-dt (beeman) */
 double                                  massia; /* mass of ion */
 double                              invemassia; /* inverse of masse of ion */
 char                                 atypia[3]; /* string type of ion */
