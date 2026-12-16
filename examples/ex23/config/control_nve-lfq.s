@@ -1,8 +1,8 @@
-!#Example 22: LJ argon, velocity verlet (reference) (same as mdff/examples/ex22)
+!#Example 23: LJ argon, velocity verlet during equilibration, then leap-frog (same as mdff/examples/ex23)
 lmd true
 cutshortrange  8.5
 fposff rnn
-integrator     nve-vv
+integrator     nve-lfq
 npas           5000   ! number of md steps
 dt             0.002   ! time step [ps]
 temp           90   ! target temperature [K]

@@ -1,9 +1,9 @@
 #!/bin/bash
 # =====================================================
-# Example 22 : Lennard-Jones argon, the integrators of mdff23
-# (same example as mdff examples/ex22)
+# Example 23 : Lennard-Jones argon, the integrators of mdff23
+# (same example as mdff examples/ex23)
 # =====================================================
-description="Example 22: Lennard-Jones argon\nintegrators nve-vv, nve-be, nve-lfq, nvt-and, nvt-nhc2, npe-vv"
+description="Example 23: Lennard-Jones argon\nintegrators nve-vv, nve-be, nve-lfq, nvt-and, nvt-nhc2, npe-vv"
 rootexample=${PWD}
 exe=${MDFF23_EXE:-${rootexample}/../../src/mdff23.x}
 show=false                      # true: also open the figure in a gnuplot window
@@ -62,7 +62,7 @@ echo "  npe-vv: <P> = ${press} GPa at the end of the equilibration, then V fixed
 if command -v gnuplot > /dev/null
 then
 cat > plot.gnu << eof
-set multiplot layout 2,2 title "Example 22 : integrators (LJ argon, 256 atoms)"
+set multiplot layout 2,2 title "Example 23 : integrators (LJ argon, 256 atoms)"
 set xlabel "t (ps)"
 set key font ",8"
 set ylabel "T (K)"
