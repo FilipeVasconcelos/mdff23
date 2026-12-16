@@ -61,6 +61,9 @@ examples/ex*/thermo.png
 examples/ex*/runs
 examples/ex02/ex02.png
 examples/ex03/ex03.png
+examples/ex06/ex06.png
+examples/ex06/ex06_gr.png
+examples/ex06/plot_gr
 
 # ex22 run outputs (reference data are in config/dft)
 /examples/ex22/md/
