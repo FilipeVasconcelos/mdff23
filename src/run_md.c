@@ -103,6 +103,13 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
             andersen_velocities(simu,md,ions);
             thermo->e_kin=calc_kin(simu->nion,ions);
         }
+        /* --------------------------------- */
+        /*  on-the-fly properties (MSD,VACF) */
+        /* --------------------------------- */
+        if ( (md->istep % md->npropr == 0) && (md->istep > md->npropr_start) ) {
+            if (md->lmsd)  msd_sample (md->msd,  ions);
+            if (md->lvacf) vacf_sample(md->vacf, ions);
+        }
 
         /* --------------------------------- */
         /*          stdout info              */
@@ -136,6 +143,8 @@ void run_md(bool ionode, Cell* simuCell, Global* simu, FieldInfo* field, MDInfo*
     write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, md->npas, CONTFF, simu->coordff);
     sample_config(ionode,simu,ions,types,"at the end of md");
     if (md->lwrite_restart) write_restart(ionode, simu, ions, md);
+    if (md->lmsd)  write_msd (ionode, md->msd);
+    if (md->lvacf) write_vacf(ionode, md->vacf);
     fclosep(ionode,fpOSZIFF);
 
 }

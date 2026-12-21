@@ -1,6 +1,7 @@
 #ifndef MD_H
 #define MD_H
 #include "config.h"
+#include "msd.h"
 #define ALLWD_YOSH_PARAM 5
 typedef struct MDInfo{
     /* ****************************************************************************/
@@ -24,6 +25,12 @@ typedef struct MDInfo{
     double           nuandersen; /* nvt-and : collision frequency (input in ps^-1)            */
     double        tauPberendsen; /* npe-vv  : berendsen barostat period (input in ps) [default : dt] */
     int                  setvel; /* initial velocities : 0 MaxwBoltz, 1 Uniform  [default : MaxwBoltz] */
+    bool                   lmsd; /* on-the-fly mean square displacement (MSDFF)     [default : false] */
+    bool                  lvacf; /* on-the-fly velocity auto-correlation (VACFFF)   [default : false] */
+    int                  npropr; /* lmsd/lvacf sampled every npropr steps           [default : 1]     */
+    int            npropr_start; /*             after npropr_start steps            [default : 0]     */
+    MSDInfo*                msd;
+    VacfInfo*              vacf;
     int                 egrator; /* int version of integrator */
     bool              lleapequi; /* nve-lf/nve-lfq with nequil > 0 : nve-vv during the equilibration, then leap-frog */
     bool        rescale_allowed;
