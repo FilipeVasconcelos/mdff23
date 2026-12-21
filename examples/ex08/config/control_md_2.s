@@ -18,7 +18,7 @@ nprint         2000
 fprint         10
 tprint         10 
 temp           85.0
-press          0.1     # GPa
+press          0.05     # GPa
 nhc_n          2
 nhc_yosh_order 1
 nhc_mults      1
