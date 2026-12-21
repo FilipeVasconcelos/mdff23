@@ -165,7 +165,7 @@ int main(int argc, char *argv[])
         do_split(ionode,field->ewald->km->nk,numprocs,myrank,field->ewald->km->kptDec,"k-points");
     }
 
-    MDInfo* md=malloc(sizeof(MDInfo));
+    MDInfo* md=calloc(1,sizeof(MDInfo));
     if ( (simu->lmd) || (simu->lstatic) ) 
     {
         // Molecular Dynamics quantities 

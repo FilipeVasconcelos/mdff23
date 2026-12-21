@@ -45,6 +45,12 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     md->nuandersen=0.0;
     md->tauPberendsen=0.0;
     md->setvel=0;
+    md->lmsd=false;
+    md->lvacf=false;
+    md->npropr=1;
+    md->npropr_start=0;
+    md->msd=NULL;
+    md->vacf=NULL;
     md->lleapequi=false;
     // same defaults as mdff (Fortran, md_default_tag)
     md->nhc_n=2;
@@ -70,6 +76,10 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
         read_double(ionode,fp,buffer,"nuandersen",&md->nuandersen);
         read_double(ionode,fp,buffer,"tauPberendsen",&md->tauPberendsen);
         read_string(ionode,fp,buffer,"setvel",&md->setvel, SETVEL);
+        read_bool(ionode,fp,buffer,"lmsd",&md->lmsd);
+        read_bool(ionode,fp,buffer,"lvacf",&md->lvacf);
+        read_int(ionode,fp,buffer,"npropr",&md->npropr);
+        read_int(ionode,fp,buffer,"npropr_start",&md->npropr_start);
         read_bool(ionode,fp,buffer,"lcsvr",&md->lcsvr);
         read_bool(ionode,fp,buffer,"lwrite_restart",&md->lwrite_restart);
         read_bool(ionode,fp,buffer,"full_restart",&md->full_restart);
@@ -159,8 +169,20 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     }
     info_md(ionode, simu->lstatic, md);
 
+    /* on-the-fly properties (as mdff msd.f90 / vacf.f90) */
+    if ( (md->lmsd || md->lvacf) && md->npropr < 1 ) {
+        if (ionode) fprintf(stderr,"ERROR: npropr must be >= 1 with lmsd or lvacf\n");
+        exit(-1);
+    }
+    if (!simu->lstatic) {
+        if (md->lmsd)  md->msd  = init_msd (ionode, filename, simu, md->dt, md->npropr);
+        if (md->lvacf) md->vacf = init_vacf(ionode, filename, simu, md->dt, md->npropr);
+    }
+
 }
 void free_md(MDInfo* md){
+    if (md->msd)  free_msd(md->msd);
+    if (md->vacf) free_vacf(md->vacf);
     if (md->egrator==2 || md->egrator==3 || md->egrator==4 || md->egrator==8) {
         free(md->vxi);
         free(md->xi);
