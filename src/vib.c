@@ -36,9 +36,9 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
     char buffer[MAX_LEN+1];
     char vibcalc[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         if (strcmp(buffer,"vibcalc") == 0 ) {
-            if (fscanf(fp,"%s",vibcalc)==EOF) { pErrorVar("reading variable %s\n","vibcalc"); exit(1); }
+            if (fscanf(fp,SCAN_WORD,vibcalc)==EOF) { pErrorVar("reading variable %s\n","vibcalc"); exit(1); }
             if      (strcmp(vibcalc,"vib")     ==0) vib->vibcalc=0;
             else if (strcmp(vibcalc,"vib+dos") ==0) vib->vibcalc=1;
             else if (strcmp(vibcalc,"vib+band")==0) vib->vibcalc=2;
@@ -48,7 +48,7 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
             }
         }
         if (strcmp(buffer,"path") == 0 ) {
-            if (fscanf(fp,"%s",vib->path)==EOF) { pErrorVar("reading variable %s\n","path"); exit(1); }
+            if (fscanf(fp,SCAN_WORD,vib->path)==EOF) { pErrorVar("reading variable %s\n","path"); exit(1); }
         }
         if (strcmp(buffer,"ks") == 0 ) {
             if (fscanf(fp,"%lf %lf %lf",&vib->ks[0],&vib->ks[1],&vib->ks[2])!=3) { pErrorVar("reading variable %s\n","ks"); exit(1); }

@@ -21,7 +21,7 @@ MSDInfo* init_msd(bool ionode, char* filename, Global* simu, double dt, int npro
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"msdalgo",&msd->algo,MSDALGO);
         read_int(ionode,fp,buffer,"nblcel",&msd->nblcel);
         read_int(ionode,fp,buffer,"nblocks",&msd->nblocks);
@@ -213,7 +213,7 @@ VacfInfo* init_vacf(bool ionode, char* filename, Global* simu, double dt, int np
 
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_int(ionode,fp,buffer,"it0",&vacf->it0);
         read_double(ionode,fp,buffer,"tdifmax",&vacf->tdifmax);
     }

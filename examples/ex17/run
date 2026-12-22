@@ -8,6 +8,8 @@
 #   2) NVE production, a configuration stored in TRAJFF every TPERIOD steps
 #   3) inherent structures (LBFGS local minimisation of each TRAJFF config.)
 #      -> is_vs_density.dat : rho  <e_IS>  <P_IS>
+# Inherent structures of this mixture versus density : J. Hernandez-Rojas and
+# D. J. Wales, arXiv:cond-mat/0209268
 # same example as mdff (fortran) examples/ex17.
 # The original study used 1 000 000 steps per run ; the defaults below are
 # short so the example runs in a few minutes. Override them with e.g.

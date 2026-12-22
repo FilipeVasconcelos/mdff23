@@ -1,5 +1,6 @@
 #include<stdio.h>
 #include<stdlib.h>
+#include "constants.h"
 #include "thermo.h"
 #include "mathff.h"
 #include "nmlj.h"
@@ -104,7 +105,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     FILE* fp=fopenp(ionode, filename,"r");
     size_t kmas=0;
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_bool(ionode,fp,buffer,"lbhmft",&field->lbhmft);

@@ -66,6 +66,21 @@ void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions)
 }
 
 // *****************************************************************************
+/* label of an ion type : at most 2 characters (atypit, atypia) */
+static void read_label(bool ionode, FILE* fp, char label[3], const char* filename) {
+    char word[MAX_LEN+1];
+    if (fscanf(fp,SCAN_WORD,word)!=1) {
+        pErrorVar("reading ion label in %s\n",filename);
+        exit(-1);
+    }
+    if (strlen(word)>2) {
+        pErrorVar("ion label '%s' in %s is longer than 2 characters\n",word,filename);
+        exit(-1);
+    }
+    strcpy(label,word);
+}
+
+// *****************************************************************************
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType types[]) {
 
     printlabel(ionode,"Reading header");
@@ -86,11 +101,15 @@ void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char*
     // type informations
     // ------------------
     //ntype : number of types in POSFF
-    check_fscanf_fp_zu_var(ntype,"reading ntype in %s\n",configname);
+    check_fscanf_fp_zu_var(ntype,"reading ntype in %s\n",filename);
+    if (*ntype>NTYPEMAX) {
+        pErrorVar("%zu ion types in %s, at most %d allowed\n",*ntype,filename,NTYPEMAX);
+        exit(-1);
+    }
     //atypit : types char
     io_node printf("found type information on %s\n",filename);
     for (size_t it=0;it<(*ntype);it++) {
-        check_fscanf_fp_ss_var(types[it].atypit,"reading atypit in %s\n",filename);
+        read_label(ionode,fp,types[it].atypit,filename);
         io_node printf(" %s ",types[it].atypit);
     }
     //nionit : ions per type
@@ -126,7 +145,7 @@ void read_config(bool ionode , char* filename, Global* simu,  Cell* simuCell, Io
     // reading positions of ions
     for (size_t ia=0; ia< simu->nion; ia++ ) {
         // type
-        check_fscanf_fp_ss_var(ions[ia].atypia,"reading ion type [%zu] in %s\n",ia,filename);
+        read_label(ionode,fp,ions[ia].atypia,filename);
         //positions
         check_fscanf_fp_lf_var(&ions[ia].rx,"reading %s position of ion [%zu] in %s\n","x",ia,filename);
         check_fscanf_fp_lf_var(&ions[ia].ry,"reading %s position of ion [%zu] in %s\n","y",ia,filename);
@@ -431,7 +450,7 @@ void read_next_traj (bool ionode, FILE *fp, Global* simu, Cell* simuCell, Ion* i
     // reading positions of ions
     for (size_t ia=0; ia< simu->nion; ia++ ) {
         // type
-        check_fscanf_fp_ss_var(ions[ia].atypia,"reading ion type [%zu] in TRAJFF\n",ia);
+        read_label(ionode,fp,ions[ia].atypia,"TRAJFF");
         //positions
         check_fscanf_fp_lf_var(&ions[ia].rx,"reading %s position of ion [%zu] in TRAJFF\n","x",ia);
         check_fscanf_fp_lf_var(&ions[ia].ry,"reading %s position of ion [%zu] in TRAJFF\n","y",ia);

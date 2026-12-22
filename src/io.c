@@ -7,6 +7,7 @@
 #ifdef MPI
 #include <mpi.h>
 #endif
+#include "constants.h"
 #include "io.h"
 #include "colors.h"
 #include "check_string.h"
@@ -98,7 +99,7 @@ void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index
 /******************************************************************************/
 void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool* var){
     if (strcmp(buffer,strvar) == 0 ) {
-        if (fscanf(fp,"%s",buffer)!=EOF) {
+        if (fscanf(fp,SCAN_WORD,buffer)!=EOF) {
             *var=check_boolstring(ionode,strvar,buffer);
         }
         else {
@@ -112,7 +113,7 @@ void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool
 // !!! var is an int !!! check_string return the position in allowed_string ...
 void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, int* var, Strings kind){
     if (strcmp(buffer,strvar) == 0 ) {
-        if (fscanf(fp,"%s",buffer)!=EOF) {
+        if (fscanf(fp,SCAN_WORD,buffer)!=EOF) {
             *var=check_string(ionode,strvar,buffer,kind); 
         }
         else {
@@ -205,7 +206,7 @@ int get_int_control(bool ionode, char* control_filename, char* strvar){
     int var=1;
     FILE* fp=fopenp(ionode, control_filename,"r");
     char buffer[MAX_LEN+1];
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_int(ionode, fp,buffer,strvar, &var);
     }
 

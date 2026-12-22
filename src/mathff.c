@@ -7,16 +7,14 @@
 #include "io.h"
 #include "constants.h"
 #include "mathff.h"
-/*******************************************************************************
- EXPRO
- calculates the x-product of two vectors
- adapted from VASP ;)
- ******************************************************************************/
-void expro(double H[3], double * U1, double * U2)
+/******************************************************************************/
+/* cross product h = u x v                                                    */
+void expro(double h[3], double *u, double *v)
 {
-  H[0]=U1[1]*U2[2]-U1[2]*U2[1];
-  H[1]=U1[2]*U2[0]-U1[0]*U2[2];
-  H[2]=U1[0]*U2[1]-U1[1]*U2[0];
+    for (int i=0;i<3;i++){
+        int j=(i+1)%3, k=(i+2)%3;
+        h[i]=u[j]*v[k]-u[k]*v[j];
+    }
 }
 
 double norm(double v[3])
@@ -138,46 +136,30 @@ void mainsort(double *arr, int n , int *index) {
     }
 }
 
-/*
-! *********************** SUBROUTINE gammadev **********************************
-! adapted from resamplingkin.f90 giovannibussi
-! https://sites.google.com/site/giovannibussi/Research/algorithms#TOC-Stochastic-velocity-rescaling
-! gamma-distributed random number, implemented as described in numerical recipes
-! C version for MDFF23 in January 2024
-! ******************************************************************************
-*/
-double gammadev(int n)
+/******************************************************************************/
+/* random number of the gamma distribution (shape a > 0, scale 1)             */
+/* G. Marsaglia and W. W. Tsang, ACM Trans. Math. Softw. 26, 363 (2000) :     */
+/* with d = a-1/3, c = 1/sqrt(9d), x normal and u uniform, v = (1+cx)^3,      */
+/* d*v is accepted when log(u) < x^2/2 + d - d*v + d*log(v).                  */
+/* a < 1 : gamma(a) = gamma(a+1) * u^(1/a)                                    */
+/******************************************************************************/
+double gamma_random(double a)
 {
-    double x,y;
-    double v1,v2;
-    double am,s,e;
-    if (n<1) {
-        fprintf(stderr,"bad argument in gammadev\n");
-        exit(1);
+    double boost=1.0;
+    if (a<1.0) {
+        double u;
+        do u=randD(); while (u==0.0);
+        boost=pow(u,1.0/a);
+        a+=1.0;
     }
-    if (n<6) {
-        x=1.0;
-        for(size_t j=0;j<n;j++){
-            x*=randD();
-        }
-        x=-log(x);
-    } else {
-        do {
-            do {
-                v1=2.*randD()-1.;
-                v2=2.*randD()-1.;
-                while ( v1*v1+v2*v2 > 1.0 ) {
-                    v1=2.*randD()-1.;
-                    v2=2.*randD()-1.;
-                }
-                y=v2/v1;
-                am=(double) n-1.0;
-                s=sqrt(2.*am+1.);
-                x=s*y+am;
-            } while ( x <= 0.0 );
-        e=(1.+pow(y,2))*exp(am*log(x/am)-s*y);
-        } while (randD() > e ); 
+    const double d=a-1.0/3.0;
+    const double c=1.0/sqrt(9.0*d);
+    for (;;) {
+        double x=box_muller(0.0,1.0);
+        double t=1.0+c*x;
+        if (t<=0.0) continue;
+        double v=t*t*t;
+        double u=randD();
+        if (u==0.0 || log(u) < 0.5*x*x + d*(1.0-v+log(v))) return boost*d*v;
     }
-    return x;
 }
-

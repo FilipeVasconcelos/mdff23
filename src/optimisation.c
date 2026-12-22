@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <lbfgs.h>
+#include "constants.h"
 #include "field.h"
 #include "md.h"
 #include "config.h"
@@ -25,7 +26,7 @@ void init_opt(bool ionode, char* filename, OptInfo* opt)
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"opt_optimizer",&opt->ioptimizer, OPTIMIZER);
         read_string(ionode,fp,buffer,"opt_var",&opt->ioptvar, OPTVAR);
         read_double(ionode,fp,buffer,"opt_grad_tol",&opt->grad_tol);

@@ -3,6 +3,7 @@
 #include <math.h>
 #include <float.h>
 #include <lapacke.h>
+#include "constants.h"
 #include "mathff.h"
 #include "coulombic.h"
 #include "ewald.h"
@@ -1155,7 +1156,7 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double(ionode,fp,buffer,"omegakO",&pim->omegakO);
         read_double(ionode,fp,buffer,"conv_tol_ind",&pim->conv_tol_ind);
         read_int(ionode,fp,buffer,"extrapolate_order",&pim->extrapolate_order);

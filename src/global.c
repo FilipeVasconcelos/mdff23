@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include "constants.h"
 #include "global.h"
 #include "cell.h"
 #include "timing.h"
@@ -74,7 +75,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
         read_string(ionode,fp,buffer,"ftrajff",&simu->ftrajff, FORMAT_FF);
         read_string(ionode,fp,buffer,"type_traj",&simu->type_traj, TYPE_TRAJ);

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "constants.h"
 #include "tt_damp.h"
 #include "global.h"
 #include "field.h"
@@ -32,7 +33,7 @@ void init_bhmftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonT
     FILE* fp=fopenp(ionode, filename,"r");
 
 /* -------------------------------*/
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double_types(ionode,fp,buffer,simu->ntype,"Abhmftd",bhmftd->Abhmftd);
         read_double_types(ionode,fp,buffer,simu->ntype,"Bbhmftd",bhmftd->Bbhmftd);
         read_double_types(ionode,fp,buffer,simu->ntype,"Cbhmftd",bhmftd->Cbhmftd);

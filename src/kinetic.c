@@ -70,10 +70,10 @@ void rescale_velocities(bool ionode, bool inside_mdloop, Global* simu, MDInfo* m
     if (csvr) {
         ndeg                 = 3 * simu->nion - 3;
         sigma                = ndeg * md->temp * 0.5;
-        /* resamplekin expects the relaxation time in units of
+        /* csvr_kinetic_energy expects the relaxation time in units of
            "how often it is called" i.e. dt * nequilT                       */
         taut                 = md->taucsvr / ( md->dt * (double) md->nequilT );
-        kin_new              = resamplekin(ekin,sigma,ndeg,taut);
+        kin_new              = csvr_kinetic_energy(ekin,sigma,ndeg,taut);
         thermo->csvr_conint -= (kin_new-ekin);
         lambda               = sqrt(kin_new/ekin);
     }
@@ -194,76 +194,27 @@ void init_velocities(bool ionode, bool in_mdloop, Global* simu, MDInfo* md, Ion*
 
 
 
-/* *********************** FUNCTION resamplekin ******************************
-! Stochastic velocity rescale, as described in
-! Bussi, Donadio and Parrinello, J. Chem. Phys. 126, 014101 (2007)
-!
-! This subroutine implements Eq.(A7) and returns the new value for the
-! kinetic energy, which can be used to rescale the velocities.
-! The procedure can be applied to all atoms or to smaller groups.
-! If it is applied to intersecting groups in sequence, the kinetic energy
-! that is given as an input (kk) has to be up-to-date with respect to the
-! previous rescalings.
-!
-! When applied to the entire system, and when performing standard molecular
-! dynamics (fixed c.o.m. (center of mass))
-! the degrees of freedom of the c.o.m. have to be discarded in the calculation
-! of ndeg, and the c.o.m. momentum HAS TO BE SET TO ZERO.
-! When applied to subgroups, one can chose to:
-!       (a) calculate the subgroup kinetic energy in the usual reference frame,
-!           and count the c.o.m. in ndeg
-!       (b) calculate the subgroup kinetic energy with respect to its c.o.m.
-!           motion, discard the c.o.m. in ndeg
-!           and apply the rescale factor with respect to the subgroup c.o.m. velocity.
-! They should be almost equivalent.
-! If the subgroups are expected to move one respect to the other, the choice
-! (b) should be better.
-!
-! If a null relaxation time is required (taut=0.0), the procedure reduces
-! to an istantaneous randomization of the kinetic energy, as described in paragraph IIA.
-!
-! HOW TO CALCULATE THE EFFECTIVE-ENERGY DRIFT
-! The effective-energy (htilde) drift can be used to check the integrator against discretization errors.
-! The easiest recipe is:
-! htilde = h + conint
-! where h is the total energy (kinetic + potential)
-! and conint is a quantity accumulated along the trajectory as minus the sum of all the increments of kinetic
-! energy due to the thermostat.
-! ******************************************************************************
-*/
-
-  //kk    ! present value of the kinetic energy of the atoms to be thermalized (in arbitrary units)
-  //sigma ! target average value of the kinetic energy (ndeg k_b T/2)  (in the same units as kk)
-  //ndeg  ! number of degrees of freedom of the atoms to be thermalized
-  //taut  ! relaxation time of the thermostat, in units of 'how often this routine is called'
-double resamplekin(double kk, double sigma, int ndeg, double taut)
+/******************************************************************************/
+/* CSVR thermostat : new kinetic energy                                       */
+/* G. Bussi, D. Donadio and M. Parrinello, J. Chem. Phys. 126, 014101 (2007)  */
+/*                                                                            */
+/*  K' = c K + (1-c) (K0/Nf) (R^2 + S) + 2 R sqrt( c (1-c) K K0/Nf )          */
+/*                                                                            */
+/*  c = exp(-1/taut), R normal deviate, S sum of the squares of Nf-1 other    */
+/*  normal deviates, that is 2 gamma((Nf-1)/2)                                */
+/*                                                                            */
+/*  ekin : current kinetic energy K                                           */
+/*  ekin0: target average K0 = Nf kB T / 2                                    */
+/*  ndeg : degrees of freedom Nf (center of mass excluded)                    */
+/*  taut : relaxation time in number of calls, K' is drawn without memory of  */
+/*         K (c=0) if taut <= 0.1                                             */
+/******************************************************************************/
+double csvr_kinetic_energy(double ekin, double ekin0, int ndeg, double taut)
 {
-    double factor;
-    if(taut>0.1) {
-        factor=exp(-1.0/taut);
-    } else {
-        factor=0.0;
-    }
-    double rr=box_muller(0.0, 1.0);
+    const double c  = (taut>0.1) ? exp(-1.0/taut) : 0.0;
+    const double k1 = ekin0/ndeg; /* average per degree of freedom */
+    const double R  = box_muller(0.0,1.0);
+    const double S  = (ndeg>1) ? 2.0*gamma_random(0.5*(ndeg-1)) : 0.0;
 
-  return kk + ( 1.0 - factor ) * (sigma*(sumnoises(ndeg-1)+pow(rr,2))/ndeg-kk) + 2.0 * rr * sqrt(kk*sigma/ndeg*(1.0-factor)*factor);
-}
-
-// returns the sum of n independent gaussian noises squared
-//(i.e. equivalent to summing the square of the return values of nn calls to gasdev)
-double sumnoises(int n)
-{
-    if (n==0) {
-        return 0.0;
-    }
-    else if (n==1) {
-        return pow(box_muller(0.0, 1.0),2);
-    }
-    else if (n%2==0) {
-        return 2.0*gammadev(n/2);
-    }
-    else {
-        return 2.0*gammadev( (n-1)/2 ) + pow(box_muller(0.0, 1.0),2); 
-    }
-
+    return c*ekin + (1.0-c)*k1*(R*R+S) + 2.0*R*sqrt(c*(1.0-c)*ekin*k1);
 }

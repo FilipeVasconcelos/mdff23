@@ -3,6 +3,10 @@
 #define CONSTANTS_H
 
 #define MAX_LEN 256 
+/* fscanf format of a word, at most MAX_LEN characters (buffers are MAX_LEN+1) */
+#define STR_VALUE(x) #x
+#define STR_EXPAND(x) STR_VALUE(x)
+#define SCAN_WORD "%" STR_EXPAND(MAX_LEN) "s"
 #define NTYPEMAX 8 
 #define NPAIRSMAX 136 
 #define LOWERCASE 97
