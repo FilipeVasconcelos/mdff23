@@ -1,81 +1,85 @@
 #!/bin/bash
-# files :
-#  		  config/control.s  (MDFF)
-#		  config/POSFF      (MDFF)
-#		  config/CONFIG     (DLPOLY)
-#		  config/CONTROL    (DLPOLY)
-#		  config/FIELD      (DLPOLY)
-#         config/input.cp2k (CP2K)
+# =====================================================
 # user settings
-description="Example 0: Minimum settings with FCC structure Lennard-Jones argon\n"
-EXECP2K=cp2k
-EXEDLPOLY=/home/filipe/dev/dl_poly/execute/DLPOLY.X
-EXEMDFF=/home/filipe/dev/mdff23/src/mdff23.x
-CONTROLFF=control.s
+description="Example 0: minimum settings, static energy and pressure of a Lennard-Jones FCC crystal"
+exemdff=mdff23.x                   # name in PATH or full path
+exedlpoly=DLPOLY.Z              # DL_POLY_5 (DLPOLY.X for DL_POLY 4)
+execp2k=cp2k.ssmp               # or cp2k.psmp
+mdff=true
+dlpoly=true
+cp2k=true
+# =====================================================
+# 256 argon atoms, FCC a = 5.248 A (1.5414 sigma), LJ cut at 10 A (not shifted), one static step.
+# outputs: <code>/ directories, and a table printed at the end (details: ex00.ipynb)
+rootexample=${PWD}
+example=${description%:*}
+natm=256
+echo "-----------------------------------------------"
+echo -e ${description}
+echo "-----------------------------------------------"
+for code in mdff dlpoly cp2k
+do
+    ${!code} || continue
+    exe=exe${code}
+    if ! command -v ${!exe} > /dev/null
+    then
+        echo "${code}: executable ${!exe} not found, skipped"
+        continue
+    fi
+    echo "running ${code} test ${example}"
+    rm -rf ${code}
+    mkdir ${code}
+    cd ${code}
+    case ${code} in
+    mdff)
+        cp ${rootexample}/config/control.s ${rootexample}/config/POSFF .
+        ${exemdff} control.s > stdout
+        ;;
+    dlpoly)
+        cp ${rootexample}/config/{CONTROL,FIELD,CONFIG} .
+        ${!exe} > stdout
+        ;;
+    cp2k)
+        cp ${rootexample}/config/input.cp2k .
+        ${!exe} -i input.cp2k -o output.cp2k
+        ;;
+    esac
+    cd ${rootexample}
+done
 
-do_cp2k=true
-do_dlpoly=true
-
-echo sep="=================================================="
-echo "# Example 0: Minimum settings with FCC structure"
-echo "# FCC LJ a=5.24 A (in reduced units 1.5414)"
-echo "# natm = 256"
-echo "# more details in ${CONTROLFF} file"
-echo "executable : ${EXEMDFF}"
-rm -rf mdff/
-mkdir mdff
-cd mdff
-echo 
-echo "# mdff calculation "
-cp ../config/${CONTROLFF} .
-cp ../config/POSFF .
-${EXEMDFF} ${CONTROLFF} > stdout 
-cd ..
-
-if $do_dlpoly; then
-	echo "# dlpoly calculation requested "
-	rm -rf dlpoly
-	mkdir dlpoly
-	cd dlpoly
-	cp ../config/CONTROL .
-	cp ../config/FIELD .
-	cp ../config/CONFIG .
-	$EXEDLPOLY 
-	cd ..
-fi
-
-if $do_cp2k; then
-	echo "# cp2k calculation requested "
-	rm -rf cp2k 
-	mkdir cp2k
-	cd cp2k
-	cp ../config/input.cp2k .
-	$EXECP2K -i input.cp2k -o output.cp2k
-	cd ..
-fi
-
-
+# ---------------------------------------------------------------------------
+# summary: U and P without ("trunc") and with ("+ lr") the long range (tail) correction
+#   U_lr = N 8pi/3 rho eps sig^3 [(sig/rc)^9/3 - (sig/rc)^3]
+#   P_lr = 16pi/3 rho^2 eps sig^3 [2/3 (sig/rc)^9 - (sig/rc)^3]
+# mdff writes Utot and Pressure with the correction (and the correction itself);
+# DL_POLY always includes it; CP2K never does (added here analytically).
+read ulr plr <<< $(awk -v n=${natm} 'BEGIN{pi=atan2(0,-1); v=20.993868^3; eps=0.010323576; sig=3.405; rc=10;
+     rho=n/v; x3=(sig/rc)^3;
+     printf "%.9f %.9f", n*8*pi/3*rho*eps*sig^3*(x3^3/3-x3), 16*pi/3*rho^2*eps*sig^3*(2*x3^3/3-x3)*160.21766}')
 echo
-echo $sep
-echo 
-# print energy informations
-# mdff23 : Utot includes the long range correction (printed on its own line)
-utot=$(grep "Utot " mdff/stdout | tail -n 1 | awk '{printf("%.4f", $NF)}')
-lr=$(grep "long range correction (energy)" mdff/stdout | awk '{print $NF}')
-utrunc=$(echo "${utot} ${lr}" | awk '{printf("%.4f", $1-$2)}')
-echo "U (mdff23)  truncated = ${utrunc}   with long range correction = ${utot}"
-# cp2k (SHIFT_CUTOFF F) : no long range correction
-if [ $do_cp2k = "true" ] && [ -f cp2k/FCC_LJ-1.ener ]
+echo "long range correction: U_lr = ${ulr} eV, P_lr = ${plr} GPa"
+printf "%-8s %16s %16s %16s %16s\n" code "U trunc (eV)" "U + lr (eV)" "P trunc (GPa)" "P + lr (GPa)"
+line() { awk -v c=$1 -v u=$2 -v p=$3 -v ulr=${ulr} -v plr=${plr} \
+         'BEGIN{printf "%-8s %16.6f %16.6f %16.6f %16.6f\n", c, u-ulr, u, p-plr, p}'; }
+if [ -s mdff/stdout ]
 then
-	etotcp2k=`tail -n 1 cp2k/FCC_LJ-1.ener | awk '{printf ("%.4f\n", $5*27.211386)}'`
-	echo "U (cp2k)    truncated = " $etotcp2k
+    u=$(grep "Utot " mdff/stdout | tail -n 1 | awk '{print $NF}')
+    p=$(grep "  Pressure " mdff/stdout | tail -n 1 | awk '{print $NF}')
+    line mdff ${u} ${p}
 fi
-# dl_poly : eng_cfg (3rd value of the first STATIS record) always includes the correction
-if [ $do_dlpoly = "true" ] && [ -f dlpoly/STATIS ]
+if [ -s dlpoly/STATIS ]
 then
-	etotdl=`head -n 4 dlpoly/STATIS | tail -n 1 | awk '{printf("%.4f\n", $3)}'`
-	echo "U (dlpoly)  with long range correction = " $etotdl
+    # first STATIS record: eng_cfg #3 (eV), T #2, volume #19, press (katm) #27, minus the kinetic part
+    read u p <<< $(awk -v n=${natm} 'NR>3 && NR<12 { for (j=1; j<=NF; j++) v[++i]=$j }
+         END { printf "%.9f %.9f", v[3], v[27]*0.101325 - n*8.617333262e-5*v[2]/v[19]*160.21766 }' dlpoly/STATIS)
+    line dlpoly ${u} ${p}
 fi
-echo "details : ex00.ipynb"
-
-exit 0
+if [ -s cp2k/FCC_LJ-1.ener ]
+then
+    # .ener: potential energy (hartree), 5th column; .stress: tensor in bar
+    u=$(awk '!/^#/ {printf "%.9f", $5*27.211386245988; exit}' cp2k/FCC_LJ-1.ener)
+    p=$(awk '!/^#/ {printf "%.9f", ($3+$7+$11)/3e4; exit}' cp2k/FCC_LJ-1.stress)
+    line cp2k $(awk -v u=${u} -v l=${ulr} 'BEGIN{printf "%.9f", u+l}') $(awk -v p=${p} -v l=${plr} 'BEGIN{printf "%.9f", p+l}')
+fi
+echo "(the three codes should agree to ~1e-4 eV and ~1e-4 GPa; CP2K interpolates the potential"
+echo " with splines. Infinite crystal from lattice sums: -22.7553 eV. Details: ex00.ipynb)"
