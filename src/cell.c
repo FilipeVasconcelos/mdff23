@@ -40,9 +40,9 @@ void lattice(Cell * C)
 
     // shortest distance between opposite faces
     for(int i=0;i<3;i++){
-        C->w[i] = omega/sqrt(C->B[0][i]*C->B[0][i] +
-                             C->B[1][i]*C->B[1][i] +
-                             C->B[2][i]*C->B[2][i]);
+        C->w[i] = omega/sqrt(C->B[i][0]*C->B[i][0] +
+                             C->B[i][1]*C->B[i][1] +
+                             C->B[i][2]*C->B[i][2]);
     }
 
     for(int i=0;i<3;i++) {
@@ -56,8 +56,8 @@ void lattice(Cell * C)
         C->Anorm[i]=0.0;
         C->Bnorm[i]=0.0;
         for(int j=0;j<3;j++) {
-            C->Anorm[i]+=C->A[j][i]*C->A[j][i];
-            C->Bnorm[i]+=C->B[j][i]*C->B[j][i];
+            C->Anorm[i]+=C->A[i][j]*C->A[i][j];
+            C->Bnorm[i]+=C->B[i][j]*C->B[i][j];
         }
         C->Anorm[i]=sqrt(C->Anorm[i]);
         C->Bnorm[i]=sqrt(C->Bnorm[i]);
@@ -75,9 +75,9 @@ void lattice(Cell * C)
 
     // shortest distance between opposite faces
     for(int i=0;i<3;i++){
-        C->rw[i]=C->ROmega/sqrt(C->A[0][i]*C->A[0][i]+
-                                C->A[1][i]*C->A[1][i]+
-                                C->A[2][i]*C->A[2][i]);
+        C->rw[i]=C->ROmega/sqrt(C->A[i][0]*C->A[i][0]+
+                                C->A[i][1]*C->A[i][1]+
+                                C->A[i][2]*C->A[i][2]);
     }
     // angles ( reciprocal )
     angles_(ang,C->B,C->Bnorm);
@@ -98,9 +98,9 @@ void angles_(double *ang, double (*basis)[3], double *norm){
     double radian = 180 / PI; 
     ang[0]=0.0;ang[1]=0.0;ang[2]=0.0;
     for(int i=0;i<3;i++){
-        ang[0] += basis[i][2] * basis[i][1];
-        ang[1] += basis[i][0] * basis[i][2];
-        ang[2] += basis[i][0] * basis[i][1];
+        ang[0] += basis[2][i] * basis[1][i];
+        ang[1] += basis[0][i] * basis[2][i];
+        ang[2] += basis[0][i] * basis[1][i];
     }
     ang[0] /= ( norm[2] * norm[1] );
     ang[1] /= ( norm[0] * norm[2] );

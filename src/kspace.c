@@ -85,9 +85,9 @@ void set_param_kmesh(Kmesh *km, Cell* C, double alpha){
             }
             for (int nz = nzmin;nz<km->kmax[2]+1;nz++){
 
-                kx = TPI * ((double) nx*C->B[0][0] + (double) ny*C->B[0][1] + (double) nz*C->B[0][2]);
-                ky = TPI * ((double) nx*C->B[1][0] + (double) ny*C->B[1][1] + (double) nz*C->B[1][2]);
-                kz = TPI * ((double) nx*C->B[2][0] + (double) ny*C->B[2][1] + (double) nz*C->B[2][2]);
+                kx = TPI * ((double) nx*C->B[0][0] + (double) ny*C->B[1][0] + (double) nz*C->B[2][0]);
+                ky = TPI * ((double) nx*C->B[0][1] + (double) ny*C->B[1][1] + (double) nz*C->B[2][1]);
+                kz = TPI * ((double) nx*C->B[0][2] + (double) ny*C->B[1][2] + (double) nz*C->B[2][2]);
                 kk = kx*kx + ky*ky + kz*kz;
                 km->kx[nk]=kx;
                 km->ky[nk]=ky;
