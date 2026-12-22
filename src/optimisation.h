@@ -3,6 +3,8 @@
 #include "global.h"
 typedef struct OptInfo {
     int               ioptimizer; /* int version of optimizer */  
+    int                  ioptvar; /* relaxed variables : 0 pos, 1 cel, 2 all */
+    int                   ncycle; /* max number of pos/cel cycles (opt_var all) */
     int                    nconf; /* number of configuration  */
     int                printflag;
     int                   kprint;

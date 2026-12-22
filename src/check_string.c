@@ -16,7 +16,8 @@ static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
                                        SIZE_ALLOWED_EXTRAPOLATE_DIPOLE,
                                        SIZE_ALLOWED_OPTIMIZER,
                                        SIZE_ALLOWED_SETVEL,
-                                       SIZE_ALLOWED_MSDALGO};
+                                       SIZE_ALLOWED_MSDALGO,
+                                       SIZE_ALLOWED_OPTVAR};
 
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
     {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"}, // FT
@@ -30,9 +31,10 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"Direct","Cartesian","D","C"},                                                         // COORDFF
     {"scf","scf_kO_precond","scf_kO_subspace","scfkO","scfkOv4","scf_kO_precond_linmin"},  // PIM (3,4 : old names)
     {"poly","aspc"},                                                                        // EXTRAPOLATE_DIPOLE
-    {"lbfgs"},                                                                              // OPTIMIZER
+    {"lbfgs","sastry"},                                                                     // OPTIMIZER
     {"MaxwBoltz","Uniform"},                                                                // SETVEL
     {"otf_frenkel","otf_multwin"},                                                          // MSDALGO
+    {"pos","cel","all"},                                                                    // OPTVAR
 };
 
 void strcpy_allwd(size_t k,char* source,Strings kind){

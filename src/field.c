@@ -106,7 +106,6 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
 
     while (EOF != fscanf(fp, "%s\n", buffer)) {
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
-        read_bool(ionode,fp,buffer,"lsymmetric",&field->lsymmetric);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_bool(ionode,fp,buffer,"lbhmft",&field->lbhmft);
         read_bool(ionode,fp,buffer,"lbhmftd",&field->lbhmftd);

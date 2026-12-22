@@ -163,11 +163,14 @@ bool get_ionode(int myrank){
 
 /******************************************************************************/
 bool iopnode(size_t step,size_t npas,size_t nprint){
+    /* nprint = 0 : no md section read (opt, vib ...) => no md printing */
+    if (nprint == 0) return false;
     return ( (step % nprint==0 || step == npas ) && (step >= 0) );
 }
 
 /******************************************************************************/
 bool iopsnode(int step,int npas,int nprint,int start){
+    if (nprint <= 0) return false;
     return ( ( (step==start) || (step % nprint==0) || (step == npas ) ) && (step >= start) );
 }
 
