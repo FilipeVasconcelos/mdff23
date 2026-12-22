@@ -13,7 +13,6 @@
 #include "pim.h"
 typedef struct FieldInfo{
     bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */
-    bool       lsymmetric; /* are those non bonded potentials symmetric */
     bool            lnmlj; /* n-m lennard-jones potential */
     bool           lbhmft; /* Born Huggins-Meyer potential + Fumi-Tossi */
     bool          lbhmftd; /* Born Huggins-Meyer potential + Fumi-Tossi + Damping */
