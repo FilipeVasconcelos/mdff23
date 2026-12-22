@@ -55,6 +55,10 @@ $(shell echo '$(BUILD_ID)' | cmp -s - $(BUILD_FLAGS) || echo '$(BUILD_ID)' > $(B
 
 all : $(EXE)
 
+# the file is written by $(shell) above, after make has listed the directory:
+# without this rule the first build of a fresh clone stops with "No rule to make target"
+$(BUILD_FLAGS): ;
+
 mdff23.x: CPPDEFS+= -DPHYSICAL_UNITS 
 mdff23.x: $(PHYOBJ)
 	$(CC) -o $@ $^ $(LDFLAGS)

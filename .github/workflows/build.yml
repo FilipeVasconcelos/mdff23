@@ -1,0 +1,33 @@
+name: Compilation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang, mpicc]
+    name: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installer les dépendances
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc clang libomp-dev libopenblas-dev \
+            liblapacke-dev liblbfgs-dev libopenmpi-dev openmpi-bin
+      - name: Compiler
+        working-directory: src
+        run: make -j4 CC=${{ matrix.cc }}
