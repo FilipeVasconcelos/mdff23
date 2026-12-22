@@ -111,40 +111,27 @@ void angles_(double *ang, double (*basis)[3], double *norm){
     }
 }
 
-/*******************************************************************************
- \brief
- transform a set of vectors from cartesian coordinates to
- ) direct lattice      (BASIS must be equal to B reciprocal lattice)
- ) reciprocal lattice  (BASIS must be equal to A direct lattice)
- \author
- gK (VASP)
- \note
- adapted from VASP
- \param[in] NMAX dimension of vectors VX , VY , VZ
- \param[in,out] VX , VY , VZ vectors being transformed
- \param[in] BASIS basis vector ( direct or reciprocal lattice )
-*******************************************************************************/
-void kardir (double *vx, double *vy, double *vz , double basis[3][3])
+/******************************************************************************/
+/* kardir : cartesian -> direct coordinates, x_i = r . m_i (rows m_i of the   */
+/*          reciprocal basis B)                                               */
+/* dirkar : direct -> cartesian coordinates, r = sum_i x_i m_i (rows m_i of   */
+/*          the direct basis A)                                               */
+/******************************************************************************/
+void kardir(double *x, double *y, double *z, double m[3][3])
 {
-    double v1, v2, v3;
-    v1=(*vx)*basis[0][0]+(*vy)*basis[0][1]+(*vz)*basis[0][2];
-    v2=(*vx)*basis[1][0]+(*vy)*basis[1][1]+(*vz)*basis[1][2];
-    v3=(*vx)*basis[2][0]+(*vy)*basis[2][1]+(*vz)*basis[2][2];
-    *vx=v1;
-    *vy=v2;
-    *vz=v3;
+    const double r[3]={*x,*y,*z};
+    *x=r[0]*m[0][0]+r[1]*m[0][1]+r[2]*m[0][2];
+    *y=r[0]*m[1][0]+r[1]*m[1][1]+r[2]*m[1][2];
+    *z=r[0]*m[2][0]+r[1]*m[2][1]+r[2]*m[2][2];
 }
 
 /******************************************************************************/
-void dirkar(double *vx, double *vy, double *vz , double basis[3][3])
+void dirkar(double *x, double *y, double *z, double m[3][3])
 {
-    double v1, v2, v3;
-    v1=(*vx)*basis[0][0]+(*vy)*basis[1][0]+(*vz)*basis[2][0];
-    v2=(*vx)*basis[0][1]+(*vy)*basis[1][1]+(*vz)*basis[2][1];
-    v3=(*vx)*basis[0][2]+(*vy)*basis[1][2]+(*vz)*basis[2][2];
-    *vx=v1;
-    *vy=v2;
-    *vz=v3;
+    const double r[3]={*x,*y,*z};
+    *x=r[0]*m[0][0]+r[1]*m[1][0]+r[2]*m[2][0];
+    *y=r[0]*m[0][1]+r[1]*m[1][1]+r[2]*m[2][1];
+    *z=r[0]*m[0][2]+r[1]*m[1][2]+r[2]*m[2][2];
 }
 
 /******************************************************************************/

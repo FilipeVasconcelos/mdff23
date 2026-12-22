@@ -51,7 +51,7 @@ void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, Ewald
     FILE* fp=fopenp(ionode, filename,"r");
 
     ewald->lsurf=false;
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_bool  (ionode,fp,buffer,"lsurf",&ewald->lsurf);
         read_bool  (ionode,fp,buffer,"lautoES",&ewald->lautoES);
         read_double(ionode,fp,buffer,"alphaES",&ewald->alphaES);

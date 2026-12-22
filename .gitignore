@@ -74,3 +74,4 @@ examples/ex12/plot_gr
 # ex22 run outputs (reference data are in config/dft)
 /examples/ex22/md/
 /examples/ex22/dft/
+bin/*.x

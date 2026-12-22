@@ -138,57 +138,30 @@ class Config(Lattice):
     # =====================================================================================
     def kardir ( self ):
         """
-        transform a set of vectors from cartesian coordinates to
-        ) direct lattice      (BASIS must be equal to B reciprocal lattice)
-        ) reciprocal lattice  (BASIS must be equal to A direct lattice)
-        adapted from vasp
-        note here only cartesian coordinates --> direct lattice
+        cartesian -> direct coordinates of all the ions
+        (scalar products with the rows of the reciprocal basis)
         """
         if self.coord_format not in self.cartesian_allowed : 
             print( "coordinates already in Direct",self.coord_format,self.cartesian_allowed)
             raise ValueError('in Config.kardir ')
-        for ia in range( len ( self.ions ) ) :
-            v1 = self.ions[ia].r[0] * self.reciprocal[0][0] + \
-                 self.ions[ia].r[1] * self.reciprocal[0][1] + \
-                 self.ions[ia].r[2] * self.reciprocal[0][2]
-            v2 = self.ions[ia].r[0] * self.reciprocal[1][0] + \
-                 self.ions[ia].r[1] * self.reciprocal[1][1] + \
-                 self.ions[ia].r[2] * self.reciprocal[1][2]
-            v3 = self.ions[ia].r[0] * self.reciprocal[2][0] + \
-                 self.ions[ia].r[1] * self.reciprocal[2][1] + \
-                 self.ions[ia].r[2] * self.reciprocal[2][2]
-            self.ions[ia].r[0]=v1
-            self.ions[ia].r[1]=v2
-            self.ions[ia].r[2]=v3
-            self.coord_format = 'Direct'
+        basis = np.array(self.reciprocal)
+        for ion in self.ions :
+            ion.r[0], ion.r[1], ion.r[2] = ( float(x) for x in basis.dot(ion.r) )
+        self.coord_format = 'Direct'
 
     # =====================================================================================
     def dirkar ( self ):
         """
-        transform a set of vectors from
-        ) direct lattice      (BASIS must be equal to A direct lattice)
-        ) reciprocal lattice  (BASIS must be equal to B reciprocal lattice)
-         to cartesian coordinates
-         adapted from VASP
-        note here only direct lattice --> cartesian coordinates
+        direct -> cartesian coordinates of all the ions
+        (linear combination of the rows of the direct basis)
         """
         if self.coord_format not in self.direct_allowed : 
             print( "coordinates already in Cartesian")
             raise ValueError('in Config.dirkar ')
-        for ia in range( len ( self.ions ) ) :
-            v1 = self.ions[ia].r[0] * self.direct[0][0] + \
-                 self.ions[ia].r[1] * self.direct[1][0] + \
-                 self.ions[ia].r[2] * self.direct[2][0]
-            v2 = self.ions[ia].r[0] * self.direct[0][1] + \
-                 self.ions[ia].r[1] * self.direct[1][1] + \
-                 self.ions[ia].r[2] * self.direct[2][1]
-            v3 = self.ions[ia].r[0] * self.direct[0][2] + \
-                 self.ions[ia].r[1] * self.direct[1][2] + \
-                 self.ions[ia].r[2] * self.direct[2][2]
-            self.ions[ia].r[0]=v1
-            self.ions[ia].r[1]=v2
-            self.ions[ia].r[2]=v3
-            self.coord_format = 'Cartesian'
+        basis = np.array(self.direct)
+        for ion in self.ions :
+            ion.r[0], ion.r[1], ion.r[2] = ( float(x) for x in np.dot(ion.r,basis) )
+        self.coord_format = 'Cartesian'
 
     # =====================================================================================
     def change_rcut_coeff(self,rcut) :

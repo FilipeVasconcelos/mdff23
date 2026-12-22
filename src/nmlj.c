@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include <omp.h>
+#include "constants.h"
 #include "io.h"
 #include "cell.h"
 #include "colors.h"
@@ -66,7 +67,7 @@ void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonTyp
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double_types(ionode,fp,buffer,simu->ntype,"qlj",nmlj->qlj);
         read_double_types(ionode,fp,buffer,simu->ntype,"plj",nmlj->plj);
         read_double_types(ionode,fp,buffer,simu->ntype,"epslj",nmlj->epslj);

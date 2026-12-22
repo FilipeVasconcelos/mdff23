@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include "constants.h"
 #include "io.h"
 #include "field.h"
 #include "config.h"
@@ -71,7 +72,7 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
 
     coul->doefg=false;
     coul->lefg_vasp_sign=false;
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_bool(ionode,fp,buffer,"doefg",&coul->doefg);
         read_bool(ionode,fp,buffer,"lefg_vasp_sign",&coul->lefg_vasp_sign);
         read_double_index(ionode,fp,buffer,&kchg,"qit",&types[kchg].qit);

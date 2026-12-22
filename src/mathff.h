@@ -16,8 +16,8 @@ double dmin_arr(double *arr, int n);
 int invertmatrix3x3(double A[3][3]);
 int pinvsym3x3(double A[3][3]);
 void init_rand(unsigned int seed); 
-void expro(double H[3], double * U1, double * U2);
+void expro(double h[3], double *u, double *v);
 double randD();
 double box_muller(double mean, double sigma);
-double gammadev(int n);
+double gamma_random(double a);
 #endif

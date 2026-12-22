@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 
+#include "constants.h"
 #include "io.h"
 #include "global.h"
 #include "config.h"
@@ -23,7 +24,7 @@ void init_rdf(bool ionode, char* filename, Global* simu, Cell* simuCell, RadialI
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double(ionode,fp,buffer,"dr",&rdf->dr);
         read_int(ionode,fp,buffer,"nconf",&rdf->nconf);
     }

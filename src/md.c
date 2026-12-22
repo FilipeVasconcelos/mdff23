@@ -66,7 +66,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
-    while (EOF != fscanf(fp, "%s\n", buffer)) {
+    while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"integrator",&md->egrator, INTEGRATOR);
         read_double(ionode,fp,buffer,"dt",&md->dt);
         read_double(ionode,fp,buffer,"temp",&md->temp);
