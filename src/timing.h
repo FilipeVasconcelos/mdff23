@@ -6,7 +6,7 @@
 typedef enum { 
     ENGFORCE,
     NMLJ,
-    BHMFTD,
+    BMHFTD,
     COUL,
     COUL_DIR,
     COUL_REC,

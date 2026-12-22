@@ -16,14 +16,14 @@ lpstress true
 lcoulombic __COUL__ 
 lautoES true 
 epsw     __EPSW__ 
-lbhmft  __BHMFT__
-lbhmftd __BHMFTD__
+lbmhft  __BMHFT__
+lbmhftd __BMHFTD__
 massit 15.99994 # O
 massit 28.0855  # Si
 massit 10.811   # B
 !INCLUDE <IONS.POT>
-!INCLUDE <BHMFTD.POT>  
-!INCLUDE <BHMFT.POT>  
+!INCLUDE <BMHFTD.POT>  
+!INCLUDE <BMHFT.POT>  
 # ------------
 #    PIM 
 # ------------

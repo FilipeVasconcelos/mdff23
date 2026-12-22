@@ -20,23 +20,23 @@ opt_printflag 1
 lcoulombic true 
 lautoES true 
 epsw     1e-6
-lbhmft  false
-lbhmftd true
+lbmhft  false
+lbmhftd true
 massit 47.867   # Ti
 massit 15.99994 # O
 qit     4.0     # Ti 
 qit    -2.0     # O     
 #--------------
-#  BHMFTD
+#  BMHFTD
 #--------------
-lbhmftd true 
+lbmhftd true 
 #        Ti-Ti         Ti-O           O-O
-Abhmftd  0.0          1170.0896       7902.1866
-Bbhmftd  0.0           2.86431         4.54668
-Cbhmftd  0.0           0.0             13.145549
-Dbhmftd  0.0           0.0             71.279954
-BDbhmftd 0.0           0.0             2.64562
-!INCLUDE <BHMFT.POT>  
+Abmhftd  0.0          1170.0896       7902.1866
+Bbmhftd  0.0           2.86431         4.54668
+Cbmhftd  0.0           0.0             13.145549
+Dbmhftd  0.0           0.0             71.279954
+BDbmhftd 0.0           0.0             2.64562
+!INCLUDE <BMHFT.POT>  
 # ------------
 #    PIM 
 # ------------

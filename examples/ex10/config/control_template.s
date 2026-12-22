@@ -30,7 +30,7 @@ fprint         __FPRINT__
 lcoulombic true
 lautoES    true
 epsw       1.e-6
-lbhmftd    true
+lbmhftd    true
 !INCLUDE <IONS.POT>
 !INCLUDE <BMHFTD.POT>
 # ------------

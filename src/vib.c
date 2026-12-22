@@ -194,7 +194,7 @@ static void dyn_matrix_k(Global* simu, Ion* ions, HessPair* pairs, size_t npairs
 /******************************************************************************/
 void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, VibInfo* vib){
 
-    if (!field->lnmlj || field->lcoulombic || field->lbhmft || field->lbhmftd) {
+    if (!field->lnmlj || field->lcoulombic || field->lbmhft || field->lbmhftd) {
         pError("vib : only n-m lennard-jones potentials are implemented (as in mdff)\n");
         exit(1);
     }

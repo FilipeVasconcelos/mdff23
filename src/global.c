@@ -56,7 +56,7 @@ Global* init_global(bool ionode, char* filename)
     printlabel(ionode,"Init Timers");
     add_timers(&simu->ntimers, simu->timers, "engforce");
     add_timers(&simu->ntimers, simu->timers, "    -> nmlj");
-    add_timers(&simu->ntimers, simu->timers, "    -> bhmftd");
+    add_timers(&simu->ntimers, simu->timers, "    -> bmhftd");
     add_timers(&simu->ntimers, simu->timers, "    -> coul");
     add_timers(&simu->ntimers, simu->timers, "    -> ewald_dir");
     add_timers(&simu->ntimers, simu->timers, "    -> ewald_rec");

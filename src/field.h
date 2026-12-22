@@ -6,22 +6,22 @@
 #include "thermo.h"
 #include "coulombic.h"
 #include "nmlj.h"
-#include "bhmftd.h"
+#include "bmhftd.h"
 #include "ewald.h"
 #include "mpiff.h"
 #include "verlet.h"
 #include "pim.h"
 typedef struct FieldInfo{
-    bool       lnonbonded; /* non bonded pair potential nmlj bhmftd */
+    bool       lnonbonded; /* non bonded pair potential nmlj bmhftd */
     bool            lnmlj; /* n-m lennard-jones potential */
-    bool           lbhmft; /* Born Huggins-Meyer potential + Fumi-Tossi */
-    bool          lbhmftd; /* Born Huggins-Meyer potential + Fumi-Tossi + Damping */
+    bool           lbmhft; /* Born-Mayer-Huggins-Fumi-Tosi potential */
+    bool          lbmhftd; /* Born-Mayer-Huggins-Fumi-Tosi potential + Damping */
     bool       lcoulombic; /* Coulombic/Electrostatic potential */
     bool             lpim; /* true if one of the types[it].lpolar is true */
     bool         lpoldamp; /* electric field damping applied to polarizable atoms*/
 
     NmljInfo*        nmlj;
-    BhmftdInfo*    bhmftd;
+    BmhftdInfo*    bmhftd;
     CoulInfo*        coul;
     EwaldInfo*      ewald;
     PIMInfo*          pim;

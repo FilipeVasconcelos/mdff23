@@ -24,12 +24,12 @@ massit 15.99994
 massit 28.084
 qit -2.0
 qit 4.0
-lbhmftd true
-Abhmftd 7902.1862 1311.5888
-Bbhmftd 4.54668 3.18568
-Cbhmftd 13.145548 0.0
-Dbhmftd 71.279951 0.0
-BDbhmftd 2.64562 0.0
+lbmhftd true
+Abmhftd 7902.1862 1311.5888
+Bbmhftd 4.54668 3.18568
+Cbmhftd 13.145548 0.0
+Dbmhftd 71.279951 0.0
+BDbmhftd 2.64562 0.0
 # mdff uses scf_kO_precond_linmin (not in mdff23) : scf_kO_precond here
 algo_pim scf_kO_precond_linmin
 omegakO 0.7

@@ -33,8 +33,8 @@ type_traj      XDATCAR
 lcoulombic true 
 lautoES true 
 epsw     1e-5 
-lbhmft  false
-lbhmftd true
+lbmhft  false
+lbmhftd true
 massit 15.99994 # O
 massit 28.084   # Si
 massit 47.867   # Ti
@@ -42,17 +42,17 @@ qit    -2.0     # O
 qit     4.0     # Si 
 qit     4.0     # Ti 
 #--------------
-#  BHMFTD
+#  BMHFTD
 #--------------
-lbhmftd true 
+lbmhftd true 
 #         O-O             O-Si                O-Ti 
 #         (eV)            (eV)                (eV)
-Abhmftd 7902.1866      1311.5888           1170.0896             
-Bbhmftd    4.54668        3.18568             2.86431  
-Cbhmftd  13.145549       0.0                  0.0 
-Dbhmftd   71.279954      0.0                  0.0
-BDbhmftd  2.64562        0.0                  0.0
-!INCLUDE <BHMFT.POT>  
+Abmhftd 7902.1866      1311.5888           1170.0896             
+Bbmhftd    4.54668        3.18568             2.86431  
+Cbmhftd  13.145549       0.0                  0.0 
+Dbmhftd   71.279954      0.0                  0.0
+BDbmhftd  2.64562        0.0                  0.0
+!INCLUDE <BMHFT.POT>  
 # ------------
 #    PIM 
 # ------------
