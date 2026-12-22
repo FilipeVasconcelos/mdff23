@@ -40,9 +40,9 @@ void lattice(Cell * C)
 
     // shortest distance between opposite faces
     for(int i=0;i<3;i++){
-        C->w[i] = omega/sqrt(C->B[0][i]*C->B[0][i] +
-                             C->B[1][i]*C->B[1][i] +
-                             C->B[2][i]*C->B[2][i]);
+        C->w[i] = omega/sqrt(C->B[i][0]*C->B[i][0] +
+                             C->B[i][1]*C->B[i][1] +
+                             C->B[i][2]*C->B[i][2]);
     }
 
     for(int i=0;i<3;i++) {

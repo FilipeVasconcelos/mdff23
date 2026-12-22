@@ -10,9 +10,13 @@ double Bbhmftd  [NTYPEMAX][NTYPEMAX] ;
 double Cbhmftd  [NTYPEMAX][NTYPEMAX] ;
 double Dbhmftd  [NTYPEMAX][NTYPEMAX] ;
 double BDbhmftd [NTYPEMAX][NTYPEMAX] ;
+double D24bhmft [NTYPEMAX][NTYPEMAX] ; /* short-range wall D24 / r^24 (eV A^24, CHIK)                        */
+bool   lsmooth_bhmft                 ; /* shift + smoothing (V(r)-V(rc)) exp(-gamma2/(r-rc)^2) (CHIK)        */
+double gamma2_bhmft                  ; /* gamma^2 of the smoothing function (A^2)                            */
 /* -------------------------------*/
 // from init
 // global 
+double ucut     [NTYPEMAX][NTYPEMAX] ; /* V(rc) used by the shift */
 int    trunctyp                      ;  
 double utail                         ; /* long range correction to energy   */
 double ptail                         ; /* long range correction to pressure */
