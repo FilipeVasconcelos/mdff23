@@ -12,7 +12,7 @@ communs aux deux codes, ce qui permet de comparer leurs résultats.
 **Potentiels**
 
 - Lennard-Jones n-m et mélanges, troncature simple, linéaire ou quadratique
-- Born-Huggins-Mayer (Fumi-Tosi), avec dispersion amortie (Tang-Toennies)
+- Born-Mayer-Huggins-Fumi-Tosi (BMHFT), avec dispersion amortie (Tang-Toennies)
 - BKS et CHIK pour la silice (voir [Potentiel CHIK](#potentiel-chik-silice))
 - interactions coulombiennes par sommation d'Ewald : charges et dipôles
 - ions polarisables (PIM) : dipôles induits auto-cohérents, amortissement à
@@ -102,32 +102,32 @@ En `full_restart`, les vitesses sont relues du fichier RESTART.
 
 ## Potentiel CHIK (silice)
 
-CHIK s'écrit avec le potentiel `lbhmft`, plus un mur répulsif et un lissage :
+CHIK s'écrit avec le potentiel `lbmhft`, plus un mur répulsif et un lissage :
 
     V(r)   = A exp(-B r) - C / r^6 + D24 / r^24
     V_s(r) = (V(r) - V(rc)) exp(-gamma2 / (r - rc)^2)
 
 | Mot-clé | Rôle | Défaut |
 |---|---|---|
-| `D24bhmft` | mur `D24 / r^24` (eV Å²⁴), une valeur par paire comme `Abhmftd` | 0 |
-| `lsmooth_bhmft` | décalage et lissage à `cutshortrange` (rc) | `false` |
-| `gamma2_bhmft` | γ² du lissage (Å²) | 0.05 |
+| `D24bmhft` | mur `D24 / r^24` (eV Å²⁴), une valeur par paire comme `Abmhftd` | 0 |
+| `lsmooth_bmhft` | décalage et lissage à `cutshortrange` (rc) | `false` |
+| `gamma2_bmhft` | γ² du lissage (Å²) | 0.05 |
 
 Paramètres publiés, pour les types dans l'ordre O, Si :
 
     cutshortrange 6.5
     qit     -0.955209
     qit      1.910418
-    lbhmft   true
+    lbmhft   true
     #          O-O          O-Si           Si-Si
-    Abhmftd  659.595398   27029.419922   3150.462646
-    Bbhmftd    2.590066       5.158606      2.851451
-    Cbhmftd   26.836679     148.099091    626.751953
-    D24bhmft 113.0           29.0      3423200.0
-    lsmooth_bhmft true
+    Abmhftd  659.595398   27029.419922   3150.462646
+    Bbmhftd    2.590066       5.158606      2.851451
+    Cbmhftd   26.836679     148.099091    626.751953
+    D24bmhft 113.0           29.0      3423200.0
+    lsmooth_bmhft true
 
 Quand `cutshortrange` dépasse la moitié de la plus petite largeur de la cellule,
-la somme Born-Huggins-Mayer parcourt explicitement les images périodiques, sans
+la somme Born-Mayer-Huggins parcourt explicitement les images périodiques, sans
 liste de Verlet. On peut donc garder rc = 6.5 Å dans une boîte de 24 atomes.
 
 ## Exemples

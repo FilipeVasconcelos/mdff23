@@ -1,10 +1,11 @@
 #include<stdio.h>
 #include<stdlib.h>
+#include<string.h>
 #include "constants.h"
 #include "thermo.h"
 #include "mathff.h"
 #include "nmlj.h"
-#include "bhmftd.h"
+#include "bmhftd.h"
 #include "coulombic.h"
 #include "field.h"
 #include "pim.h"
@@ -89,6 +90,19 @@ void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* i
 
 
 /******************************************************************************/
+/* "bmhft" keywords were spelled "bhmft" before : unknown keywords are ignored, */
+/* so an old control file would run without its short-range potential          */
+static void check_old_bmhft_keyword(bool ionode, const char* word){
+    static const char* old[]={"lbhmft","lbhmftd","Abhmftd","Bbhmftd","Cbhmftd","Dbhmftd","BDbhmftd"};
+    for (size_t i=0;i<sizeof(old)/sizeof(old[0]);i++){
+        if (strcmp(word,old[i])==0) {
+            pErrorVar("old keyword %s : bhmft is now spelled bmhft (Born-Mayer-Huggins-Fumi-Tosi)\n",word);
+            exit(-1);
+        }
+    }
+}
+
+/******************************************************************************/
 // field read somes ion type info
 void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, FieldInfo* field, IonType* types, ThermoInfo* thermo){
 
@@ -96,8 +110,8 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     field->lcoulombic=false;
     field->lnonbonded=false;
     field->lnmlj=false;
-    field->lbhmftd=false;
-    field->lbhmft=false;
+    field->lbmhftd=false;
+    field->lbmhft=false;
 
     if (simu->lrdf) return ;
 
@@ -106,10 +120,11 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     size_t kmas=0;
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
+        check_old_bmhft_keyword(ionode,buffer);
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
-        read_bool(ionode,fp,buffer,"lbhmft",&field->lbhmft);
-        read_bool(ionode,fp,buffer,"lbhmftd",&field->lbhmftd);
+        read_bool(ionode,fp,buffer,"lbmhft",&field->lbmhft);
+        read_bool(ionode,fp,buffer,"lbmhftd",&field->lbmhftd);
         read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
     }
     fclosep(ionode,fp);
@@ -119,7 +134,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     if (simu->lverletList) field->verlet_nb  =init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
 
     /* NON BONDED POTENTIAL */
-    if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) {
+    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) ) {
         field->lnonbonded=true;
         // init non bonded potential
         // n-m lennard jones potential
@@ -127,10 +142,10 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
             field->nmlj=malloc(sizeof(NmljInfo));
             init_nmlj(ionode, filename, simu, simuCell, types, field, thermo);
         }
-        // Born-Huggins-Meyer Fumi Tosi Dumping
-        if ( (field->lbhmft) || (field->lbhmftd) ) {
-            field->bhmftd=malloc(sizeof(BhmftdInfo));
-            init_bhmftd(ionode, filename, simu, simuCell, types, field, thermo);
+        // Born-Mayer-Huggins-Fumi-Tosi (+ damping)
+        if ( (field->lbmhft) || (field->lbmhftd) ) {
+            field->bmhftd=malloc(sizeof(BmhftdInfo));
+            init_bmhftd(ionode, filename, simu, simuCell, types, field, thermo);
         }
     }
     if (field->lcoulombic) {
@@ -148,7 +163,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
 /******************************************************************************/
 void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
     printlabel(true, "Field info");
-    if ( (field->lnmlj) || (field->lbhmft) || (field->lbhmftd) ) printf("non bonded potential\n");
+    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) ) printf("non bonded potential\n");
     if ( field->lcoulombic) printf("coulombic potential\n");
     if (simu->lverletList) printf("verlet list used\n"); 
     for (size_t it=0;it<simu->ntype;it++){
@@ -170,10 +185,10 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         mesure_time(simu->timers,NMLJ);
     }
     //printf("debug forces after engforce_nmlj: %lf %lf %lf\n",ions[0].fx,ions[0].fy,ions[0].fz);
-    if ( (field->lbhmft) || (field->lbhmftd) ) {
-        start_timer(simu->timers,BHMFTD);
-        engforce_bhmftd_pbc(simu, simuCell, ions, field, thermo) ;
-        mesure_time(simu->timers,BHMFTD);
+    if ( (field->lbmhft) || (field->lbmhftd) ) {
+        start_timer(simu->timers,BMHFTD);
+        engforce_bmhftd_pbc(simu, simuCell, ions, field, thermo) ;
+        mesure_time(simu->timers,BMHFTD);
     }
     if (field->lcoulombic) {
         double (*ef)[3];

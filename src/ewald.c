@@ -387,7 +387,7 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
     for (int i=0;i<3;i++){
         thermo->pvir_coul+= thermo->tau_coul[i][i] / 3.0 ;
     }
-    /* tau_coul is already in GPa (inveOmegaPU), like tau_lj and tau_bhmftd:
+    /* tau_coul is already in GPa (inveOmegaPU), like tau_lj and tau_bmhftd:
      * no extra PRESS_UNIT factor (it left pvir_coul in eV/A^3) */
 
 #ifdef DEBUG_EWALD

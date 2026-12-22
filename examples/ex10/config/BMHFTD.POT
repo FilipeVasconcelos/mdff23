@@ -1,8 +1,8 @@
 # BMHFTD potential
 #          O-O                     O-B
 #         (eV)                    (eV)
-Abhmftd  1.26277351E+04           6.51712643E+02
-Bbhmftd  5.02221846716694036211   3.251153569410612
-Cbhmftd  15.177181                0.0
-Dbhmftd  82.256749                0.0
-BDbhmftd 1.889                    0.0
+Abmhftd  1.26277351E+04           6.51712643E+02
+Bbmhftd  5.02221846716694036211   3.251153569410612
+Cbmhftd  15.177181                0.0
+Dbmhftd  82.256749                0.0
+BDbmhftd 1.889                    0.0

@@ -14,13 +14,13 @@ skindiff  1.0
 lautoES true 
 lcoulombic __COUL__ 
 epsw     __EPSW__ 
-lbhmft  __BHMFT__
-lbhmftd __BHMFTD__
+lbmhft  __BMHFT__
+lbmhftd __BMHFTD__
 massit 15.99994 # O
 massit 28.084   # Si
 !INCLUDE <IONS.POT>
-!INCLUDE <BHMFTD.POT>  
-!INCLUDE <BHMFT.POT>  
+!INCLUDE <BMHFTD.POT>  
+!INCLUDE <BMHFT.POT>  
 # ------------
 #    PIM 
 # ------------

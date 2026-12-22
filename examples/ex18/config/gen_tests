@@ -46,10 +46,10 @@ Docontrol()
     fi
     if [ "$ftd" == "YES" ]
     then
-        include BHMFTD.POT tmp
+        include BMHFTD.POT tmp
 	elif [ "$bhm" == "YES" ]
     then
-        include BHMFT.POT tmp
+        include BMHFT.POT tmp
     fi
 	if [ "$pim" == "YES" ]
     then

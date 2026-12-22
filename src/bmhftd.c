@@ -11,15 +11,15 @@
 #include "cell.h"
 #include "verlet.h"
 #include "mathff.h"
-#include "bhmftd.h"
+#include "bmhftd.h"
 #include "timing.h"
 
 #ifdef DEBUG
-    #define DEBUG_BHMFTD
+    #define DEBUG_BMHFTD
 #endif
 //#define DEBUG_
 #ifdef DEBUG_
-    #define DEBUG_BHMFTD
+    #define DEBUG_BMHFTD
 #endif
 
 /******************************************************************************/
@@ -27,39 +27,39 @@
 /* V = A exp(-B r) - f6 C / r^6 - f8 D / r^8 + D24 / r^24                     */
 /* smooth : V_s = ( V(r) - V(rc) ) exp ( - gamma2 / ( r - rc )^2 )  (CHIK)    */
 /******************************************************************************/
-static inline void bhmftd_pair(const BhmftdInfo* bhmftd, int p1, int p2, double d, double rc,
+static inline void bmhftd_pair(const BmhftdInfo* bmhftd, int p1, int p2, double d, double rc,
                                bool smooth, double *u, double *w){
     double f6=1.0,f8=1.0,fdiff6=0.0,fdiff8=0.0;
     double ir2 = 1.0 / ( d * d );
-    double erh = bhmftd->Abhmftd[p1][p2] * exp( - bhmftd->Bbhmftd[p1][p2] * d ) ;
+    double erh = bmhftd->Abmhftd[p1][p2] * exp( - bmhftd->Bbmhftd[p1][p2] * d ) ;
     double ir6 = ir2 * ir2 * ir2;
     double ir8 = ir6 * ir2;
-    double ir24 = ir8 * ir8 * ir8 * bhmftd->D24bhmft[p1][p2];
-    ir6 = ir6 * bhmftd->Cbhmftd[p1][p2];
-    ir8 = ir8 * bhmftd->Dbhmftd[p1][p2];
+    double ir24 = ir8 * ir8 * ir8 * bmhftd->D24bmhft[p1][p2];
+    ir6 = ir6 * bmhftd->Cbmhftd[p1][p2];
+    ir8 = ir8 * bmhftd->Dbmhftd[p1][p2];
     /* damping TT */
-    if (bhmftd->damping) {
-        TT_damping_functions(bhmftd->BDbhmftd[p1][p2],1.0 ,d ,&f6 ,&fdiff6, 6);
-        TT_damping_functions(bhmftd->BDbhmftd[p1][p2],1.0 ,d ,&f8 ,&fdiff8, 8);
+    if (bmhftd->damping) {
+        TT_damping_functions(bmhftd->BDbmhftd[p1][p2],1.0 ,d ,&f6 ,&fdiff6, 6);
+        TT_damping_functions(bmhftd->BDbmhftd[p1][p2],1.0 ,d ,&f8 ,&fdiff8, 8);
     }
     double ir6d = ir6 * f6;
     double ir8d = ir8 * f8;
     double v    = erh - ir6d - ir8d + ir24;
     /* - dV/dr */
-    double mdv  = bhmftd->Bbhmftd[p1][p2] * erh - 6.0 * ir6d / d - 8.0 * ir8d / d
+    double mdv  = bmhftd->Bbmhftd[p1][p2] * erh - 6.0 * ir6d / d - 8.0 * ir8d / d
                 + ir6 * fdiff6 + ir8 * fdiff8 + 24.0 * ir24 / d;
     if (smooth) {
         double s  = d - rc;
         double s2 = s * s;
         /* the smoothing function underflows next to rc (and 1/s^3 overflows at rc) */
-        if ( s2 * 700.0 < bhmftd->gamma2_bhmft ) {
+        if ( s2 * 700.0 < bmhftd->gamma2_bmhft ) {
             *u = 0.0;
             *w = 0.0;
             return;
         }
-        double g    = exp( - bhmftd->gamma2_bhmft / s2 );
-        double dgdr = g * 2.0 * bhmftd->gamma2_bhmft / ( s2 * s );
-        v  -= bhmftd->ucut[p1][p2];
+        double g    = exp( - bmhftd->gamma2_bmhft / s2 );
+        double dgdr = g * 2.0 * bmhftd->gamma2_bmhft / ( s2 * s );
+        v  -= bmhftd->ucut[p1][p2];
         mdv = mdv * g - v * dgdr;
         v  *= g;
     }
@@ -68,26 +68,26 @@ static inline void bhmftd_pair(const BhmftdInfo* bhmftd, int p1, int p2, double 
 }
 
 /******************************************************************************/
-void init_bhmftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, FieldInfo* field, ThermoInfo* thermo) {
+void init_bmhftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonType* types, FieldInfo* field, ThermoInfo* thermo) {
 
-#ifdef DEBUG_BHMFTD
-    printf("inside init_bhmftd\n");
+#ifdef DEBUG_BMHFTD
+    printf("inside init_bmhftd\n");
 #endif
-    BhmftdInfo* bhmftd=field->bhmftd;
-    default_bhmftd(simu,bhmftd);
+    BmhftdInfo* bmhftd=field->bmhftd;
+    default_bmhftd(simu,bmhftd);
     char buffer[MAX_LEN+1];
     FILE* fp=fopenp(ionode, filename,"r");
 
 /* -------------------------------*/
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
-        read_double_types(ionode,fp,buffer,simu->ntype,"Abhmftd",bhmftd->Abhmftd);
-        read_double_types(ionode,fp,buffer,simu->ntype,"Bbhmftd",bhmftd->Bbhmftd);
-        read_double_types(ionode,fp,buffer,simu->ntype,"Cbhmftd",bhmftd->Cbhmftd);
-        read_double_types(ionode,fp,buffer,simu->ntype,"Dbhmftd",bhmftd->Dbhmftd);
-        read_double_types(ionode,fp,buffer,simu->ntype,"BDbhmftd",bhmftd->BDbhmftd);
-        read_double_types(ionode,fp,buffer,simu->ntype,"D24bhmft",bhmftd->D24bhmft);
-        read_bool(ionode,fp,buffer,"lsmooth_bhmft",&bhmftd->lsmooth_bhmft);
-        read_double(ionode,fp,buffer,"gamma2_bhmft",&bhmftd->gamma2_bhmft);
+        read_double_types(ionode,fp,buffer,simu->ntype,"Abmhftd",bmhftd->Abmhftd);
+        read_double_types(ionode,fp,buffer,simu->ntype,"Bbmhftd",bmhftd->Bbmhftd);
+        read_double_types(ionode,fp,buffer,simu->ntype,"Cbmhftd",bmhftd->Cbmhftd);
+        read_double_types(ionode,fp,buffer,simu->ntype,"Dbmhftd",bmhftd->Dbmhftd);
+        read_double_types(ionode,fp,buffer,simu->ntype,"BDbmhftd",bmhftd->BDbmhftd);
+        read_double_types(ionode,fp,buffer,simu->ntype,"D24bmhft",bmhftd->D24bmhft);
+        read_bool(ionode,fp,buffer,"lsmooth_bmhft",&bmhftd->lsmooth_bmhft);
+        read_double(ionode,fp,buffer,"gamma2_bmhft",&bmhftd->gamma2_bmhft);
     }
     fclosep(ionode,fp);
 
@@ -95,63 +95,63 @@ void init_bhmftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonT
         for ( int jt=0; jt<simu->ntype; jt++) {
             // symmetric pot
             if (jt>=it){
-                bhmftd->Abhmftd[jt][it] =bhmftd->Abhmftd[it][jt];
-                bhmftd->Bbhmftd[jt][it] =bhmftd->Bbhmftd[it][jt];
-                bhmftd->Cbhmftd[jt][it] =bhmftd->Cbhmftd[it][jt];
-                bhmftd->Dbhmftd[jt][it] =bhmftd->Dbhmftd[it][jt];
-                bhmftd->BDbhmftd[jt][it]=bhmftd->BDbhmftd[it][jt];
-                bhmftd->D24bhmft[jt][it]=bhmftd->D24bhmft[it][jt];
+                bmhftd->Abmhftd[jt][it] =bmhftd->Abmhftd[it][jt];
+                bmhftd->Bbmhftd[jt][it] =bmhftd->Bbmhftd[it][jt];
+                bmhftd->Cbmhftd[jt][it] =bmhftd->Cbmhftd[it][jt];
+                bmhftd->Dbmhftd[jt][it] =bmhftd->Dbmhftd[it][jt];
+                bmhftd->BDbmhftd[jt][it]=bmhftd->BDbmhftd[it][jt];
+                bmhftd->D24bmhft[jt][it]=bmhftd->D24bmhft[it][jt];
             }
         }
     }
-    if (field->lbhmftd) {
+    if (field->lbmhftd) {
         get_TT_damp();
-        bhmftd->damping=true;
+        bmhftd->damping=true;
     }
     else {
-        bhmftd->damping=false;
+        bmhftd->damping=false;
     }
-    if (bhmftd->lsmooth_bhmft) {
-        if (bhmftd->gamma2_bhmft <= 0.0) {
-            pError("gamma2_bhmft should be > 0 with lsmooth_bhmft\n");
+    if (bmhftd->lsmooth_bmhft) {
+        if (bmhftd->gamma2_bmhft <= 0.0) {
+            pError("gamma2_bmhft should be > 0 with lsmooth_bmhft\n");
             exit(-1);
         }
         // V(rc) for the shift
         double wcut;
         for ( int it=0;it<simu->ntype; it++) {
             for ( int jt=0; jt<simu->ntype; jt++) {
-                bhmftd_pair(bhmftd,it,jt,simu->cutshortrange,simu->cutshortrange,false,
-                            &bhmftd->ucut[it][jt],&wcut);
+                bmhftd_pair(bmhftd,it,jt,simu->cutshortrange,simu->cutshortrange,false,
+                            &bmhftd->ucut[it][jt],&wcut);
             }
         }
     }
-    info_bhmftd(ionode, simu, bhmftd , types);
+    info_bmhftd(ionode, simu, bmhftd , types);
 }
 
 /******************************************************************************/
-void default_bhmftd(Global* simu,BhmftdInfo* bhmftd){
+void default_bmhftd(Global* simu,BmhftdInfo* bmhftd){
     for ( int it=0;it<simu->ntype; it++){
         for ( int jt=0; jt<simu->ntype; jt++){
-            bhmftd->Abhmftd[it][jt]=0.0;
-            bhmftd->Bbhmftd[it][jt]=0.0;
-            bhmftd->Cbhmftd[it][jt]=0.0;
-            bhmftd->Dbhmftd[it][jt]=0.0;
-            bhmftd->BDbhmftd[it][jt]=0.0;
-            bhmftd->D24bhmft[it][jt]=0.0;
-            bhmftd->ucut[it][jt]=0.0;
+            bmhftd->Abmhftd[it][jt]=0.0;
+            bmhftd->Bbmhftd[it][jt]=0.0;
+            bmhftd->Cbmhftd[it][jt]=0.0;
+            bmhftd->Dbmhftd[it][jt]=0.0;
+            bmhftd->BDbmhftd[it][jt]=0.0;
+            bmhftd->D24bmhft[it][jt]=0.0;
+            bmhftd->ucut[it][jt]=0.0;
         }
     }
-    bhmftd->lsmooth_bhmft=false;
-    bhmftd->gamma2_bhmft=0.05;
+    bmhftd->lsmooth_bmhft=false;
+    bmhftd->gamma2_bmhft=0.05;
 }
 
 
 /******************************************************************************/
-void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) {
-#ifdef DEBUG_BHMFTD
-    printf("debug : inside engforce_bhmftd_pbc\n");
+void engforce_bmhftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field, ThermoInfo* thermo) {
+#ifdef DEBUG_BMHFTD
+    printf("debug : inside engforce_bmhftd_pbc\n");
 #endif
-    BhmftdInfo* bhmftd=field->bhmftd;
+    BmhftdInfo* bmhftd=field->bmhftd;
     double rxi,ryi,rzi;
     double rxij,ryij,rzij;
     double fxij,fyij,fzij;
@@ -188,7 +188,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
     int nimg = lmultimage ? (int) ceil( simu->cutshortrange / wmin + 0.5 ) : 0;
 
     #pragma omp parallel default(none)\
-                         shared(bhmftd,field,ions,simuCell,simu,uu,ttau,sumfx,sumfy,sumfz,lmultimage,lvlist,nimg)\
+                         shared(bmhftd,field,ions,simuCell,simu,uu,ttau,sumfx,sumfy,sumfz,lmultimage,lvlist,nimg)\
                          private(ia,j1,jb,je,ja,rxi,ryi,rzi,rxij,ryij,rzij,rijsq,p1,p2,wij,\
                          fxij,fyij,fzij,d,uij,wfac,sx,sy,sz,n1,n2,n3)
     {
@@ -211,7 +211,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                 ja = lvlist ? field->verlet_nb->list[j1] : j1;
                 p1 = ions[ia].typia;
                 p2 = ions[ja].typia;
-                if ( bhmftd->Abhmftd[p1][p2] == 0.0 ) continue;
+                if ( bmhftd->Abmhftd[p1][p2] == 0.0 ) continue;
                 rxij = rxi - ions[ja].rx;
                 ryij = ryi - ions[ja].ry;
                 rzij = rzi - ions[ja].rz;
@@ -231,7 +231,7 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
                     rijsq = rxij * rxij + ryij * ryij + rzij * rzij;
                     if ( rijsq >= simu->cutsrsq ) continue;
                     d = sqrt(rijsq);
-                    bhmftd_pair(bhmftd,p1,p2,d,simu->cutshortrange,bhmftd->lsmooth_bhmft,&uij,&wij);
+                    bmhftd_pair(bmhftd,p1,p2,d,simu->cutshortrange,bmhftd->lsmooth_bmhft,&uij,&wij);
                     uu += wfac * uij;
                     fxij = wij * rxij;
                     fyij = wij * ryij;
@@ -259,28 +259,28 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
     ttau[2][1]=ttau[1][2];
     for (int i=0;i<3;i++){
         for(int j=0;j<3;j++){
-            thermo->tau_bhmftd[i][j]=ttau[i][j]*simuCell->inveOmegaPU;
+            thermo->tau_bmhftd[i][j]=ttau[i][j]*simuCell->inveOmegaPU;
         }
     }
     /* Potential energy */
-    thermo->u_bhmftd=uu;
+    thermo->u_bmhftd=uu;
     /* Pvirial */
-    thermo->pvir_bhmftd=0.0;
+    thermo->pvir_bmhftd=0.0;
     for (int i=0;i<3;i++){
-        thermo->pvir_bhmftd+=thermo->tau_bhmftd[i][i]/3;
+        thermo->pvir_bmhftd+=thermo->tau_bmhftd[i][i]/3;
     }
 #ifdef MPI
     //statime(8);
-    MPI_Allreduce_sumDouble(&thermo->u_bhmftd,1);
-    MPI_Allreduce_sumDouble(&thermo->pvir_bhmftd,1);
+    MPI_Allreduce_sumDouble(&thermo->u_bmhftd,1);
+    MPI_Allreduce_sumDouble(&thermo->pvir_bmhftd,1);
     for (size_t ia=0; ia < simu->nion; ia++) {
         MPI_Allreduce_sumDouble(&sumfx[ia],1);
         MPI_Allreduce_sumDouble(&sumfy[ia],1);
         MPI_Allreduce_sumDouble(&sumfz[ia],1);
     }
-    MPI_Allreduce_sumDouble(thermo->tau_bhmftd[0],3);
-    MPI_Allreduce_sumDouble(thermo->tau_bhmftd[1],3);
-    MPI_Allreduce_sumDouble(thermo->tau_bhmftd[2],3);
+    MPI_Allreduce_sumDouble(thermo->tau_bmhftd[0],3);
+    MPI_Allreduce_sumDouble(thermo->tau_bmhftd[1],3);
+    MPI_Allreduce_sumDouble(thermo->tau_bmhftd[2],3);
     //statime(9);
     //mestime(&COMMCPUtime,9,8);
 #endif
@@ -297,12 +297,12 @@ void engforce_bhmftd_pbc(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* fie
 
 }
 /******************************************************************************/
-void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types){
+void info_bmhftd(bool ionode, Global* simu, BmhftdInfo* bmhftd , IonType* types){
     if (ionode) {
-        printlabel(true,"BHMFT field info");
+        printlabel(true,"BMHFT field info");
         LSEPARATOR;
-        if (bhmftd->damping) {
-            printf("Born-Huggins-Meyer-Fumi-Tossi + Tang-Toennies Damping \n");
+        if (bmhftd->damping) {
+            printf("Born-Mayer-Huggins-Fumi-Tosi + Tang-Toennies Damping \n");
             LSEPARATOR;
             putchar('\n');
             printf("                                  C              D  \n");
@@ -318,7 +318,7 @@ void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types)
         }
         else
         {
-            printf("Born-Huggins-Meyer-Fumi-Tossi \n");
+            printf("Born-Mayer-Huggins-Fumi-Tosi \n");
             LSEPARATOR;
             putchar('\n');
             printf("                            C        D  \n");
@@ -328,10 +328,10 @@ void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types)
 
         putchar('\n');
         printf(" + D24 / r^24 (short-range wall, if D24 /= 0)\n");
-        if (bhmftd->lsmooth_bhmft) {
+        if (bmhftd->lsmooth_bmhft) {
             printf(" shifted and smoothed at the cutoff rc :\n");
             printf(" V_s(r) = ( V(r) - V(rc) ) exp ( - gamma2 / (r - rc)^2 )\n");
-            printf(" gamma2 = %-8.4f A^2\n",bhmftd->gamma2_bhmft);
+            printf(" gamma2 = %-8.4f A^2\n",bmhftd->gamma2_bmhft);
         }
         putchar('\n');
         printf("cutoff      = %-6.2f \n",simu->cutshortrange);
@@ -346,23 +346,23 @@ void info_bhmftd(bool ionode, Global* simu, BhmftdInfo* bhmftd , IonType* types)
                     LSEPARATOR;
                     printf(" %s <--> %s  \n",types[it].atypit,types[jt].atypit);
                     LSEPARATOR;
-                    printf("A      = %16.8e\n",bhmftd->Abhmftd[it][jt]);
-                    printf("B      = %16.8e\n",bhmftd->Bbhmftd[it][jt]);
-                    printf("C      = %16.8e\n",bhmftd->Cbhmftd[it][jt]);
-                    printf("D      = %16.8e\n",bhmftd->Dbhmftd[it][jt]);
-                    if (bhmftd->damping) printf("BD     = %16.8e\n",bhmftd->BDbhmftd[it][jt]);
-                    printf("D24    = %16.8e\n",bhmftd->D24bhmft[it][jt]);
+                    printf("A      = %16.8e\n",bmhftd->Abmhftd[it][jt]);
+                    printf("B      = %16.8e\n",bmhftd->Bbmhftd[it][jt]);
+                    printf("C      = %16.8e\n",bmhftd->Cbmhftd[it][jt]);
+                    printf("D      = %16.8e\n",bmhftd->Dbmhftd[it][jt]);
+                    if (bmhftd->damping) printf("BD     = %16.8e\n",bmhftd->BDbmhftd[it][jt]);
+                    printf("D24    = %16.8e\n",bmhftd->D24bmhft[it][jt]);
                 }
                 else if( (jt>it) ){
                     LSEPARATOR;
                     printf(" %s <--> %s  \n",types[it].atypit,types[jt].atypit);
                     LSEPARATOR;
-                    printf("A      = %16.8e (%-16.8e)\n",bhmftd->Abhmftd[it][jt],bhmftd->Abhmftd[jt][it]);
-                    printf("B      = %16.8e (%-16.8e)\n",bhmftd->Bbhmftd[it][jt],bhmftd->Bbhmftd[jt][it]);
-                    printf("C      = %16.8e (%-16.8e)\n",bhmftd->Cbhmftd[it][jt],bhmftd->Cbhmftd[jt][it]);
-                    printf("D      = %16.8e (%-16.8e)\n",bhmftd->Dbhmftd[it][jt],bhmftd->Dbhmftd[jt][it]);
-                    if (bhmftd->damping) printf("BD     = %16.8e (%-16.8e)\n",bhmftd->BDbhmftd[it][jt],bhmftd->BDbhmftd[jt][it]);
-                    printf("D24    = %16.8e (%-16.8e)\n",bhmftd->D24bhmft[it][jt],bhmftd->D24bhmft[jt][it]);
+                    printf("A      = %16.8e (%-16.8e)\n",bmhftd->Abmhftd[it][jt],bmhftd->Abmhftd[jt][it]);
+                    printf("B      = %16.8e (%-16.8e)\n",bmhftd->Bbmhftd[it][jt],bmhftd->Bbmhftd[jt][it]);
+                    printf("C      = %16.8e (%-16.8e)\n",bmhftd->Cbmhftd[it][jt],bmhftd->Cbmhftd[jt][it]);
+                    printf("D      = %16.8e (%-16.8e)\n",bmhftd->Dbmhftd[it][jt],bmhftd->Dbmhftd[jt][it]);
+                    if (bmhftd->damping) printf("BD     = %16.8e (%-16.8e)\n",bmhftd->BDbmhftd[it][jt],bmhftd->BDbmhftd[jt][it]);
+                    printf("D24    = %16.8e (%-16.8e)\n",bmhftd->D24bmhft[it][jt],bmhftd->D24bmhft[jt][it]);
                 }
             }
         }

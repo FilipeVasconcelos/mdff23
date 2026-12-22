@@ -28,13 +28,13 @@ massit 15.99994  # O
 massit 28.084    # Si
 qit -2.0         # O
 qit 4.0          # Si
-lbhmftd true
+lbmhftd true
 #         O-O         O-Si        Si-Si
-Abhmftd   7902.1862   1311.5888   0.0
-Bbhmftd   4.54668     3.18568     0.0
-Cbhmftd   13.145548   0.0         0.0
-Dbhmftd   71.279951   0.0         0.0
-BDbhmftd  2.64562     0.0         0.0
+Abmhftd   7902.1862   1311.5888   0.0
+Bbmhftd   4.54668     3.18568     0.0
+Cbmhftd   13.145548   0.0         0.0
+Dbmhftd   71.279951   0.0         0.0
+BDbmhftd  2.64562     0.0         0.0
 #------------------------
 #    PIM
 #------------------------

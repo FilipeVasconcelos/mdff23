@@ -29,7 +29,7 @@ typedef struct GLOBAL{
     int                ftrajff;  /* Format of TRAJFF                                       [default : rnn ]  */
     int              type_traj;  /* type file in output for trajectectory FF or XDATCAR */
     int                coordff;  /* Coordinate system Direct or Cartesian */
-    double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bhmftd)                         */
+    double       cutshortrange;  /* cut off for shortrange interaction (nmlj,bmhftd)                         */
     double        cutlongrange;  /* cutl off for longrange interaction (coulombic)                           */
     double            skindiff;  /* skin distance in verlet list                                             */
     bool                 lseed;  /* true if seed is given in the control file                                */

@@ -35,12 +35,12 @@ massit 28.084   # Si
 qit    -1.2     # O     
 qit     2.4     # Si 
 #------------------
-#      BHMFT
+#      BMHFT
 #------------------
 #          O-O             O-Si      Si-Si          
 #         (eV)            (eV)       (eV)        
-lbhmft  true
-Abhmftd  1388.773 18003.7572         0.0
-Bbhmftd     2.760     4.87318        0.0
-Cbhmftd   175.00    133.5381         0.0
-Dbhmftd     0.0       0.0            0.0
+lbmhft  true
+Abmhftd  1388.773 18003.7572         0.0
+Bbmhftd     2.760     4.87318        0.0
+Cbmhftd   175.00    133.5381         0.0
+Dbmhftd     0.0       0.0            0.0

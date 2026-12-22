@@ -76,7 +76,7 @@ def write_script(variables,table):
                 fout.write(command)
                 for k,item in enumerate(variables):
                     fout.write(sed_sub(*item,first=k==0,last=False,indent=len(command)))
-                fout.write(sed_table(["BHMFT","BHMFTD","COUL"],items[1:4]))
+                fout.write(sed_table(["BMHFT","BMHFTD","COUL"],items[1:4]))
                 fout.write(argument)
     return
 # ============================================================================

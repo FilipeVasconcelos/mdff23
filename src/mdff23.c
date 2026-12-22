@@ -20,7 +20,7 @@
 #include "field.h"
 #include "nmlj.h"
 #include "restart.h"
-#include "bhmftd.h"
+#include "bmhftd.h"
 #include "ewald.h"
 #include "mathff.h"
 #include "tt_damp.h"
@@ -235,7 +235,7 @@ int main(int argc, char *argv[])
     }
     free(simu);
     if (field->lnmlj) free(field->nmlj);
-    if ( (field->lbhmft) || (field->lbhmftd)) free(field->bhmftd);
+    if ( (field->lbmhft) || (field->lbmhftd)) free(field->bmhftd);
     if (field->lcoulombic) {
         free(field->ewald->km->kptDec);
         free_ewald(field->ewald);
