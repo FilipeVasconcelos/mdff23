@@ -474,7 +474,7 @@
   defaut: "1"
   forme: "massit m, une ligne par type"
   unite: "u"
-  role: "Masse atomique de chaque type d'ion, dans l'ordre des types de POSFF."
+  role: "Masse atomique de chaque type d'ion, dans l'ordre des types de POSFF (de ISCFF pour les [vibrations](vibrations.html))."
   note: "Pour une dynamique, un avertissement est affiché s'il manque des masses."
   exemples: [ex24, ex25, ex27]
 - id: trunc
@@ -912,8 +912,8 @@
   role: "Calcul à faire avec [[lvib]]."
   valeurs:
     - {v: "vib", d: "modes au centre de la zone de Brillouin"}
-    - {v: "vib+dos", d: "densité d'états sur une grille de vecteurs d'onde"}
-    - {v: "vib+band", d: "bandes le long d'un chemin"}
+    - {v: "vib+dos", d: "densité d'états sur une grille de vecteurs d'onde (déclarer un type par atome de la maille primitive)"}
+    - {v: "vib+band", d: "bandes le long d'un chemin (déclarer un type par atome de la maille primitive)"}
   exemples: [ex05]
 - id: nconf_vib
   nom: nconf
@@ -929,7 +929,7 @@
   groupe: general
   type: réel
   defaut: "0, à donner"
-  unite: "même unité que les fréquences"
+  unite: "(eV/u)^1/2/Å, comme les fréquences"
   role: "Largeur des intervalles de la densité d'états."
   exemples: [ex05]
 - id: omegamax
@@ -938,7 +938,7 @@
   groupe: general
   type: réel
   defaut: "0, à donner"
-  unite: "même unité que les fréquences"
+  unite: "(eV/u)^1/2/Å, comme les fréquences"
   role: "Fréquence maximale de la densité d'états."
   exemples: [ex05]
 - id: lwrite_vectff

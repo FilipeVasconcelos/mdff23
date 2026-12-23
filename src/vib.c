@@ -4,12 +4,14 @@
 /*   vib+dos  : dos from (nkphon+1)^3 k-points (DOSKFF)                       */
 /*   vib+band : phonon band along a path ks -> kf (DOSKFF)                    */
 /* same methods and outputs as vib.f90 in mdff (Fortran)                      */
-/* frequencies are sqrt(eigenvalues) of the force constant matrix (no mass)   */
+/* frequencies are sqrt(eigenvalues) of the dynamical matrix, H/sqrt(mi mj)   */
+/* unit : (eV/amu)^1/2 / angstrom (massit = 1 by default)                     */
 /******************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <complex.h>
 #include <lapacke.h>
 #include "io.h"
 #include "control.h"
@@ -84,6 +86,10 @@ void info_vib(bool ionode, VibInfo* vib){
         printf("resolution of the dos (resdos)          = %f\n", vib->resdos);
         printf("maximum frequency (omegamax)            = %f\n", vib->omegamax);
         printf("number of bins                          = %d\n", vib->pandos);
+#ifdef PHYSICAL_UNITS
+        printf("unit of the frequencies omega           = (eV/amu)^1/2 / angstrom\n");
+        printf("omega / 2pi in THz                      = omega x %f\n", TIME_UNIT/TPI);
+#endif
         if (vib->vibcalc>0) {
             printf("ncell                                   = %d\n", vib->ncell);
             printf("nkphon                                  = %d\n", vib->nkphon);
@@ -173,23 +179,52 @@ static void hessian(Global* simu, Cell* simuCell, Ion* ions, FieldInfo* field,
 }
 
 /******************************************************************************/
-/* 3 ntype x 3 ntype matrix at k (as band and doskpt in mdff) :                */
-/* D(k) = - 2/nion sum_{ia,ja} H_ia,ja sin^2(k.r_ij/2)                        */
-static void dyn_matrix_k(Global* simu, Ion* ions, HessPair* pairs, size_t npairs,
-                         double kx, double ky, double kz, int nt, double* D){
+/* hessian => dynamical matrix of the supercell : H_ia,jb / sqrt(m_i m_j)     */
+/* the displacement of ion i in a mode of eigenvector e is e_i / sqrt(m_i)    */
+static void mass_weight(size_t nion, Ion* ions, IonType* types, double* hess){
+    size_t n = 3*nion;
+    double* sqinv = malloc(n*sizeof(*sqinv));
+    for (size_t ia=0;ia<nion;ia++)
+        for (int a=0;a<3;a++) sqinv[a*nion+ia] = 1.0/sqrt(types[ions[ia].typia].massit);
+    for (size_t i=0;i<n;i++)
+        for (size_t j=0;j<n;j++) hess[i*n+j] *= sqinv[i]*sqinv[j];
+    free(sqinv);
+}
+
+/******************************************************************************/
+/* dynamical matrix at k, 3 ntype x 3 ntype, hermitian (as dynmat in mdff)    */
+/* p and q are two atoms of the primitive cell (= two types), Nc the number   */
+/* of primitive cells in the supercell :                                      */
+/* D_pa,qb(k) = 1/(Nc sqrt(m_p m_q)) sum_{i in p, j in q} H_ia,jb             */
+/*                                                   exp(i k.(r_j - r_i))     */
+/* The term i = j is the diagonal block of the hessian, - sum_{j/=i} H_ia,jb :*/
+/* each pair gives its phase to the block p,q and removes H_ia,jb from p,p    */
+static void dyn_matrix_k(Global* simu, Ion* ions, IonType* types, HessPair* pairs, size_t npairs,
+                         double kx, double ky, double kz, int nt, double complex* D){
     int n = 3*nt;
     for (int k=0;k<n*n;k++) D[k]=0.0;
     for (size_t ip=0;ip<npairs;ip++){
         HessPair* P = &pairs[ip];
-        double kr = kx*P->r[0] + ky*P->r[1] + kz*P->r[2];
-        double s = sin(0.5*kr); s*=s;
+        /* P->r is r_ia - r_ja */
+        double kr = - ( kx*P->r[0] + ky*P->r[1] + kz*P->r[2] );
+        double s = sin(0.5*kr);
+        double complex phasem1 = -2.0*s*s + I*sin(kr);   /* exp(i kr) - 1 */
         int si = 3*ions[P->ia].typia;
         int sj = 3*ions[P->ja].typia;
-        for (int a=0;a<3;a++)
-            for (int b=0;b<3;b++)
-                D[(si+a)*n + sj+b] += P->h[a][b] * s;
+        for (int a=0;a<3;a++){
+            for (int b=0;b<3;b++){
+                if (si==sj) D[(si+a)*n + sj+b] += P->h[a][b] * phasem1;
+                else {
+                    D[(si+a)*n + sj+b] += P->h[a][b] * ( 1.0 + phasem1 );
+                    D[(si+a)*n + si+b] -= P->h[a][b];
+                }
+            }
+        }
     }
-    for (int k=0;k<n*n;k++) D[k] *= -2.0/((double) simu->nion);
+    /* nion / nt = number of primitive cells */
+    for (int i=0;i<n;i++)
+        for (int j=0;j<n;j++)
+            D[i*n+j] *= nt / ( simu->nion * sqrt(types[i/3].massit*types[j/3].massit) );
 }
 
 /******************************************************************************/
@@ -202,6 +237,15 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     size_t nion = simu->nion;
     size_t n = 3*nion;
     int nt = (int) simu->ntype;
+    for (int it=0;it<nt;it++) {
+        if (types[it].massit <= 0.0) { pError("vib : massit must be > 0\n"); exit(1); }
+        /* one type for each atom of the primitive cell, even for the same species */
+        if (vib->vibcalc>0 && types[it].nionit != types[0].nionit) {
+            pError("vib : vib+dos and vib+band need one type for each atom of the primitive cell\n");
+            pError("      (all the types must have the same number of ions)\n");
+            exit(1);
+        }
+    }
     int nbin = vib->pandos + 2; /* bins 0 .. pandos+1 */
     double* hess = malloc(n*n*sizeof(*hess));
     double* deig = malloc(n*sizeof(*deig));
@@ -228,6 +272,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
 
         if (vib->vibcalc==0) {
             io_node printf("start diagonalization\n");
+            mass_weight(nion, ions, types, hess);
             lapack_int info = LAPACKE_dsyev(LAPACK_ROW_MAJOR,'V','U',(lapack_int) n,hess,(lapack_int) n,deig);
             if (info != 0) {
                 pErrorVar("vib : improper termination of dsyev info = %d\n",(int) info);
@@ -279,7 +324,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
             if (ionode) fk=fopen("DOSKFF","w");
             io_node printf("path %s generated\n",vib->path);
             int m = 3*nt;
-            double* D = malloc(m*m*sizeof(*D));
+            double complex* D = malloc(m*m*sizeof(*D));
             double* w = malloc(m*sizeof(*w));
             for (int ik=0;ik<vib->nkphon;ik++){
                 double f[3];
@@ -287,9 +332,9 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
                 double kc[3];
                 for (int a=0;a<3;a++)
                     kc[a] = 2.0*PI*vib->ncell*( f[0]*simuCell->B[0][a] + f[1]*simuCell->B[1][a] + f[2]*simuCell->B[2][a] );
-                dyn_matrix_k(simu, ions, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
-                lapack_int info = LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w);
-                if (info != 0) { pErrorVar("vib band : dsyev info = %d\n",(int) info); exit(1); }
+                dyn_matrix_k(simu, ions, types, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
+                lapack_int info = LAPACKE_zheev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w);
+                if (info != 0) { pErrorVar("vib band : zheev info = %d\n",(int) info); exit(1); }
                 if (ionode) {
                     fprintf(fk,"%7d%12.4f%12.4f%12.4f",ik+1,f[0],f[1],f[2]);
                     for (int a=0;a<m;a++) fprintf(fk,"%18.6f",(w[a]<0.0)?-sqrt(-w[a]):sqrt(w[a]));
@@ -309,7 +354,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
             int m = 3*nt;
             #pragma omp parallel
             {
-                double* D = malloc(m*m*sizeof(*D));
+                double complex* D = malloc(m*m*sizeof(*D));
                 double* w = malloc(m*sizeof(*w));
                 long (*loc)[3*NTYPEMAX+1] = calloc(nbin,sizeof(*loc));
                 #pragma omp for schedule(dynamic,64)
@@ -321,9 +366,9 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
                     double kc[3];
                     for (int a=0;a<3;a++)
                         kc[a] = 2.0*PI*vib->ncell*( f[0]*simuCell->B[0][a] + f[1]*simuCell->B[1][a] + f[2]*simuCell->B[2][a] );
-                    dyn_matrix_k(simu, ions, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
-                    if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w) != 0) {
-                        fprintf(stderr,"ERROR : vib dos : dsyev failed\n");
+                    dyn_matrix_k(simu, ions, types, pairs, npairs, kc[0], kc[1], kc[2], nt, D);
+                    if (LAPACKE_zheev(LAPACK_ROW_MAJOR,'N','U',m,D,m,w) != 0) {
+                        fprintf(stderr,"ERROR : vib dos : zheev failed\n");
                         exit(1);
                     }
                     for (int a=0;a<m;a++){
@@ -352,7 +397,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         FILE* fk=fopen("DOSKFF","w");
         for (int i=0;i<nbin;i++){
             fprintf(fk,"%16.8f",i*vib->resdos);
-            for (int a=0;a<=3*nt;a++) fprintf(fk,"%16.8f",dostabk[i][a]/(3.0*nk*vib->resdos*vib->nconf));
+            for (int a=0;a<=3*nt;a++) fprintf(fk,"%16.8f",dostabk[i][a]/(3.0*nt*nk*vib->resdos*vib->nconf));
             fprintf(fk,"\n");
         }
         fprintf(fk,"\n\n");
