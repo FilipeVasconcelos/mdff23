@@ -112,6 +112,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     field->lnmlj=false;
     field->lbmhftd=false;
     field->lbmhft=false;
+    field->lmorse=false;
 
     if (simu->lrdf) return ;
 
@@ -125,6 +126,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_bool(ionode,fp,buffer,"lbmhft",&field->lbmhft);
         read_bool(ionode,fp,buffer,"lbmhftd",&field->lbmhftd);
+        read_bool(ionode,fp,buffer,"lmorse",&field->lmorse);
         read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
     }
     fclosep(ionode,fp);
@@ -134,7 +136,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     if (simu->lverletList) field->verlet_nb  =init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
 
     /* NON BONDED POTENTIAL */
-    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) ) {
+    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) || (field->lmorse) ) {
         field->lnonbonded=true;
         // init non bonded potential
         // n-m lennard jones potential
@@ -146,6 +148,11 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
         if ( (field->lbmhft) || (field->lbmhftd) ) {
             field->bmhftd=malloc(sizeof(BmhftdInfo));
             init_bmhftd(ionode, filename, simu, simuCell, types, field, thermo);
+        }
+        // Morse
+        if (field->lmorse) {
+            field->morse=malloc(sizeof(MorseInfo));
+            init_morse(ionode, filename, simu, types, field);
         }
     }
     if (field->lcoulombic) {
@@ -163,7 +170,7 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
 /******************************************************************************/
 void field_info(bool ionode, Global* simu, FieldInfo* field, IonType* types){
     printlabel(true, "Field info");
-    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) ) printf("non bonded potential\n");
+    if ( (field->lnmlj) || (field->lbmhft) || (field->lbmhftd) || (field->lmorse) ) printf("non bonded potential\n");
     if ( field->lcoulombic) printf("coulombic potential\n");
     if (simu->lverletList) printf("verlet list used\n"); 
     for (size_t it=0;it<simu->ntype;it++){
@@ -188,6 +195,11 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     if ( (field->lbmhft) || (field->lbmhftd) ) {
         start_timer(simu->timers,BMHFTD);
         engforce_bmhftd_pbc(simu, simuCell, ions, field, thermo) ;
+        mesure_time(simu->timers,BMHFTD);
+    }
+    if (field->lmorse) {
+        start_timer(simu->timers,BMHFTD);
+        engforce_morse_pbc(simu, simuCell, ions, field, thermo) ;
         mesure_time(simu->timers,BMHFTD);
     }
     if (field->lcoulombic) {

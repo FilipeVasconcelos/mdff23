@@ -7,6 +7,7 @@
 #include "coulombic.h"
 #include "nmlj.h"
 #include "bmhftd.h"
+#include "morse.h"
 #include "ewald.h"
 #include "mpiff.h"
 #include "verlet.h"
@@ -16,12 +17,14 @@ typedef struct FieldInfo{
     bool            lnmlj; /* n-m lennard-jones potential */
     bool           lbmhft; /* Born-Mayer-Huggins-Fumi-Tosi potential */
     bool          lbmhftd; /* Born-Mayer-Huggins-Fumi-Tosi potential + Damping */
+    bool           lmorse; /* Morse potential */
     bool       lcoulombic; /* Coulombic/Electrostatic potential */
     bool             lpim; /* true if one of the types[it].lpolar is true */
     bool         lpoldamp; /* electric field damping applied to polarizable atoms*/
 
     NmljInfo*        nmlj;
     BmhftdInfo*    bmhftd;
+    MorseInfo*      morse;
     CoulInfo*        coul;
     EwaldInfo*      ewald;
     PIMInfo*          pim;

@@ -366,7 +366,7 @@ static double nhc_substep(int n, double* v, double* x, double* Q, double temp,
 
 /* virial pressure (eV/A^3) driving the barostat, LJ tail included */
 static double pvirial_tot(Cell* simuCell, FieldInfo* field, ThermoInfo* thermo){
-    double pvir = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_coul ) * PRESS_UNIT;
+    double pvir = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_morse + thermo->pvir_coul ) * PRESS_UNIT;
     if (field->lnmlj) pvir += field->nmlj->pvtail;
     return pvir;
 }
@@ -644,7 +644,7 @@ void rescale_volume(bool ionode, Global* simu, Cell* simuCell, Ion* ions, FieldI
     double ptail = (field->lnmlj) ? field->nmlj->ptail : 0.0;
     double ekin  = calc_kin(simu->nion, ions);
     double T     = calc_temp(simu->nion, ekin);
-    double P     = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_coul + ptail )
+    double P     = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_morse + thermo->pvir_coul + ptail )
                  + (double) simu->nion * T * BOLTZ_UNIT * simuCell->inveOmegaPU;
     P *= PRESS_UNIT; /* eV/A^3 */
 
