@@ -12,6 +12,7 @@
 #include <math.h>
 #include <lapacke.h>
 #include "io.h"
+#include "control.h"
 #include "constants.h"
 #include "config.h"
 #include "cell.h"
@@ -35,7 +36,7 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
 
     char buffer[MAX_LEN+1];
     char vibcalc[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         if (strcmp(buffer,"vibcalc") == 0 ) {
             if (fscanf(fp,SCAN_WORD,vibcalc)==EOF) { pErrorVar("reading variable %s\n","vibcalc"); exit(1); }

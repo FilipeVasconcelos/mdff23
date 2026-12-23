@@ -33,24 +33,37 @@ massit      28.084
   prend trois numéros de type, comptés à partir de 0.
 - Il peut y avoir 8 types au plus, avec des symboles de deux caractères au plus.
 
-<div class="note" markdown="1">
-**Pas de vrais commentaires.** Le programme lit tous les mots du fichier, même après
-un `#`. Une ligne `# temp 500` change donc la température. Pour désactiver un
-mot-clé, coller le `#` devant lui : `#temp 500`. Dans un texte libre, éviter les
-mots qui sont aussi des mots-clés.
-</div>
+## Commentaires {#commentaires}
 
-<div class="note" markdown="1">
-**Un mot-clé mal écrit est ignoré sans message.** Le calcul continue avec la valeur
-par défaut. En cas de résultat inattendu, vérifier les paramètres que le programme
-affiche au début du calcul.
-</div>
+Un commentaire commence par `#`, `!` ou `//` et va jusqu'à la fin de la ligne. Il peut
+suivre une valeur ou occuper une ligne entière, et contenir n'importe quel mot :
 
-<div class="note" markdown="1">
-**Certains mots-clés n'ont pas de valeur par défaut**, en particulier [[trunc]],
-[[cutshortrange]], [[cutlongrange]] et [[lautoES]]. Il faut toujours les donner quand le
-calcul les utilise.
-</div>
+```
+temp  300        # température de départ, avant temp 500
+#temp 500
+```
+
+## Erreurs et avertissements {#erreurs}
+
+Le fichier est vérifié avant le calcul. Le programme s'arrête, avec le numéro de la
+ligne, s'il trouve :
+
+- un mot-clé inconnu ou mal écrit ;
+- une valeur absente ou du mauvais type, par exemple `npas 1e5` : [[npas]] est un entier.
+
+Il s'arrête aussi si :
+
+- un paramètre par type est donné plus de fois qu'il n'y a de types, ou un
+  paramètre de paire a trop de valeurs ;
+- le fichier ne demande pas exactement un type de calcul : [[lmd]], [[lstatic]],
+  [[lopt]], [[lrdf]] ou [[lvib]] ;
+- il manque un rayon de coupure ([[cutshortrange]], [[cutlongrange]]) ou les réglages
+  de la somme d'Ewald ([[lautoES]], ou [[alphaES]] et [[kES]]) dont le calcul a besoin.
+
+Si un paramètre de paire a moins de valeurs que de paires, les dernières gardent leur
+valeur par défaut et le programme affiche un avertissement.
+
+## Exécutables {#executables}
 
 Deux exécutables sont compilés : `mdff23.x` pour les [unités physiques](index.html#unités)
 et `mdff23_RED.x` pour les unités réduites de Lennard-Jones.

@@ -13,6 +13,7 @@
 #include "ewald.h"
 #include "timing.h"
 #include "io.h"
+#include "control.h"
 #include "mathff.h"
 #include "kspace.h"
 #include "thermo.h"
@@ -48,9 +49,14 @@
 /******************************************************************************/
 void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, EwaldInfo* ewald){
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
+    // same defaults as mdff, except alphaES and kES : they have to be given without lautoES
     ewald->lsurf=false;
+    ewald->lautoES=false;
+    ewald->epsw=1e-6;
+    ewald->alphaES=0.0;
+    for (int k=0;k<3;k++) ewald->kES[k]=0;
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_bool  (ionode,fp,buffer,"lsurf",&ewald->lsurf);
         read_bool  (ionode,fp,buffer,"lautoES",&ewald->lautoES);
@@ -64,7 +70,7 @@ void init_ewald(bool ionode, char* filename, Global* simu, Cell* simuCell, Ewald
         set_autoES(ionode, simu, simuCell, ewald);
     } else {
         if ( ( ! ewald->alphaES ) || ( (!ewald->kES[0]) && (!ewald->kES[1]) && (!ewald->kES[2]) ) ) {
-            pError("alphaES and kES (Ewald Sum) should be defined\n");
+            pError("Ewald sum : give lautoES true, or alphaES and kES\n");
             exit(1);
         }
     }

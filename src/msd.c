@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include "io.h"
+#include "control.h"
 #include "constants.h"
 #include "check_string.h"
 #include "msd.h"
@@ -20,7 +21,7 @@ MSDInfo* init_msd(bool ionode, char* filename, Global* simu, double dt, int npro
     msd->tcormax=100.0;
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"msdalgo",&msd->algo,MSDALGO);
         read_int(ionode,fp,buffer,"nblcel",&msd->nblcel);
@@ -212,7 +213,7 @@ VacfInfo* init_vacf(bool ionode, char* filename, Global* simu, double dt, int np
     vacf->tdifmax=100.0;
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_int(ionode,fp,buffer,"it0",&vacf->it0);
         read_double(ionode,fp,buffer,"tdifmax",&vacf->tdifmax);

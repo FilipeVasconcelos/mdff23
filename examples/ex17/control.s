@@ -6,7 +6,7 @@ lmd            true
 fposff         __FPOSFF__ 
 ftrajff        rvf
 cutshortrange  2.5   // lj short range cut off
-lverletL       false 
+lverletList    false 
 skindiff       0.25
 lreducedN      true
 #lstatic        true

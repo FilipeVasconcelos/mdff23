@@ -8,6 +8,7 @@
 #include "field.h"
 #include "config.h"
 #include "io.h"
+#include "control.h"
 #include "cell.h"
 #include "verlet.h"
 #include "mathff.h"
@@ -76,7 +77,7 @@ void init_bmhftd(bool ionode, char* filename, Global* simu, Cell* simuCell, IonT
     BmhftdInfo* bmhftd=field->bmhftd;
     default_bmhftd(simu,bmhftd);
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
 /* -------------------------------*/
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {

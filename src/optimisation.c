@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <lbfgs.h>
+#include "control.h"
 #include "constants.h"
 #include "field.h"
 #include "md.h"
@@ -22,9 +23,12 @@ void init_opt(bool ionode, char* filename, OptInfo* opt)
     opt->istep=0;
     opt->ncycle=20;
     opt->traj=false;
+    opt->nconf=0;
+    opt->eps_tol=1e-5; // as mdff (epsrel_lbfgs)
+    opt->grad_tol=0.0;
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"opt_optimizer",&opt->ioptimizer, OPTIMIZER);
@@ -43,6 +47,10 @@ void init_opt(bool ionode, char* filename, OptInfo* opt)
     if ( (opt->ioptvar != 0) && (opt->ioptimizer != 0) ) {
         pError("opt_var cel or all needs opt_optimizer lbfgs\n");
         exit(-1);
+    }
+    if ( (opt->nconf <= 0) || (opt->period <= 0) ) {
+        pError("opt : opt_nconf and opt_period must be > 0\n");
+        exit(1);
     }
     //set some quantities
     opt->nmax=opt->nconf/opt->period;

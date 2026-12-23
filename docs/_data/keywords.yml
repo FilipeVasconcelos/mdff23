@@ -13,6 +13,8 @@
 #   note      piège ou précision
 #   exemples  exemples du dépôt qui l'utilisent
 #
+# Un nouveau mot-clé doit aussi être ajouté à la table de src/control.c, sinon le programme le refuse.
+#
 # Dans les textes, [[id]] devient un lien vers le mot-clé, [[id=texte]] un lien avec un autre texte.
 
 # ------------------------------------------------------------------ calcul
@@ -96,7 +98,7 @@
   type: booléen
   defaut: "false"
   role: "[Interactions coulombiennes](coulomb.html) entre charges et dipôles. Les charges se donnent par [[qit]]."
-  note: "Il faut aussi donner [[cutlongrange]] et les réglages de la somme d'Ewald, par exemple [[lautoES]] et [[epsw]]."
+  note: "Il faut aussi donner [[cutlongrange]] et les réglages de la somme d'Ewald, [[lautoES]] ou [[alphaES]] et [[kES]]."
   exemples: [ex18, ex22, ex27]
 - id: cutshortrange
   nom: cutshortrange
@@ -105,8 +107,8 @@
   type: réel
   defaut: "aucun, à donner"
   unite: "Å"
-  role: "Rayon de coupure des potentiels à courte portée ([[lnmlj]], [[lbmhft]], [[lbmhftd]])."
-  note: "À garder inférieur à la moitié de la plus petite épaisseur de la boîte. Seul BMHFT accepte un rayon plus grand : la somme porte alors sur plusieurs images."
+  role: "Rayon de coupure des potentiels à courte portée ([[lnmlj]], [[lbmhft]], [[lbmhftd]], [[lmorse]])."
+  note: "Le programme s'arrête s'il manque alors qu'un de ces potentiels est utilisé. À garder inférieur à la moitié de la plus petite épaisseur de la boîte. Seul BMHFT accepte un rayon plus grand : la somme porte alors sur plusieurs images."
   exemples: [ex24, ex25, ex27]
 - id: cutlongrange
   nom: cutlongrange
@@ -115,7 +117,7 @@
   type: réel
   defaut: "aucun, à donner"
   unite: "Å"
-  role: "Rayon de coupure de la partie directe de la [somme d'Ewald](coulomb.html). Nécessaire dès que [[lcoulombic]] est actif."
+  role: "Rayon de coupure de la partie directe de la [somme d'Ewald](coulomb.html). Nécessaire dès que [[lcoulombic]] est actif : le programme s'arrête s'il manque."
   exemples: [ex18, ex22, ex27]
 - id: lverletList
   nom: lverletList
@@ -469,17 +471,18 @@
   theme: potentiels
   groupe: ions
   type: réel
-  defaut: "aucun, à donner"
+  defaut: "1"
   forme: "massit m, une ligne par type"
   unite: "u"
   role: "Masse atomique de chaque type d'ion, dans l'ordre des types de POSFF."
+  note: "Pour une dynamique, un avertissement est affiché s'il manque des masses."
   exemples: [ex24, ex25, ex27]
 - id: trunc
   nom: trunc
   theme: potentiels
   groupe: ions
   type: mot
-  defaut: "aucun, à donner"
+  defaut: "no"
   role: "Façon de tronquer le potentiel de Lennard-Jones au rayon [[cutshortrange]]."
   valeurs:
     - {v: "no", d: "troncature simple"}
@@ -665,15 +668,15 @@
   theme: coulomb
   groupe: ewald
   type: booléen
-  defaut: "aucun, à donner"
-  role: "Choisit automatiquement [[alphaES]] et [[kES]] à partir de la précision [[epsw]] et de [[cutlongrange]]. C'est le réglage conseillé."
+  defaut: "false"
+  role: "Choisit automatiquement [[alphaES]] et [[kES]] à partir de la précision [[epsw]] et de [[cutlongrange]]. C'est le réglage conseillé. Sans lui, il faut donner [[alphaES]] et [[kES]], sinon le programme s'arrête."
   exemples: [ex18, ex22, ex27]
 - id: epsw
   nom: epsw
   theme: coulomb
   groupe: ewald
   type: réel
-  defaut: "aucun, à donner"
+  defaut: "1e-6"
   role: "Précision relative demandée à la somme d'Ewald, avec [[lautoES]]."
   exemples: [ex18, ex22, ex27]
 - id: alphaES
@@ -713,7 +716,7 @@
   forme: "polit suivi des 9 composantes, une ligne par type"
   unite: "Å³"
   role: "Tenseur de polarisabilité dipolaire de chaque type d'ion. Pour un ion isotrope, donner la même valeur sur la diagonale."
-  note: "Un type est polarisable dès que son tenseur n'est pas nul. Il faut une ligne `polit` pour chaque type, avec neuf zéros pour un type non polarisable."
+  note: "Un type est polarisable dès que son tenseur n'est pas nul. Les lignes suivent l'ordre des types : donner neuf zéros pour un type non polarisable placé avant un type polarisable."
   exemples: [ex16, ex18, ex22]
 - id: lpoldamping
   nom: lpoldamping
@@ -856,7 +859,7 @@
   theme: optimisation
   groupe: methode
   type: réel
-  defaut: "aucun, à donner"
+  defaut: "1e-5"
   role: "Critère d'arrêt de L-BFGS, relatif à la norme du gradient."
   exemples: [ex13, ex17, ex25]
 - id: opt_grad_tol

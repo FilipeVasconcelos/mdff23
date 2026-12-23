@@ -42,7 +42,7 @@ void fclosep(bool ionode, FILE* fp) {
 /******************************************************************************/
 void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var){
     if (strcmp(buffer,strvar) == 0 ) {
-        if (fscanf(fp,"%d",var)==EOF){
+        if (fscanf(fp,"%d",var)!=1){
             pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
@@ -52,7 +52,7 @@ void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var
 void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var[], size_t size){
     if (strcmp(buffer,strvar) == 0 ) {
         for(size_t k=0;k<size;k++){
-            if (fscanf(fp,"%d",&var[k])==EOF){
+            if (fscanf(fp,"%d",&var[k])!=1){
                 pErrorVar("reading variable array %s\n",strvar);
                 printf("     at index :%zu",k);
                 exit(1);
@@ -63,37 +63,70 @@ void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var
 /******************************************************************************/
 void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, double* var){
     if (strcmp(buffer,strvar) == 0 ) {
-        if (fscanf(fp,"%lf",var)==EOF){
+        if (fscanf(fp,"%lf",var)!=1){
             pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
     }
 }
 /******************************************************************************/
+/* true if the next word is a number, the position in the file is not changed */
+static bool next_is_number(FILE* fp){
+    char word[MAX_LEN+1];
+    char* end;
+    long pos=ftell(fp);
+    bool number=false;
+    if (fscanf(fp,SCAN_WORD,word)==1) {
+        strtod(word,&end);
+        number = (*end=='\0');
+    }
+    fseek(fp,pos,SEEK_SET);
+    return number;
+}
+/******************************************************************************/
+/* one value for each pair of types : upper triangle, line by line            */
+/* missing values at the end keep their default                               */
 void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype, char* strvar, double var[][NTYPEMAX]){
     if (strcmp(buffer,strvar) == 0 ) {
+        size_t nread=0;
         for(int it=0;it<ntype;it++){
-            for(int jt=0;jt<ntype;jt++){
-                if (jt >= it) {
-                    if (fscanf(fp,"%lf",&var[it][jt])==EOF){
-                        pErrorVar("reading variable %s\n",strvar);
-                        exit(1);
-                    }
+            for(int jt=it;jt<ntype;jt++){
+                if (!next_is_number(fp)) continue;
+                if (fscanf(fp,"%lf",&var[it][jt])!=1){
+                    pErrorVar("reading variable %s\n",strvar);
+                    exit(1);
                 }
+                nread++;
             }
+        }
+        size_t npairs=ntype*(ntype+1)/2;
+        if (nread<npairs) {
+            io_node printf("WARNING : %s has %zu values for %zu pairs of types, the last ones keep their default\n",
+                           strvar,nread,npairs);
+        }
+        if (next_is_number(fp)) {
+            pErrorVar("%s has more than %zu values (number of pairs of types)\n",strvar,npairs);
+            exit(1);
         }
     }
 }
 /******************************************************************************/
-void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, char* strvar, double* var){
+/* stop if a keyword is given for more types than in the configuration file   */
+void check_nlines(bool ionode, size_t index, size_t ntype, char* strvar){
+    if (index<ntype) return;
+    pErrorVar("%s is given more than %zu times (number of types)\n",strvar,ntype);
+    exit(1);
+}
+/******************************************************************************/
+/* one line for each type, in the order of the configuration file             */
+void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, size_t ntype, char* strvar, double* var){
     if (strcmp(buffer,strvar) == 0 ) {
-        if (fscanf(fp,"%lf",var)!=EOF){
-            (*index)++;
-        }
-        else {
+        check_nlines(ionode,*index,ntype,strvar);
+        if (fscanf(fp,"%lf",var)!=1){
             pErrorVar("reading variable %s\n",strvar);
             exit(1);
         }
+        (*index)++;
     }
 }
 /******************************************************************************/

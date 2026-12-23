@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include "control.h"
 #include "constants.h"
 #include "global.h"
 #include "cell.h"
@@ -31,6 +32,8 @@ Global* init_global(bool ionode, char* filename)
         strcpy_allwd(k,simu->allwd_format_ff[k],FORMAT_FF);
     }
     simu->skindiff=0.15;
+    simu->cutshortrange=0.0; // to be given with a non bonded potential (see init_field)
+    simu->cutlongrange=0.0;  // to be given with lcoulombic
     simu->lseed=false;
     simu->seed=0;
     simu->lverletList=false;
@@ -73,7 +76,7 @@ Global* init_global(bool ionode, char* filename)
 // ****************************************************************************
 void global_controlf(bool ionode,char* filename,Global* simu){
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"fposff",&simu->fposff, FORMAT_FF);
@@ -98,16 +101,11 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     fclosep(ionode,fp);
     if (simu->lstatic) simu->lverletList=false;
 
-    if ( (simu->lmd)     && 
-         (simu->lopt)    && 
-         (simu->lstatic) && 
-         (simu->lrdf)    && 
-         (simu->ldist)  
-       ) {
-        pError("choose only one type of calculation");
-        printf("lmd or lstatic or lopt or lrdf or ldist of");
+    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib;
+    if ( ncalc != 1 ) {
+        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf or lvib\n");
+        exit(1);
     }
-
 }
 
 // ****************************************************************************
