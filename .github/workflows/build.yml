@@ -1,9 +1,17 @@
 name: Compilation
 
+# seulement si un fichier qui influence la compilation change
+# (les deux listes "paths" doivent rester identiques)
 on:
   pull_request:
+    paths:
+      - 'src/**'
+      - '.github/workflows/build.yml'
   push:
     branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/build.yml'
 
 permissions:
   contents: read
