@@ -1,0 +1,18 @@
+title: Documentation de mdff et mdff23
+description: Mots-clés, unités, valeurs par défaut et fichiers des codes de dynamique moléculaire mdff (Fortran) et mdff23 (C).
+lang: fr
+url: https://filipevasconcelos.github.io
+baseurl: /mdff23
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  smart_quotes: ["apos", "apos", "quot", "quot"]
+  syntax_highlighter_opts:
+    disable: true
+
+defaults:
+  - scope: {path: ""}
+    values: {layout: page}
+
+exclude: [README.md]

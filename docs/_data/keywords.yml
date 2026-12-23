@@ -1,0 +1,1361 @@
+# Mots-clés de mdff (Fortran) et de mdff23 (C), dans l'ordre où ils apparaissent dans les pages.
+# Pour ajouter un mot-clé, copier une entrée et la modifier ; les pages et l'index suivent.
+#
+#   id        ancre du mot-clé dans la page (unique)
+#   theme     page où il apparaît (nom du fichier .md sans l'extension)
+#   groupe    sous-titre de la page sous lequel il est rangé
+#   mdff      nom, section (namelist), type, defaut, forme (si l'écriture n'est pas « nom = valeur »)
+#   mdff23    nom, type, defaut, forme (si l'écriture n'est pas « nom valeur »)
+#             ne pas mettre la ligne mdff ou mdff23 si le mot-clé n'existe pas dans ce code
+#   unite     unité, le cas échéant
+#   role      ce que fait le mot-clé
+#   valeurs   valeurs possibles : v (valeur), d (description), code (mdff ou mdff23 si propre à un code)
+#   note      piège ou différence entre les deux codes
+#   exemples  exemples du dépôt qui l'utilisent
+#
+# Dans les textes, [[id]] devient un lien vers le mot-clé, [[id=texte]] un lien avec un autre texte.
+
+# ------------------------------------------------------------------ calcul
+- id: calc
+  theme: calcul
+  groupe: type
+  mdff: {nom: calc, section: controltag, type: mot, defaut: "'md'"}
+  role: "Type de calcul. mdff23 utilise à la place un booléen par type de calcul : [[lmd]], [[lopt]], [[lrdf]], [[lvib]]."
+  valeurs:
+    - {v: "'md'", d: "[dynamique moléculaire](dynamique.html), ou calcul statique avec [[lstatic]]"}
+    - {v: "'opt'", d: "[minimisation](optimisation.html) des configurations de TRAJFF"}
+    - {v: "'vib'", d: "[modes de vibration](vibrations.html) des configurations de ISCFF"}
+    - {v: "'vib+fvib'", d: "modes de vibration, puis énergie libre vibrationnelle"}
+    - {v: "'vib+gmod'", d: "modes de vibration, puis trajectoires le long des modes"}
+    - {v: "'vib+band'", d: "bandes de phonons"}
+    - {v: "'vib+dos'", d: "densité d'états de phonons"}
+    - {v: "'efg'", d: "[gradients de champ électrique](rmn.html) des configurations de TRAJFF"}
+    - {v: "'gr'", d: "[fonctions de distribution radiale](analyse.html) de TRAJFF"}
+    - {v: "'vois1'", d: "[premiers voisins](analyse.html) dans TRAJFF"}
+    - {v: "'dist'", d: "distances entre les atomes de POSFF"}
+    - {v: "'stochio'", d: "[composition](stochio.html) d'un système à partir de sa stœchiométrie"}
+  note: "`'efg+acf'` et `'rmc'` sont acceptés mais ne calculent rien."
+  exemples: [ex24, ex25, ex27]
+- id: lmd
+  theme: calcul
+  groupe: type
+  mdff23: {nom: lmd, type: booléen, defaut: "false"}
+  role: "Dynamique moléculaire. Équivalent de [[calc]] = 'md'."
+  exemples: [ex23, ex24, ex27]
+- id: lopt
+  theme: calcul
+  groupe: type
+  mdff23: {nom: lopt, type: booléen, defaut: "false"}
+  role: "[Minimisation](optimisation.html) des configurations de TRAJFF. Équivalent de [[calc]] = 'opt'."
+  exemples: [ex03, ex25]
+- id: lrdf
+  theme: calcul
+  groupe: type
+  mdff23: {nom: lrdf, type: booléen, defaut: "false"}
+  role: "[Fonctions de distribution radiale](analyse.html) de TRAJFF. Équivalent de [[calc]] = 'gr'."
+  exemples: [ex12, ex15, ex27]
+- id: lvib
+  theme: calcul
+  groupe: type
+  mdff23: {nom: lvib, type: booléen, defaut: "false"}
+  role: "[Vibrations](vibrations.html) des configurations de ISCFF. Le calcul exact est choisi par [[vibcalc]]."
+  exemples: [ex05]
+- id: lstatic
+  theme: calcul
+  groupe: type
+  mdff: {nom: lstatic, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lstatic, type: booléen, defaut: "false"}
+  role: "Calcul statique : énergie, forces et pression de la configuration de POSFF, sans dynamique. Dans mdff, s'utilise avec [[calc]] = 'md'. Dans mdff23, se donne à la place de [[lmd]]."
+  note: "Dans mdff23, la liste de voisins est désactivée pour un calcul statique."
+  exemples: [ex13, ex18, ex20]
+- id: ltest
+  theme: calcul
+  groupe: type
+  mdff: {nom: ltest, section: controltag, type: logique, defaut: ".false."}
+  role: "Le programme lit le début du fichier de contrôle puis s'arrête sans rien calculer."
+
+- id: lnmlj
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lnmlj, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lnmlj, type: booléen, defaut: "false"}
+  role: "Potentiel de [Lennard-Jones n-m](potentiels.html#lennard-jones). Paramètres : [[epslj]], [[sigmalj]], [[qlj]], [[plj]]."
+  exemples: [ex23, ex24, ex25]
+- id: lbmhft
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lbmhft, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lbmhft, type: booléen, defaut: "false"}
+  role: "Potentiel de [Born-Mayer-Huggins-Fumi-Tosi](potentiels.html#bmhft), sans amortissement de la dispersion. C'est aussi celui de BKS et de CHIK."
+  exemples: [ex15, ex18, ex27]
+- id: lbmhftd
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lbmhftd, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lbmhftd, type: booléen, defaut: "false"}
+  role: "Même potentiel que [[lbmhft]], avec amortissement de Tang et Toennies de la dispersion (paramètre [[bdbmhftd]])."
+  exemples: [ex16, ex18, ex22]
+- id: lcoulomb
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lcoulomb, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lcoulombic, type: booléen, defaut: "false"}
+  role: "[Interactions coulombiennes](coulomb.html) entre charges et dipôles. Les charges se donnent par [[qch]]."
+  note: "Dans mdff, les sections `&coulombtag` et `&pimtag` deviennent obligatoires, même vides, ainsi que [[cutlongrange]]."
+  exemples: [ex20, ex22, ex27]
+- id: lmorse
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lmorse, section: controltag, type: logique, defaut: ".false."}
+  role: "Potentiel de [Morse](potentiels.html#morse)."
+  note: "Les paramètres sont lus et affichés, mais les forces ne sont pas calculées : l'appel n'est pas branché dans le code actuel. L'énergie reste nulle."
+- id: lharm
+  theme: calcul
+  groupe: interactions
+  mdff: {nom: lharm, section: controltag, type: logique, defaut: ".false."}
+  role: "Oscillateur harmonique, prévu pour tester les intégrateurs."
+  note: "Accepté, mais aucune force n'est calculée dans le code actuel."
+
+- id: cutshortrange
+  theme: calcul
+  groupe: rayons
+  mdff: {nom: cutshortrange, section: controltag, type: réel, defaut: "0, à donner"}
+  mdff23: {nom: cutshortrange, type: réel, defaut: "aucun, à donner"}
+  unite: Å
+  role: "Rayon de coupure des potentiels à courte portée ([[lnmlj]], [[lbmhft]], [[lbmhftd]])."
+  note: "À garder inférieur à la moitié de la plus petite épaisseur de la boîte. Seul BMHFT accepte un rayon plus grand : la somme porte alors sur plusieurs images."
+  exemples: [ex24, ex25, ex27]
+- id: cutlongrange
+  theme: calcul
+  groupe: rayons
+  mdff: {nom: cutlongrange, section: controltag, type: réel, defaut: "0, à donner"}
+  mdff23: {nom: cutlongrange, type: réel, defaut: "aucun, à donner"}
+  unite: Å
+  role: "Rayon de coupure de la partie directe de la [somme d'Ewald](coulomb.html). Nécessaire dès que [[lcoulomb]] est actif."
+  note: "mdff le ramène à la moitié de la plus petite épaisseur de la boîte s'il est trop grand."
+  exemples: [ex20, ex22, ex27]
+- id: lvnlist
+  theme: calcul
+  groupe: rayons
+  mdff: {nom: lvnlist, section: controltag, type: logique, defaut: ".true."}
+  mdff23: {nom: lverletList, type: booléen, defaut: "false"}
+  role: "Utilise une liste de voisins de Verlet, reconstruite quand un atome s'est trop déplacé (voir [[skindiff]])."
+  note: "La valeur par défaut est différente dans les deux codes."
+  exemples: [ex24, ex25, ex27]
+- id: skindiff
+  theme: calcul
+  groupe: rayons
+  mdff: {nom: skindiff, section: controltag, type: réel, defaut: "0.15"}
+  mdff23: {nom: skindiff, type: réel, defaut: "0.15"}
+  unite: Å
+  role: "Épaisseur ajoutée au rayon de coupure pour construire la liste de voisins ([[lvnlist]]). Plus elle est grande, plus la liste est longue et plus elle est reconstruite rarement."
+  exemples: [ex20, ex22, ex27]
+
+- id: seed
+  theme: calcul
+  groupe: divers
+  mdff: {nom: seed, section: controltag, type: entier, defaut: "absent : horloge"}
+  mdff23: {nom: seed, type: entier, defaut: "absent : horloge"}
+  role: "Graine du générateur aléatoire (vitesses initiales, thermostats [[integrator=nvt-and]] et [[lcsvr]]). À fixer pour reproduire un calcul à l'identique."
+  exemples: [ex23, ex24, ex27]
+- id: dgauss
+  theme: calcul
+  groupe: divers
+  mdff: {nom: dgauss, section: controltag, type: mot, defaut: "'boxmuller_basic'"}
+  role: "Méthode de tirage des nombres gaussiens."
+  valeurs:
+    - {v: "'boxmuller_basic'", d: "Box-Muller"}
+    - {v: "'boxmuller_polar'", d: "Box-Muller, forme polaire"}
+    - {v: "'knuth'", d: "méthode de Knuth"}
+- id: lreduced
+  theme: calcul
+  groupe: divers
+  mdff: {nom: lreduced, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lreduced, type: booléen, defaut: "false"}
+  role: "Unités réduites de Lennard-Jones : toutes les constantes de conversion valent 1."
+  note: "Dans mdff23 ce mot-clé n'a pas d'effet : les unités réduites sont celles de l'exécutable `mdff23_RED.x`."
+  exemples: [ex09, ex14, ex17]
+- id: lreducedN
+  theme: calcul
+  groupe: divers
+  mdff: {nom: lreducedN, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lreducedN, type: booléen, defaut: "false"}
+  role: "Affiche les énergies par atome au lieu des énergies totales."
+  exemples: [ex04, ex17]
+- id: lpstress
+  theme: calcul
+  groupe: divers
+  mdff23: {nom: lpstress, type: booléen, defaut: "false"}
+  role: "Affiche les tenseurs des contraintes (courte portée, coulombien, total). mdff les affiche toujours."
+  exemples: [ex09]
+
+# ------------------------------------------------------------------ fichiers
+- id: posff_data
+  theme: fichiers
+  groupe: lecture
+  mdff: {nom: posff_data, section: controltag, type: mot, defaut: "'rnn'"}
+  mdff23: {nom: fposff, type: mot, defaut: rnn}
+  role: "Colonnes à lire dans [POSFF](fichiers.html#format)."
+  valeurs:
+    - {v: rnn, d: "positions"}
+    - {v: rvn, d: "positions et vitesses"}
+    - {v: rvf, d: "positions, vitesses et forces"}
+  note: "Dans mdff, `'rnf'` est accepté mais les positions ne sont pas lues : ne pas l'utiliser. Dans mdff23, `fposff` est aussi le format de lecture de TRAJFF pour [[lopt]] et [[lrdf]]."
+  exemples: [ex24, ex25, ex27]
+- id: trajff_data
+  theme: fichiers
+  groupe: lecture
+  mdff: {nom: trajff_data, section: controltag, type: mot, defaut: "'rnn'"}
+  mdff23: {nom: ftrajff, type: mot, defaut: rnn}
+  role: "Colonnes de TRAJFF."
+  valeurs:
+    - {v: rnn, d: "positions"}
+    - {v: rvn, d: "positions et vitesses"}
+    - {v: rvf, d: "positions, vitesses et forces"}
+    - {v: "'rnf'", d: "positions et forces", code: mdff}
+  note: "mdff l'utilise pour écrire et pour relire TRAJFF, mdff23 seulement pour l'écrire (voir [[posff_data]] pour la lecture)."
+  exemples: [ex18, ex25, ex27]
+- id: iscff_data
+  theme: fichiers
+  groupe: lecture
+  mdff: {nom: iscff_data, section: controltag, type: mot, defaut: "'rnn'"}
+  role: "Colonnes de ISCFF, mêmes valeurs que [[trajff_data]]."
+- id: type_traj
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: type_traj, section: controltag, type: mot, defaut: "'FF'"}
+  mdff23: {nom: type_traj, type: mot, defaut: FF}
+  role: "Format de la trajectoire écrite."
+  valeurs:
+    - {v: FF, d: "format de POSFF, une configuration après l'autre"}
+    - {v: XDATCAR, d: "format de VASP (dans mdff, demande [[itraj_format]] = 1)"}
+  exemples: [ex16]
+- id: coordff
+  theme: fichiers
+  groupe: trajectoire
+  mdff23: {nom: coordff, type: mot, defaut: Cartesian}
+  role: "Coordonnées écrites dans les fichiers de configuration."
+  valeurs:
+    - {v: "Cartesian (ou C)", d: "coordonnées cartésiennes, en Å"}
+    - {v: "Direct (ou D)", d: "coordonnées fractionnaires"}
+  exemples: [ex25]
+- id: ltraj
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: ltraj, section: controltag, type: logique, defaut: ".false."}
+  role: "Écrit la trajectoire TRAJFF pendant la dynamique. Dans mdff23, TRAJFF est écrit par défaut et c'est [[itraj_period]] à 0 qui le désactive."
+  exemples: [ex17, ex22, ex27]
+- id: itraj_start
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: itraj_start, section: controltag, type: entier, defaut: "1"}
+  mdff23: {nom: tstart, type: entier, defaut: "0"}
+  unite: pas
+  role: "Pas à partir duquel la trajectoire est écrite."
+  exemples: [ex17, ex22, ex27]
+- id: itraj_period
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: itraj_period, section: controltag, type: entier, defaut: "10000"}
+  mdff23: {nom: tprint, type: entier, defaut: "1000"}
+  unite: pas
+  role: "Intervalle entre deux configurations de TRAJFF."
+  note: "Dans mdff, il faut aussi [[ltraj]]. Dans mdff23, `tprint 0` supprime la trajectoire."
+  exemples: [ex22, ex24, ex27]
+- id: itraj_format
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: itraj_format, section: controltag, type: entier, defaut: "1"}
+  role: "TRAJFF en texte (1) ou en binaire (0)."
+- id: iscff_format
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: iscff_format, section: controltag, type: entier, defaut: "1"}
+  role: "ISCFF en texte (1) ou en binaire (0)."
+- id: iefgall_format
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: iefgall_format, section: controltag, type: entier, defaut: "1"}
+  role: "EFGALL en texte (1) ou en binaire (0)."
+- id: iefall_format
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: iefall_format, section: controltag, type: entier, defaut: "1"}
+  role: "Prévu pour choisir le format de EFALL. Sans effet dans le code actuel."
+- id: idipall_format
+  theme: fichiers
+  groupe: trajectoire
+  mdff: {nom: idipall_format, section: controltag, type: entier, defaut: "1"}
+  role: "Prévu pour choisir le format des dipôles. Sans effet dans le code actuel."
+- id: lwrite_restart
+  theme: fichiers
+  groupe: redemarrage
+  mdff: {nom: lwrite_restart, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lwrite_restart, type: booléen, defaut: "false"}
+  role: "Écrit à la fin du calcul le fichier binaire RESTART, qui permet de reprendre exactement la dynamique avec [[full_restart]]."
+  exemples: [ex14, ex22, ex27]
+- id: full_restart
+  theme: fichiers
+  groupe: redemarrage
+  mdff: {nom: full_restart, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: full_restart, type: booléen, defaut: "false"}
+  role: "Reprend la dynamique à partir du fichier RESTART écrit avec [[lwrite_restart]]."
+  note: "Dans mdff, tous les autres paramètres viennent de RESTART et le reste du fichier de contrôle est ignoré. Dans mdff23, RESTART ne contient que l'état (positions, vitesses, thermostat, dipôles) et les paramètres viennent du fichier de contrôle."
+  exemples: [ex14]
+
+# ------------------------------------------------------------------ dynamique
+- id: integrator
+  theme: dynamique
+  groupe: integration
+  mdff: {nom: integrator, section: mdtag, type: mot, defaut: "'nve-vv'"}
+  mdff23: {nom: integrator, type: mot, defaut: nve-vv}
+  role: "Algorithme d'intégration, qui fixe aussi l'ensemble statistique."
+  valeurs:
+    - {v: nve-vv, d: "NVE, Verlet vitesse"}
+    - {v: nve-lf, d: "NVE, saute-mouton"}
+    - {v: nve-lfq, d: "NVE, Verlet vitesse pendant l'équilibration ([[nequil]]), saute-mouton ensuite"}
+    - {v: nve-be, d: "NVE, Beeman"}
+    - {v: nvt-and, d: "NVT, thermostat d'Andersen (fréquence [[nuandersen]])"}
+    - {v: nvt-nh, d: "NVT, thermostat de Nosé-Hoover"}
+    - {v: nvt-nhc2, d: "NVT, chaîne de deux thermostats de Nosé-Hoover"}
+    - {v: nvt-nhcn, d: "NVT, chaîne de [[nhc_n]] thermostats de Nosé-Hoover"}
+    - {v: npe-vv, d: "NPE, barostat de Berendsen ([[tauPberendsen]], [[press]])"}
+    - {v: npt-nhcnp, d: "NPT isotrope, chaînes de Nosé-Hoover pour les atomes et pour la boîte ([[timesca_thermo]], [[timesca_baro]], [[press]])"}
+  exemples: [ex23, ex24, ex27]
+- id: dt
+  theme: dynamique
+  groupe: integration
+  mdff: {nom: dt, section: mdtag, type: réel, defaut: "0, à donner"}
+  mdff23: {nom: dt, type: réel, defaut: "0, à donner"}
+  unite: ps
+  role: "Pas de temps. 0.001 correspond à 1 fs."
+  exemples: [ex23, ex24, ex27]
+- id: npas
+  theme: dynamique
+  groupe: integration
+  mdff: {nom: npas, section: mdtag, type: entier, defaut: "10"}
+  mdff23: {nom: npas, type: entier, defaut: "0"}
+  unite: pas
+  role: "Nombre de pas de dynamique, équilibration comprise."
+  exemples: [ex23, ex24, ex27]
+
+- id: temp
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: temp, section: mdtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: temp, type: réel, defaut: "0"}
+  unite: K
+  role: "Température visée : tirage des vitesses initiales, équilibration et thermostats."
+  note: "À 0, les vitesses lues dans POSFF sont gardées telles quelles ([[posff_data]] rvn ou rvf)."
+  exemples: [ex23, ex24, ex27]
+- id: setvel
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: setvel, section: mdtag, type: mot, defaut: "'MaxwBoltz'"}
+  mdff23: {nom: setvel, type: mot, defaut: MaxwBoltz}
+  role: "Distribution des vitesses initiales."
+  valeurs:
+    - {v: MaxwBoltz, d: "Maxwell-Boltzmann"}
+    - {v: Uniform, d: "uniforme"}
+- id: nequil
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: nequil, section: mdtag, type: entier, defaut: "0"}
+  mdff23: {nom: nequil, type: entier, defaut: "0"}
+  unite: pas
+  role: "Durée de l'équilibration : pendant ces premiers pas, les vitesses sont renormalisées vers [[temp]]."
+  note: "La renormalisation n'existe qu'avec [[integrator]] nve-vv, nve-be ou npe-vv."
+  exemples: [ex23, ex24, ex27]
+- id: nequil_period
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: nequil_period, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: nequil_period, type: entier, defaut: "1"}
+  unite: pas
+  role: "Intervalle entre deux renormalisations des vitesses pendant l'équilibration ([[nequil]])."
+  note: "mdff23 accepte aussi l'ancien nom `nequilT`."
+  exemples: [ex23, ex24, ex27]
+- id: tauTberendsen
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: tauTberendsen, section: mdtag, type: réel, defaut: "0 : pris égal à dt"}
+  mdff23: {nom: tauTberendsen, type: réel, defaut: "0 : pris égal à dt"}
+  unite: ps
+  role: "Temps de relaxation du thermostat de Berendsen pendant l'équilibration. Égal à [[dt]], il ramène exactement la température à [[temp]] à chaque renormalisation."
+  exemples: [ex17]
+- id: lcsvr
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: lcsvr, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lcsvr, type: booléen, defaut: "false"}
+  role: "Remplace Berendsen par le thermostat stochastique CSVR (Bussi, Donadio et Parrinello), qui échantillonne l'ensemble canonique. Il agit avec [[integrator]] nve-vv pendant les [[nequil]] premiers pas."
+  exemples: [ex21, ex22, ex27]
+- id: taucsvr
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: taucsvr, section: mdtag, type: réel, defaut: "0"}
+  mdff23: {nom: taucsvr, type: réel, defaut: "0"}
+  unite: ps
+  role: "Temps de relaxation du thermostat CSVR ([[lcsvr]]). À 0, les vitesses sont simplement renormalisées vers [[temp]]."
+  exemples: [ex15, ex21, ex27]
+- id: nuandersen
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: nuandersen, section: mdtag, type: réel, defaut: "aucun, à donner"}
+  mdff23: {nom: nuandersen, type: réel, defaut: "0, à donner"}
+  unite: "ps⁻¹"
+  role: "Fréquence des collisions du thermostat d'Andersen ([[integrator]] nvt-and)."
+  exemples: [ex23]
+- id: annealing
+  theme: dynamique
+  groupe: temperature
+  mdff: {nom: annealing, section: mdtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: annealing, type: réel, defaut: "1.0"}
+  role: "Recuit simulé : facteur qui multiplie les vitesses. Inférieur à 1 il refroidit le système, égal à 1 il n'a pas d'effet."
+  note: "Une valeur différente de 1 impose [[nequil]] = [[npas]] et [[nequil_period]] = 1 : le facteur agit à chaque pas, sur tout le calcul."
+
+- id: nhc_n
+  theme: dynamique
+  groupe: nosehoover
+  mdff: {nom: nhc_n, section: mdtag, type: entier, defaut: "2"}
+  mdff23: {nom: nhc_n, type: entier, defaut: "2"}
+  role: "Longueur de la chaîne de Nosé-Hoover ([[integrator]] nvt-nhcn et npt-nhcnp)."
+  exemples: [ex16, ex22, ex27]
+- id: nhc_yosh_order
+  theme: dynamique
+  groupe: nosehoover
+  mdff: {nom: nhc_yosh_order, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: nhc_yosh_order, type: entier, defaut: "1"}
+  role: "Ordre de la décomposition de Yoshida-Suzuki pour intégrer la chaîne : 1, 3, 5, 7 ou 9."
+  exemples: [ex16, ex22, ex27]
+- id: nhc_mults
+  theme: dynamique
+  groupe: nosehoover
+  mdff: {nom: nhc_mults, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: nhc_mults, type: entier, defaut: "1"}
+  role: "Nombre de sous-pas pour intégrer la chaîne."
+  exemples: [ex16, ex22, ex27]
+- id: timesca_thermo
+  theme: dynamique
+  groupe: nosehoover
+  mdff: {nom: timesca_thermo, section: mdtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: timesca_thermo, type: réel, defaut: "1.0"}
+  unite: ps
+  role: "Temps caractéristique du thermostat, qui fixe la masse des thermostats de Nosé-Hoover."
+  exemples: [ex22, ex23, ex27]
+- id: timesca_baro
+  theme: dynamique
+  groupe: nosehoover
+  mdff: {nom: timesca_baro, section: mdtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: timesca_baro, type: réel, defaut: "1.0"}
+  unite: ps
+  role: "Temps caractéristique du barostat ([[integrator]] npt-nhcnp)."
+  exemples: [ex08, ex27]
+
+- id: press
+  theme: dynamique
+  groupe: pression
+  mdff: {nom: press, section: mdtag, type: réel, defaut: "0"}
+  mdff23: {nom: press, type: réel, defaut: "0"}
+  unite: GPa
+  role: "Pression visée ([[integrator]] npt-nhcnp et npe-vv)."
+  exemples: [ex08, ex23, ex27]
+- id: tauPberendsen
+  theme: dynamique
+  groupe: pression
+  mdff: {nom: tauPberendsen, section: mdtag, type: réel, defaut: "0 : pris égal à dt"}
+  mdff23: {nom: tauPberendsen, type: réel, defaut: "0 : pris égal à dt"}
+  unite: ps
+  role: "Temps de relaxation du barostat de Berendsen ([[integrator]] npe-vv)."
+  exemples: [ex23]
+
+- id: nprint
+  theme: dynamique
+  groupe: sorties
+  mdff: {nom: nprint, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: nprint, type: entier, defaut: "1"}
+  unite: pas
+  role: "Intervalle d'affichage de l'énergie, de la température et de la pression à l'écran."
+  exemples: [ex23, ex24, ex27]
+- id: fprint
+  theme: dynamique
+  groupe: sorties
+  mdff: {nom: fprint, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: fprint, type: entier, defaut: "1"}
+  unite: pas
+  role: "Intervalle d'écriture des mêmes grandeurs dans [OSZIFF](fichiers.html#osziff)."
+  exemples: [ex23, ex24, ex27]
+- id: spas
+  theme: dynamique
+  groupe: sorties
+  mdff: {nom: spas, section: mdtag, type: entier, defaut: "1000"}
+  mdff23: {nom: cprint, type: entier, defaut: "1000"}
+  unite: pas
+  role: "Intervalle de sauvegarde de la configuration courante dans CONTFF."
+  exemples: [ex15, ex24, ex27]
+
+# ------------------------------------------------------------------ potentiels
+- id: mass
+  theme: potentiels
+  groupe: ions
+  mdff: {nom: mass, section: fieldtag, type: réel, defaut: "1.0", forme: "mass = m1 m2 …"}
+  mdff23: {nom: massit, type: réel, defaut: "aucun, à donner", forme: "massit m, une ligne par type"}
+  unite: u
+  role: "Masse atomique de chaque type d'ion, dans l'ordre des types de POSFF."
+  exemples: [ex24, ex25, ex27]
+- id: ctrunc
+  theme: potentiels
+  groupe: ions
+  mdff: {nom: ctrunc, section: non_bondedtag, type: mot, defaut: "'notrunc'"}
+  mdff23: {nom: trunc, type: mot, defaut: "aucun, à donner"}
+  role: "Façon de tronquer le potentiel de Lennard-Jones au rayon [[cutshortrange]]."
+  valeurs:
+    - {v: "'notrunc'", d: "troncature simple", code: mdff}
+    - {v: "no", d: "troncature simple", code: mdff23}
+    - {v: linear, d: "énergie décalée pour être nulle au rayon de coupure"}
+    - {v: quadratic, d: "énergie et force nulles au rayon de coupure"}
+  exemples: [ex23, ex24, ex25]
+- id: symmetric_pot
+  theme: potentiels
+  groupe: ions
+  mdff: {nom: symmetric_pot, section: "non_bondedtag, coulombtag, pimtag", type: logique, defaut: ".true."}
+  role: "Les paramètres donnés pour la paire (i,j) valent aussi pour (j,i). Avec `.false.`, il faut donner les deux."
+  note: "Pas de valeur par défaut explicite dans `&coulombtag`, où il ne sert qu'à [[thole_param]]. mdff23 est toujours symétrique."
+
+- id: epslj
+  theme: potentiels
+  groupe: lj
+  mdff: {nom: epslj, section: non_bondedtag, type: réel, defaut: "0", forme: "epslj(i,j) = ε"}
+  mdff23: {nom: epslj, type: réel, defaut: "1", forme: "epslj ε11 ε12 … ε22 …"}
+  unite: eV
+  role: "Profondeur ε du puits de Lennard-Jones."
+  exemples: [ex23, ex24, ex25]
+- id: sigmalj
+  theme: potentiels
+  groupe: lj
+  mdff: {nom: sigmalj, section: non_bondedtag, type: réel, defaut: "0", forme: "sigmalj(i,j) = σ"}
+  mdff23: {nom: sigmalj, type: réel, defaut: "1", forme: "sigmalj σ11 σ12 … σ22 …"}
+  unite: Å
+  role: "Distance σ du potentiel de Lennard-Jones. Pour 12-6, c'est la distance où l'énergie s'annule."
+  exemples: [ex23, ex24, ex25]
+- id: qlj
+  theme: potentiels
+  groupe: lj
+  mdff: {nom: qlj, section: non_bondedtag, type: réel, defaut: "12", forme: "qlj(i,j) = q"}
+  mdff23: {nom: qlj, type: réel, defaut: "12", forme: "qlj q11 q12 … q22 …"}
+  role: "Exposant répulsif q."
+- id: plj
+  theme: potentiels
+  groupe: lj
+  mdff: {nom: plj, section: non_bondedtag, type: réel, defaut: "6", forme: "plj(i,j) = p"}
+  mdff23: {nom: plj, type: réel, defaut: "6", forme: "plj p11 p12 … p22 …"}
+  role: "Exposant attractif p."
+- id: lKA
+  theme: potentiels
+  groupe: lj
+  mdff: {nom: lKA, section: non_bondedtag, type: logique, defaut: ".false."}
+  role: "Remplit automatiquement les paramètres du mélange binaire de Kob et Andersen, pour deux types d'atomes."
+
+- id: abmhftd
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: Abmhftd, section: non_bondedtag, type: réel, defaut: "0", forme: "Abmhftd(i,j) = A"}
+  mdff23: {nom: Abmhftd, type: réel, defaut: "0", forme: "Abmhftd A11 A12 … A22 …"}
+  unite: eV
+  role: "Préfacteur A de la répulsion."
+  exemples: [ex16, ex22, ex27]
+- id: bbmhftd
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: Bbmhftd, section: non_bondedtag, type: réel, defaut: "0", forme: "Bbmhftd(i,j) = B"}
+  mdff23: {nom: Bbmhftd, type: réel, defaut: "0", forme: "Bbmhftd B11 B12 … B22 …"}
+  unite: "Å⁻¹"
+  role: "Décroissance B de la répulsion."
+  exemples: [ex16, ex22, ex27]
+- id: cbmhftd
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: Cbmhftd, section: non_bondedtag, type: réel, defaut: "0", forme: "Cbmhftd(i,j) = C"}
+  mdff23: {nom: Cbmhftd, type: réel, defaut: "0", forme: "Cbmhftd C11 C12 … C22 …"}
+  unite: "eV·Å⁶"
+  role: "Coefficient C de la dispersion dipôle-dipôle."
+  exemples: [ex16, ex22, ex27]
+- id: dbmhftd
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: Dbmhftd, section: non_bondedtag, type: réel, defaut: "0", forme: "Dbmhftd(i,j) = D"}
+  mdff23: {nom: Dbmhftd, type: réel, defaut: "0", forme: "Dbmhftd D11 D12 … D22 …"}
+  unite: "eV·Å⁸"
+  role: "Coefficient D de la dispersion dipôle-quadrupôle."
+  exemples: [ex16, ex22, ex27]
+- id: bdbmhftd
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: BDbmhftd, section: non_bondedtag, type: réel, defaut: "0", forme: "BDbmhftd(i,j) = b"}
+  mdff23: {nom: BDbmhftd, type: réel, defaut: "0", forme: "BDbmhftd b11 b12 … b22 …"}
+  unite: "Å⁻¹"
+  role: "Paramètre b de l'amortissement de Tang et Toennies, utilisé avec [[lbmhftd]]."
+  exemples: [ex14, ex16, ex22]
+- id: d24bmhft
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: D24bmhft, section: non_bondedtag, type: réel, defaut: "0", forme: "D24bmhft(i,j) = D24"}
+  mdff23: {nom: D24bmhft, type: réel, defaut: "0", forme: "D24bmhft D11 D12 … D22 …"}
+  unite: "eV·Å²⁴"
+  role: "Répulsion en 1/r²⁴ du potentiel CHIK, qui empêche les atomes de fusionner à courte distance."
+  exemples: [ex27]
+- id: lsmooth_bmhft
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: lsmooth_bmhft, section: non_bondedtag, type: logique, defaut: ".false."}
+  mdff23: {nom: lsmooth_bmhft, type: booléen, defaut: "false"}
+  role: "Décale et lisse le potentiel au rayon de coupure, comme dans la définition de CHIK."
+  exemples: [ex27]
+- id: gamma2_bmhft
+  theme: potentiels
+  groupe: bmhft
+  mdff: {nom: gamma2_bmhft, section: non_bondedtag, type: réel, defaut: "0.05"}
+  mdff23: {nom: gamma2_bmhft, type: réel, defaut: "0.05"}
+  unite: "Å²"
+  role: "Paramètre γ² du lissage [[lsmooth_bmhft]]."
+  exemples: [ex27]
+
+- id: epsmor
+  theme: potentiels
+  groupe: morse
+  mdff: {nom: epsmor, section: non_bondedtag, type: réel, defaut: "0", forme: "epsmor(i,j) = ε"}
+  unite: eV
+  role: "Profondeur ε du puits de Morse ([[lmorse]])."
+- id: sigmamor
+  theme: potentiels
+  groupe: morse
+  mdff: {nom: sigmamor, section: non_bondedtag, type: réel, defaut: "0", forme: "sigmamor(i,j) = σ"}
+  unite: Å
+  role: "Distance d'équilibre σ du potentiel de Morse."
+- id: rhomor
+  theme: potentiels
+  groupe: morse
+  mdff: {nom: rhomor, section: non_bondedtag, type: réel, defaut: "0", forme: "rhomor(i,j) = ρ"}
+  unite: "Å⁻¹"
+  role: "Raideur ρ du potentiel de Morse."
+
+# ------------------------------------------------------------------ coulomb
+- id: qch
+  theme: coulomb
+  groupe: moments
+  mdff: {nom: qch, section: fieldtag, type: réel, defaut: "0", forme: "qch = q1 q2 …"}
+  mdff23: {nom: qit, type: réel, defaut: "0", forme: "qit q, une ligne par type"}
+  unite: e
+  role: "Charge de chaque type d'ion."
+  exemples: [ex20, ex22, ex27]
+- id: dip
+  theme: coulomb
+  groupe: moments
+  mdff: {nom: dip, section: fieldtag, type: réel, defaut: "0", forme: "dip(type,x) = μ"}
+  mdff23: {nom: dipit, type: réel, defaut: "0", forme: "dipit μx μy μz, une ligne par type"}
+  unite: "e·Å"
+  role: "Dipôle permanent de chaque type d'ion. Les dipôles induits sont calculés par le [modèle PIM](pim.html)."
+  exemples: [ex04]
+- id: quad
+  theme: coulomb
+  groupe: moments
+  mdff: {nom: quad, section: fieldtag, type: réel, defaut: "0", forme: "quad(type,x,y) = Θ"}
+  mdff23: {nom: quadit, type: réel, defaut: "0", forme: "quadit suivi des 9 composantes, une ligne par type"}
+  unite: "e·Å²"
+  role: "Quadrupôle permanent de chaque type d'ion."
+  note: "Dans mdff, les quadrupôles permanents sont remis à zéro avant le calcul des forces : ce mot-clé n'a pas d'effet en pratique."
+- id: longrange
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: longrange, section: controltag, type: mot, defaut: "'ewald'"}
+  role: "Méthode de calcul des interactions coulombiennes. mdff23 utilise toujours la somme d'Ewald."
+  valeurs:
+    - {v: "'ewald'", d: "somme d'Ewald"}
+    - {v: "'direct'", d: "somme directe sur les images voisines"}
+  exemples: [ex09, ex18, ex20]
+- id: lautoES
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: lautoES, section: coulombtag, type: logique, defaut: ".false."}
+  mdff23: {nom: lautoES, type: booléen, defaut: "aucun, à donner"}
+  role: "Choisit automatiquement [[alphaES]] et [[kES]] à partir de la précision [[epsw]] et de [[cutlongrange]]. C'est le réglage conseillé."
+  exemples: [ex20, ex22, ex27]
+- id: epsw
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: epsw, section: coulombtag, type: réel, defaut: "1e-6"}
+  mdff23: {nom: epsw, type: réel, defaut: "aucun, à donner"}
+  role: "Précision relative demandée à la somme d'Ewald, avec [[lautoES]]."
+  exemples: [ex20, ex22, ex27]
+- id: alphaES
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: alphaES, section: coulombtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: alphaES, type: réel, defaut: "aucun, à donner"}
+  unite: "Å⁻¹"
+  role: "Paramètre α qui partage la somme d'Ewald entre espace direct et espace réciproque. À donner sans [[lautoES]]."
+  exemples: [ex04]
+- id: kES
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: kES, section: coulombtag, type: 3 entiers, defaut: "10 10 10"}
+  mdff23: {nom: kES, type: 3 entiers, defaut: "aucun, à donner"}
+  role: "Nombre de vecteurs d'onde dans chaque direction de l'espace réciproque. À donner sans [[lautoES]]."
+  exemples: [ex04]
+- id: lsurf
+  theme: coulomb
+  groupe: ewald
+  mdff: {nom: lsurf, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lsurf, type: booléen, defaut: "false"}
+  role: "Ajoute le terme de surface de la somme d'Ewald, pour un échantillon entouré de vide. Sans ce terme, l'échantillon est entouré d'un conducteur parfait."
+  exemples: [ex04]
+- id: thole_functions
+  theme: coulomb
+  groupe: thole
+  mdff: {nom: thole_functions, section: coulombtag, type: logique, defaut: ".false."}
+  role: "Amortit les interactions entre dipôles à courte distance avec les fonctions de Thole."
+- id: thole_function_type
+  theme: coulomb
+  groupe: thole
+  mdff: {nom: thole_function_type, section: coulombtag, type: mot, defaut: "'linear'"}
+  role: "Forme de la fonction de Thole."
+  valeurs:
+    - {v: "'linear'", d: "linéaire, paramètre 1.662"}
+    - {v: "'expon1'", d: "première forme exponentielle, paramètre 0.572"}
+    - {v: "'expon2'", d: "seconde forme exponentielle, paramètre 1.9088"}
+    - {v: "'gauss'", d: "gaussienne, paramètre 0.957"}
+- id: thole_param
+  theme: coulomb
+  groupe: thole
+  mdff: {nom: thole_param, section: coulombtag, type: réel, defaut: "1.662", forme: "thole_param(i,j) = a"}
+  role: "Paramètre de la fonction de Thole."
+  note: "Il n'est libre qu'avec `'linear'` : pour les autres formes, le code impose la valeur indiquée dans [[thole_function_type]]."
+- id: doefield
+  theme: coulomb
+  groupe: champ
+  mdff: {nom: doefield, section: coulombtag, type: logique, defaut: ".false."}
+  role: "Calcule le champ électrique sur chaque ion. mdff23 le calcule toujours."
+  exemples: [ex04]
+- id: lwrite_ef
+  theme: coulomb
+  groupe: champ
+  mdff: {nom: lwrite_ef, section: fieldtag, type: logique, defaut: ".false."}
+  role: "Écrit le champ électrique de chaque ion dans EFALL. Demande [[doefield]]. mdff23 écrit toujours EFALL avec [[lcoulomb]]."
+  exemples: [ex04]
+
+# ------------------------------------------------------------------ pim
+- id: ldip_polar
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: ldip_polar, section: pimtag, type: logique, defaut: ".false.", forme: "ldip_polar(type) = .true."}
+  role: "Déclare un type d'ion polarisable, ce qui active le modèle PIM. Dans mdff23, il suffit que [[poldip]] ne soit pas nul."
+  exemples: [ex14, ex16, ex22]
+- id: poldip
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: poldip, section: pimtag, type: réel, defaut: "0", forme: "poldip(type,x,y) = α"}
+  mdff23: {nom: polit, type: réel, defaut: "0", forme: "polit suivi des 9 composantes, une ligne par type"}
+  unite: "Å³"
+  role: "Tenseur de polarisabilité dipolaire de chaque type d'ion. Pour un ion isotrope, donner la même valeur sur la diagonale."
+  note: "Dans mdff23, il faut une ligne `polit` pour chaque type, avec neuf zéros pour un type non polarisable."
+  exemples: [ex16, ex18, ex22]
+- id: poldip_iso
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: poldip_iso, section: pimtag, type: réel, defaut: "aucun", forme: "poldip_iso(type) = α"}
+  unite: "Å³"
+  role: "Polarisabilité dipolaire isotrope. Raccourci pour la diagonale de [[poldip]]."
+- id: lquad_polar
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: lquad_polar, section: pimtag, type: logique, defaut: ".false.", forme: "lquad_polar(type) = .true."}
+  role: "Déclare un type d'ion qui porte un quadrupôle induit."
+- id: polquad
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: polquad, section: pimtag, type: réel, defaut: "0", forme: "polquad(type,x,y,z) = C"}
+  unite: "Å⁵"
+  role: "Polarisabilité quadrupolaire de chaque type d'ion ([[lquad_polar]])."
+- id: polquad_iso
+  theme: pim
+  groupe: polarisabilites
+  mdff: {nom: polquad_iso, section: pimtag, type: réel, defaut: "aucun", forme: "polquad_iso(type) = C"}
+  unite: "Å⁵"
+  role: "Polarisabilité quadrupolaire isotrope. Raccourci pour [[polquad]]."
+
+- id: ldip_damping
+  theme: pim
+  groupe: amortissement
+  mdff: {nom: ldip_damping, section: pimtag, type: logique, defaut: ".false.", forme: "ldip_damping(t,t,j) = .true."}
+  mdff23: {nom: lpoldamping, type: booléen, defaut: "false", forme: "lpoldamping t t j true"}
+  role: "Amortit à courte distance le champ créé par la charge d'un ion de type j sur le dipôle d'un ion polarisable de type t."
+  note: "Les types sont numérotés à partir de 1 dans mdff et à partir de 0 dans mdff23."
+  exemples: [ex16, ex18, ex22]
+- id: pol_damp_b
+  theme: pim
+  groupe: amortissement
+  mdff: {nom: pol_damp_b, section: pimtag, type: réel, defaut: "0", forme: "pol_damp_b(t,t,j) = b"}
+  mdff23: {nom: pol_damp_b, type: réel, defaut: "0", forme: "pol_damp_b t t j b"}
+  unite: "Å⁻¹"
+  role: "Paramètre b de l'amortissement [[ldip_damping]]."
+  exemples: [ex16, ex18, ex22]
+- id: pol_damp_c
+  theme: pim
+  groupe: amortissement
+  mdff: {nom: pol_damp_c, section: pimtag, type: réel, defaut: "0", forme: "pol_damp_c(t,t,j) = c"}
+  mdff23: {nom: pol_damp_c, type: réel, defaut: "0", forme: "pol_damp_c t t j c"}
+  role: "Paramètre c, sans dimension. Il peut être négatif."
+  exemples: [ex16, ex18, ex22]
+- id: pol_damp_k
+  theme: pim
+  groupe: amortissement
+  mdff: {nom: pol_damp_k, section: pimtag, type: entier, defaut: "0", forme: "pol_damp_k(t,t,j) = k"}
+  mdff23: {nom: pol_damp_k, type: entier, defaut: "0", forme: "pol_damp_k t t j k"}
+  role: "Ordre k de la fonction d'amortissement. La valeur usuelle est 4."
+  exemples: [ex16, ex18, ex22]
+
+- id: algo_moment_from_pola
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: algo_moment_from_pola, section: pimtag, type: mot, defaut: "'scf'"}
+  mdff23: {nom: algo_pim, type: mot, defaut: scf}
+  role: "Algorithme de résolution des dipôles induits."
+  valeurs:
+    - {v: scf, d: "itération simple jusqu'à l'auto-cohérence"}
+    - {v: scf_kO_precond, d: "correction calculée avec les seules interactions à courte portée (préconditionneur), amortie par [[omegakO]]"}
+    - {v: scf_kO_precond_linmin, d: "même préconditionneur, avec une longueur de pas optimale (minimisation en ligne)"}
+    - {v: scf_kO_subspace, d: "combinaison optimale de toutes les itérations précédentes (moindres carrés)"}
+    - {v: "'scf_kO_linmin'", d: "minimisation en ligne sans préconditionnement", code: mdff}
+    - {v: "'scf_kO_precond_linmin_aspc'", d: "variante de `scf_kO_precond_linmin` combinée avec ASPC", code: mdff}
+  note: "Les anciens noms (`scf_kO_v1` à `scf_kO_v4_2` dans mdff, `scfkO` et `scfkOv4` dans mdff23) sont encore lus, avec un avertissement."
+  exemples: [ex16, ex18, ex22]
+- id: conv_tol_ind
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: conv_tol_ind, section: pimtag, type: réel, defaut: "1e-6"}
+  mdff23: {nom: conv_tol_ind, type: réel, defaut: "1e-6"}
+  role: "Critère de convergence des dipôles induits."
+  exemples: [ex16, ex18, ex22]
+- id: min_scf_pol_iter
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: min_scf_pol_iter, section: pimtag, type: entier, defaut: "3"}
+  mdff23: {nom: min_scf_pim_iter, type: entier, defaut: "3"}
+  role: "Nombre minimal d'itérations auto-cohérentes à chaque pas."
+  exemples: [ex14, ex16, ex18]
+- id: max_scf_pol_iter
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: max_scf_pol_iter, section: pimtag, type: entier, defaut: "100"}
+  mdff23: {nom: max_scf_pim_iter, type: entier, defaut: "100"}
+  role: "Nombre maximal d'itérations auto-cohérentes à chaque pas."
+  exemples: [ex14, ex16, ex18]
+- id: omegakO
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: omegakO, section: pimtag, type: réel, defaut: "0.7"}
+  mdff23: {nom: omegakO, type: réel, defaut: "0.7"}
+  role: "Facteur d'amortissement du préconditionneur des algorithmes scf_kO_precond ([[algo_moment_from_pola]])."
+  exemples: [ex16, ex18, ex22]
+- id: algo_ext_dipole
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: algo_ext_dipole, section: pimtag, type: mot, defaut: "'aspc'"}
+  mdff23: {nom: algo_extrapolate_dipole, type: mot, defaut: aspc}
+  role: "Prédiction des dipôles du pas suivant à partir des pas précédents, pour démarrer l'auto-cohérence plus près de la solution."
+  valeurs:
+    - {v: aspc, d: "prédicteur toujours stable (Always Stable Predictor-Corrector, Kolafa)"}
+    - {v: "'poly'", d: "extrapolation polynomiale", code: mdff}
+  note: "mdff23 lit aussi `poly`, mais cette extrapolation n'y est pas programmée."
+  exemples: [ex16, ex18, ex22]
+- id: extrapolate_order
+  theme: pim
+  groupe: autocoherence
+  mdff: {nom: extrapolate_order, section: pimtag, type: entier, defaut: "0"}
+  mdff23: {nom: extrapolate_order, type: entier, defaut: "0"}
+  role: "Ordre de la prédiction [[algo_ext_dipole]] : 0 à 4 dans mdff, 0 à 5 dans mdff23."
+  exemples: [ex16, ex18, ex22]
+
+- id: lwfc
+  theme: pim
+  groupe: wannier
+  mdff: {nom: lwfc, section: pimtag, type: entier, defaut: "0", forme: "lwfc(type) = n"}
+  role: "Rôle de chaque type dans la lecture de centres de Wannier."
+  valeurs:
+    - {v: "0", d: "ion sans centre de Wannier"}
+    - {v: "n > 0", d: "ion entouré de n centres de Wannier"}
+    - {v: "-1", d: "ce type est celui des centres de Wannier eux-mêmes"}
+- id: rcut_wfc
+  theme: pim
+  groupe: wannier
+  mdff: {nom: rcut_wfc, section: pimtag, type: réel, defaut: "0.5"}
+  unite: "Å (voir la note)"
+  role: "Rayon dans lequel un centre de Wannier est attribué à un ion."
+  note: "Le code compare `rcut_wfc` au carré de la distance. Le rayon effectif est donc sa racine carrée : environ 0.71 Å pour la valeur par défaut. Pour un rayon R, donner R²."
+- id: ldip_wfc
+  theme: pim
+  groupe: wannier
+  mdff: {nom: ldip_wfc, section: pimtag, type: logique, defaut: ".true."}
+  role: "Calcule les dipôles des ions à partir des centres de Wannier ([[lwfc]])."
+- id: lwrite_dip_wfc
+  theme: pim
+  groupe: wannier
+  mdff: {nom: lwrite_dip_wfc, section: pimtag, type: logique, defaut: ".false."}
+  role: "Écrit ces dipôles dans le fichier DIPWFC."
+
+# ------------------------------------------------------------------ optimisation
+- id: optalgo
+  theme: optimisation
+  groupe: methode
+  mdff: {nom: optalgo, section: opttag, type: mot, defaut: "'sastry'"}
+  mdff23: {nom: opt_optimizer, type: mot, defaut: lbfgs}
+  role: "Algorithme de minimisation."
+  valeurs:
+    - {v: sastry, d: "gradient conjugué avec minimisation en ligne"}
+    - {v: lbfgs, d: "L-BFGS"}
+    - {v: "'m1qn3'", d: "M1QN3 (INRIA)", code: mdff}
+  exemples: [ex13, ex17, ex25]
+- id: optvar
+  theme: optimisation
+  groupe: methode
+  mdff: {nom: optvar, section: opttag, type: mot, defaut: "'pos'"}
+  mdff23: {nom: opt_var, type: mot, defaut: pos}
+  role: "Ce qui est relaxé."
+  valeurs:
+    - {v: pos, d: "les positions, à boîte fixe"}
+    - {v: cel, d: "la boîte et les positions avec elle, par une déformation homogène"}
+    - {v: all, d: "les positions et la boîte, en alternance (voir [[ncycle]])"}
+  note: "`cel` et `all` demandent [[optalgo]] `'m1qn3'` dans mdff et `lbfgs` dans mdff23."
+  exemples: [ex25]
+- id: ncycle
+  theme: optimisation
+  groupe: methode
+  mdff: {nom: ncycle, section: opttag, type: entier, defaut: "20"}
+  mdff23: {nom: opt_ncycle, type: entier, defaut: "20"}
+  role: "Nombre maximal de cycles positions puis boîte, avec [[optvar]] all."
+- id: epsrel_lbfgs
+  theme: optimisation
+  groupe: methode
+  mdff: {nom: epsrel_lbfgs, section: opttag, type: réel, defaut: "1e-5"}
+  mdff23: {nom: opt_eps_tol, type: réel, defaut: "aucun, à donner"}
+  role: "Critère d'arrêt de L-BFGS, relatif à la norme du gradient."
+  exemples: [ex13, ex17, ex25]
+- id: epsrel_m1qn3
+  theme: optimisation
+  groupe: methode
+  mdff: {nom: epsrel_m1qn3, section: opttag, type: réel, defaut: "1e-5"}
+  role: "Critère d'arrêt de M1QN3, relatif à la norme du gradient."
+  exemples: [ex25]
+- id: opt_grad_tol
+  theme: optimisation
+  groupe: methode
+  mdff23: {nom: opt_grad_tol, type: réel, defaut: "aucun"}
+  role: "Lu, mais sans effet dans le code actuel. Le critère d'arrêt est [[epsrel_lbfgs]]."
+- id: nconf_opt
+  theme: optimisation
+  groupe: configurations
+  mdff: {nom: nconf, section: opttag, type: entier, defaut: "0, à donner"}
+  mdff23: {nom: opt_nconf, type: entier, defaut: "aucun, à donner"}
+  role: "Nombre de configurations à lire dans TRAJFF."
+  exemples: [ex13, ex17, ex25]
+- id: nmaxopt
+  theme: optimisation
+  groupe: configurations
+  mdff: {nom: nmaxopt, section: opttag, type: entier, defaut: "1"}
+  role: "Nombre de configurations à minimiser, réparties parmi les [[nconf_opt]] lues. mdff23 les minimise toutes."
+  exemples: [ex13, ex17, ex25]
+- id: opt_period
+  theme: optimisation
+  groupe: configurations
+  mdff23: {nom: opt_period, type: entier, defaut: "1"}
+  role: "Prévu pour ne minimiser qu'une configuration sur `opt_period`. Affiché, mais sans effet dans le code actuel."
+  exemples: [ex03, ex25]
+- id: nopt_print
+  theme: optimisation
+  groupe: sorties
+  mdff: {nom: nopt_print, section: opttag, type: entier, defaut: "2"}
+  mdff23: {nom: opt_printflag, type: entier, defaut: "1"}
+  role: "Règle l'espacement des lignes affichées : l'intervalle entre deux affichages est multiplié par cette valeur."
+  exemples: [ex03, ex17, ex25]
+- id: opt_traj
+  theme: optimisation
+  groupe: sorties
+  mdff: {nom: opt_traj, section: opttag, type: logique, defaut: ".false."}
+  mdff23: {nom: opt_traj, type: booléen, defaut: "false"}
+  role: "Écrit le chemin de minimisation dans OPTFF, une configuration par itération."
+  exemples: [ex03]
+- id: lforce
+  theme: optimisation
+  groupe: sorties
+  mdff: {nom: lforce, section: opttag, type: logique, defaut: ".true."}
+  role: "Recalcule les forces de la configuration minimisée."
+
+# ------------------------------------------------------------------ vibrations
+- id: vibcalc
+  theme: vibrations
+  groupe: general
+  mdff23: {nom: vibcalc, type: mot, defaut: vib}
+  role: "Calcul à faire avec [[lvib]]. Dans mdff, ces choix sont des valeurs de [[calc]]."
+  valeurs:
+    - {v: vib, d: "modes au centre de la zone de Brillouin"}
+    - {v: vib+dos, d: "densité d'états sur une grille de vecteurs d'onde"}
+    - {v: vib+band, d: "bandes le long d'un chemin"}
+  exemples: [ex05]
+- id: nconf_vib
+  theme: vibrations
+  groupe: general
+  mdff: {nom: nconf, section: vibtag, type: entier, defaut: "0, à donner"}
+  mdff23: {nom: nconf, type: entier, defaut: "0, à donner"}
+  role: "Nombre de configurations à lire dans ISCFF."
+  exemples: [ex05]
+- id: resdos
+  theme: vibrations
+  groupe: general
+  mdff: {nom: resdos, section: vibtag, type: réel, defaut: "1.0"}
+  mdff23: {nom: resdos, type: réel, defaut: "0, à donner"}
+  unite: "même unité que les fréquences"
+  role: "Largeur des intervalles de la densité d'états."
+  exemples: [ex05]
+- id: omegamax
+  theme: vibrations
+  groupe: general
+  mdff: {nom: omegamax, section: vibtag, type: réel, defaut: "100.0"}
+  mdff23: {nom: omegamax, type: réel, defaut: "0, à donner"}
+  unite: "même unité que les fréquences"
+  role: "Fréquence maximale de la densité d'états."
+  exemples: [ex05]
+- id: lwrite_vectff
+  theme: vibrations
+  groupe: general
+  mdff: {nom: lwrite_vectff, section: vibtag, type: logique, defaut: ".false."}
+  mdff23: {nom: lwrite_vectff, type: booléen, defaut: "false"}
+  role: "Écrit les vecteurs propres dans VECTFF."
+  exemples: [ex05]
+- id: ncell
+  theme: vibrations
+  groupe: phonons
+  mdff: {nom: ncell, section: vibtag, type: entier, defaut: "0, à donner"}
+  mdff23: {nom: ncell, type: entier, defaut: "0, à donner"}
+  role: "Nombre de mailles élémentaires par côté de la boîte de simulation, pour les phonons."
+  note: "mdff le demande pour tous les calculs de vibration."
+  exemples: [ex05]
+- id: nkphon
+  theme: vibrations
+  groupe: phonons
+  mdff: {nom: nkphon, section: vibtag, type: entier, defaut: "aucun, à donner"}
+  mdff23: {nom: nkphon, type: entier, defaut: "0, à donner"}
+  role: "Nombre de vecteurs d'onde : le long du chemin pour les bandes, par direction de la grille pour la densité d'états (grille de (nkphon+1)³ points dans mdff)."
+  exemples: [ex05]
+- id: path
+  theme: vibrations
+  groupe: phonons
+  mdff: {nom: path, section: vibtag, type: mot, defaut: "aucun, à donner"}
+  mdff23: {nom: path, type: mot, defaut: G-X}
+  role: "Nom du chemin suivi pour les bandes, par exemple G-X."
+  exemples: [ex05]
+- id: ks
+  theme: vibrations
+  groupe: phonons
+  mdff: {nom: ks, section: vibtag, type: 3 réels, defaut: "aucun, à donner"}
+  mdff23: {nom: ks, type: 3 réels, defaut: "0 0 0"}
+  role: "Vecteur d'onde de départ du chemin."
+  exemples: [ex05]
+- id: kf
+  theme: vibrations
+  groupe: phonons
+  mdff: {nom: kf, section: vibtag, type: 3 réels, defaut: "aucun, à donner"}
+  mdff23: {nom: kf, type: 3 réels, defaut: "0 0 0"}
+  role: "Vecteur d'onde d'arrivée du chemin."
+  exemples: [ex05]
+- id: ngconf
+  theme: vibrations
+  groupe: modes
+  mdff: {nom: ngconf, section: vibtag, type: entier, defaut: "0"}
+  role: "Nombre de configurations engendrées le long de chaque mode ([[calc]] = 'vib+gmod')."
+- id: tempmod
+  theme: vibrations
+  groupe: modes
+  mdff: {nom: tempmod, section: vibtag, type: réel, defaut: "aucun, à donner"}
+  unite: "même unité que les fréquences"
+  role: "Température qui fixe l'amplitude des déplacements le long des modes ([[calc]] = 'vib+gmod')."
+- id: imod
+  theme: vibrations
+  groupe: modes
+  mdff: {nom: imod, section: vibtag, type: entier, defaut: "4"}
+  role: "Prévu pour choisir un mode. Sans effet dans le code actuel : tous les modes sont traités."
+
+# ------------------------------------------------------------------ rmn
+- id: doefg
+  theme: rmn
+  groupe: calcul
+  mdff: {nom: doefg, section: coulombtag, type: logique, defaut: ".false."}
+  mdff23: {nom: doefg, type: booléen, defaut: "false"}
+  role: "Calcule le tenseur du gradient de champ électrique sur chaque ion pendant un calcul statique ou une dynamique."
+  note: "mdff23 écrit EFGALL et NMRFF directement. Dans mdff, il faut ajouter [[lwrite_efg]]."
+  exemples: [ex04]
+- id: lwrite_efg
+  theme: rmn
+  groupe: calcul
+  mdff: {nom: lwrite_efg, section: fieldtag, type: logique, defaut: ".false."}
+  role: "Écrit EFGALL et NMRFF à la fin du calcul. Demande [[doefg]]."
+  exemples: [ex04]
+- id: quad_nuc
+  theme: rmn
+  groupe: calcul
+  mdff: {nom: quad_nuc, section: fieldtag, type: réel, defaut: "0", forme: "quad_nuc = Q1 Q2 …"}
+  unite: mb
+  role: "Moment quadrupolaire nucléaire de chaque type."
+  note: "Lu et affiché, mais pas utilisé : NMRFF donne le gradient de champ, pas la constante de couplage. Il reste à multiplier V<sub>zz</sub> par ce moment."
+- id: lefg_vasp_sign
+  theme: rmn
+  groupe: calcul
+  mdff: {nom: lefg_vasp_sign, section: fieldtag, type: logique, defaut: ".false."}
+  mdff23: {nom: lefg_vasp_sign, type: booléen, defaut: "false"}
+  role: "Écrit NMRFF avec la convention de signe de VASP et de GULP, opposée à celle du code."
+  exemples: [ex04]
+- id: ncefg
+  theme: rmn
+  groupe: trajectoire
+  mdff: {nom: ncefg, section: efgtag, type: entier, defaut: "1"}
+  role: "Nombre de configurations à lire dans TRAJFF ([[calc]] = 'efg')."
+  exemples: [ex04]
+- id: lefg_restart
+  theme: rmn
+  groupe: trajectoire
+  mdff: {nom: lefg_restart, section: efgtag, type: logique, defaut: ".false."}
+  role: "Relit les tenseurs dans EFGALL au lieu de les recalculer, pour refaire seulement les distributions."
+- id: lefg_stat
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: lefg_stat, section: efgtag, type: logique, defaut: ".false."}
+  role: "Calcule les distributions de V<sub>zz</sub>, de η et des composantes U<sub>i</sub> (fichiers DTVZZFF, DTETAFF et DTIBUFF)."
+  exemples: [ex04]
+- id: vzzmin
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: vzzmin, section: efgtag, type: réel, defaut: "-4.0"}
+  unite: "V/Å²"
+  role: "Borne inférieure de la distribution de V<sub>zz</sub>. La borne supérieure est son opposé."
+  exemples: [ex04]
+- id: resvzz
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: resvzz, section: efgtag, type: réel, defaut: "0.01"}
+  unite: "V/Å²"
+  role: "Largeur des intervalles de la distribution de V<sub>zz</sub>."
+- id: umin
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: umin, section: efgtag, type: réel, defaut: "-2.0"}
+  unite: "V/Å²"
+  role: "Borne inférieure de la distribution des U<sub>i</sub>. La borne supérieure est son opposé."
+  exemples: [ex04]
+- id: resu
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: resu, section: efgtag, type: réel, defaut: "0.01"}
+  unite: "V/Å²"
+  role: "Largeur des intervalles de la distribution des U<sub>i</sub>."
+- id: reseta
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: reseta, section: efgtag, type: réel, defaut: "0.01"}
+  role: "Largeur des intervalles de la distribution de η, entre 0 et 1."
+- id: smax
+  theme: rmn
+  groupe: distributions
+  mdff: {nom: smax, section: efgtag, type: réel, defaut: "0"}
+  role: "Lu, mais sans effet dans le code actuel."
+
+# ------------------------------------------------------------------ analyse
+- id: nconf_gr
+  theme: analyse
+  groupe: gr
+  mdff: {nom: nconf, section: grtag, type: entier, defaut: "0, à donner"}
+  mdff23: {nom: nconf, type: entier, defaut: "0, à donner"}
+  role: "Nombre de configurations à lire dans TRAJFF."
+  exemples: [ex12, ex15, ex27]
+- id: resg
+  theme: analyse
+  groupe: gr
+  mdff: {nom: resg, section: grtag, type: réel, defaut: "0.1"}
+  mdff23: {nom: dr, type: réel, defaut: "0.1"}
+  unite: Å
+  role: "Largeur des intervalles de g(r)."
+  exemples: [ex12, ex15, ex27]
+- id: cutgr
+  theme: analyse
+  groupe: gr
+  mdff: {nom: cutgr, section: grtag, type: réel, defaut: "moitié de la plus petite épaisseur de la boîte"}
+  unite: Å
+  role: "Distance maximale de g(r). mdff23 va toujours jusqu'à la moitié de la plus petite épaisseur de la boîte."
+  exemples: [ex08]
+
+- id: lmsd
+  theme: analyse
+  groupe: msd
+  mdff: {nom: lmsd, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lmsd, type: booléen, defaut: "false"}
+  role: "Calcule le déplacement quadratique moyen pendant la dynamique et l'écrit dans MSDFF."
+  exemples: [ex24]
+- id: lvacf
+  theme: analyse
+  groupe: msd
+  mdff: {nom: lvacf, section: controltag, type: logique, defaut: ".false."}
+  mdff23: {nom: lvacf, type: booléen, defaut: "false"}
+  role: "Calcule la fonction d'autocorrélation des vitesses pendant la dynamique et l'écrit dans VACFFF."
+  exemples: [ex24]
+- id: npropr
+  theme: analyse
+  groupe: msd
+  mdff: {nom: npropr, section: mdtag, type: entier, defaut: "1"}
+  mdff23: {nom: npropr, type: entier, defaut: "1"}
+  unite: pas
+  role: "Intervalle d'échantillonnage de [[lmsd]] et [[lvacf]]."
+  exemples: [ex24]
+- id: npropr_start
+  theme: analyse
+  groupe: msd
+  mdff: {nom: npropr_start, section: mdtag, type: entier, defaut: "0"}
+  mdff23: {nom: npropr_start, type: entier, defaut: "0"}
+  unite: pas
+  role: "Pas à partir duquel [[lmsd]] et [[lvacf]] sont échantillonnés. À placer après l'équilibration ([[nequil]])."
+  exemples: [ex24]
+- id: msdalgo
+  theme: analyse
+  groupe: msd
+  mdff: {nom: msdalgo, section: msdtag, type: mot, defaut: "'otf_frenkel'"}
+  mdff23: {nom: msdalgo, type: mot, defaut: otf_frenkel}
+  role: "Algorithme de calcul du déplacement quadratique moyen."
+  note: "mdff accepte aussi `'pp_win'`, qui n'est pas programmé."
+  valeurs:
+    - {v: otf_frenkel, d: "à la volée, par blocs de durées croissantes (Frenkel et Smit)"}
+    - {v: otf_multwin, d: "à la volée, à fenêtres multiples"}
+  exemples: [ex24]
+- id: nblcel
+  theme: analyse
+  groupe: msd
+  mdff: {nom: nblcel, section: msdtag, type: entier, defaut: "10"}
+  mdff23: {nom: nblcel, type: entier, defaut: "10"}
+  role: "Nombre de points par bloc ([[msdalgo]])."
+  exemples: [ex24]
+- id: nblocks
+  theme: analyse
+  groupe: msd
+  mdff: {nom: nblocks, section: msdtag, type: entier, defaut: "20"}
+  mdff23: {nom: nblocks, type: entier, defaut: "20"}
+  role: "Nombre maximal de blocs ([[msdalgo]])."
+  exemples: [ex24]
+- id: tcormax
+  theme: analyse
+  groupe: msd
+  mdff: {nom: tcormax, section: msdtag, type: réel, defaut: "100"}
+  mdff23: {nom: tcormax, type: réel, defaut: "100"}
+  unite: ps
+  role: "Durée maximale du déplacement quadratique moyen."
+  exemples: [ex24]
+- id: it0
+  theme: analyse
+  groupe: msd
+  mdff: {nom: it0, section: vacftag, type: entier, defaut: "1"}
+  mdff23: {nom: it0, type: entier, defaut: "1"}
+  unite: échantillons
+  role: "Intervalle entre deux origines des temps de l'autocorrélation des vitesses."
+  exemples: [ex24]
+- id: tdifmax
+  theme: analyse
+  groupe: msd
+  mdff: {nom: tdifmax, section: vacftag, type: réel, defaut: "100"}
+  mdff23: {nom: tdifmax, type: réel, defaut: "100"}
+  unite: ps
+  role: "Durée maximale de l'autocorrélation des vitesses."
+  exemples: [ex24]
+
+- id: vois1algo
+  theme: analyse
+  groupe: vois1
+  mdff: {nom: vois1algo, section: vois1tag, type: mot, defaut: "aucun, à donner"}
+  role: "Définition des premiers voisins ([[calc]] = 'vois1')."
+  valeurs:
+    - {v: "'fixed'", d: "rayon fixe [[cutvois1]]"}
+    - {v: "'sann'", d: "rayon propre à chaque atome, à partir de l'angle solide (SANN)"}
+    - {v: "'sannsq'", d: "même méthode, programmée avec le carré des distances"}
+    - {v: "'voronoi'", d: "cellules de Voronoï"}
+- id: nconf_vois1
+  theme: analyse
+  groupe: vois1
+  mdff: {nom: nconf, section: vois1tag, type: entier, defaut: "0, à donner"}
+  role: "Nombre de configurations à lire dans TRAJFF."
+- id: cutvois1
+  theme: analyse
+  groupe: vois1
+  mdff: {nom: cutvois1, section: vois1tag, type: réel, defaut: "0", forme: "cutvois1(i,j) = r"}
+  unite: Å
+  role: "Distance maximale entre voisins de types i et j, avec [[vois1algo]] = 'fixed'."
+- id: nbmax
+  theme: analyse
+  groupe: vois1
+  mdff: {nom: nbmax, section: vois1tag, type: entier, defaut: "aucun, à donner"}
+  role: "Nombre maximal de voisins dans la distribution DTNBFF."
+
+# ------------------------------------------------------------------ stochio
+- id: typedef
+  theme: stochio
+  groupe: composition
+  mdff: {nom: typedef, section: stochiotag, type: mot, defaut: "'oxydes'"}
+  role: "Façon de donner la composition."
+  valeurs:
+    - {v: "'oxydes'", d: "par oxydes ([[oxydes]])"}
+    - {v: "'atomic'", d: "par éléments ([[atoms_in]] et [[natoms_in]])"}
+- id: def
+  theme: stochio
+  groupe: composition
+  mdff: {nom: def, section: stochiotag, type: mot, defaut: "'pct'"}
+  role: "Unité des quantités : pourcentages (`'pct'`, total 100) ou nombres (`'num'`)."
+- id: oxydes
+  theme: stochio
+  groupe: composition
+  mdff: {nom: "sio2, geo2, na2o, b2o3, la2o3, sro, cao, al2o3, moo3, p2o5", section: stochiotag, type: réel, defaut: "0"}
+  unite: "% molaire, ou nombre selon def"
+  role: "Quantité de chaque oxyde ([[typedef]] = 'oxydes')."
+  exemples: [ex11]
+- id: atoms_in
+  theme: stochio
+  groupe: composition
+  mdff: {nom: atoms_in, section: stochiotag, type: liste de mots, defaut: "aucun"}
+  role: "Symboles des éléments ([[typedef]] = 'atomic')."
+- id: natoms_in
+  theme: stochio
+  groupe: composition
+  mdff: {nom: natoms_in, section: stochiotag, type: liste d'entiers, defaut: "0"}
+  role: "Nombre d'atomes de chaque élément de [[atoms_in]]."
+- id: target_nions
+  theme: stochio
+  groupe: boite
+  mdff: {nom: target_nions, section: stochiotag, type: entier, defaut: "aucun, à donner"}
+  role: "Nombre total d'ions souhaité, avec [[typedef]] = 'oxydes'."
+  exemples: [ex11]
+- id: density
+  theme: stochio
+  groupe: boite
+  mdff: {nom: density, section: stochiotag, type: réel, defaut: "0"}
+  unite: "g/cm³"
+  role: "Masse volumique, qui fixe le volume de la boîte."
+  exemples: [ex11]
+- id: lcubic
+  theme: stochio
+  groupe: boite
+  mdff: {nom: lcubic, section: stochiotag, type: logique, defaut: ".true."}
+  role: "Boîte cubique. Sinon, les rapports des côtés viennent de [[a_o_b]] et [[a_o_c]]."
+- id: a_o_b
+  theme: stochio
+  groupe: boite
+  mdff: {nom: a_o_b, section: stochiotag, type: réel, defaut: "1"}
+  role: "Rapport des côtés b/a de la boîte."
+  note: "Le nom suggère a/b, mais le code calcule b = a × a_o_b."
+- id: a_o_c
+  theme: stochio
+  groupe: boite
+  mdff: {nom: a_o_c, section: stochiotag, type: réel, defaut: "1"}
+  role: "Rapport des côtés c/a de la boîte."
+  note: "Même remarque que pour [[a_o_b]] : le code calcule c = a × a_o_c."
