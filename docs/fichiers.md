@@ -39,7 +39,8 @@ O    0.40   -0.44   -0.36
 | Fichier | Contenu | Lu par |
 |---|---|---|
 | POSFF | configuration de départ | dynamique, calcul statique |
-| TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html) |
+| TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html), [gradients de champ](rmn.html#trajectoire) |
+| EFGALL | tenseurs du gradient de champ, écrits par un calcul précédent | [[lefg_restart]] |
 | ISCFF | configurations minimisées | [vibrations](vibrations.html) |
 | RESTART | état complet du calcul, en binaire | [[full_restart]] |
 
@@ -55,8 +56,9 @@ O    0.40   -0.44   -0.36
 | OPTFF | chemin de minimisation | [[opt_traj]] |
 | EFALL | champ électrique sur chaque ion | [[lcoulombic]] |
 | DIPFF | dipôles induits | [ions polarisables](pim.html) |
-| EFGALL | tenseurs du gradient de champ | [[doefg]] |
-| NMRFF | composantes principales et asymétrie du gradient de champ | [[doefg]] |
+| EFGALL | tenseurs du gradient de champ | [[doefg]], [[lefg]] |
+| NMRFF | composantes principales et asymétrie du gradient de champ | [[doefg]], [[lefg]] |
+| DTVZZFF, DTETAFF, DTIBUFF | distributions du gradient de champ | [[lefg_stat]] |
 | GRTFF, NRTFF | g(r) et nombre de voisins intégré | [g(r)](analyse.html) |
 | MSDFF | déplacement quadratique moyen | [[lmsd]] |
 | VACFFF | autocorrélation des vitesses | [[lvacf]] |

@@ -18,6 +18,7 @@ typedef struct GLOBAL{
     bool                  lopt;  /* optimisation run                                       [default : false] */
     bool                 ldist;  /* distance table from POSFFF                             [default : false] */
     bool                  lvib;  /* vibrational analysis from ISCFF (hessian, dos, band)   [default : false] */
+    bool                  lefg;  /* electric field gradient of the configurations of TRAJFF [default : false] */
     //  
     bool              lreduced;  /* print out quantities in reduced units see constant.h                     */
     bool             lreducedN;  /* print out quantities in reduced units of number of ions                  */

@@ -33,6 +33,7 @@
 #include "radial_distribution.h"
 #include "vib.h"
 #include "optimisation.h"
+#include "efg.h"
 
 
 /******************************************************************************/
@@ -112,11 +113,21 @@ int main(int argc, char *argv[])
         if (simu->lseed) printf("seed                            : %u (fixed, control file)\n", seed);
         else             printf("seed                            : %u (random, from clock)\n", seed);
     }
+    // electric field gradient of given configurations : TRAJFF or EFGALL (lefg_restart)
+    EfgInfo* efg=NULL;
+    if (simu->lefg) {
+        efg=malloc(sizeof(EfgInfo));
+        init_efg(ionode, control_filename, efg);
+    }
     //read header to gets nion, ntype configname and simuCell 
     if ( (simu->lmd) || (simu->lstatic) || (simu->ldist) ) 
     {
         //from POSFF
         read_header(ionode, "POSFF", &nion, &ntype, configname, simuCell, types);
+    }
+    else if (simu->lefg)
+    {
+        read_header(ionode, efg->lefg_restart ? "EFGALL" : "TRAJFF", &nion, &ntype, configname, simuCell, types);
     }
     else if ( (simu->lopt) || (simu->lrdf) ) 
     {
@@ -141,11 +152,16 @@ int main(int argc, char *argv[])
         //from POSFF 
         read_config(ionode, "POSFF", simu, simuCell, ions, types);
     }
-    else if ( (simu->lopt) || (simu->lrdf) ) 
+    else if ( (simu->lopt) || (simu->lrdf) || ( (simu->lefg) && (!efg->lefg_restart) ) ) 
     {
-        printf("here\n");
         //from TRAJFF
         read_config(ionode, "TRAJFF", simu, simuCell, ions, types);
+    }
+    else if (simu->lefg)
+    {
+        /* lefg_restart : only the types of the ions are needed (EFGALL) */
+        update_typeinfo_on_ion(simu, types, ions);
+        for (size_t ia=0;ia<simu->nion;ia++) strcpy(ions[ia].atypia, types[ions[ia].typia].atypit);
     }
     else if (simu->lvib)
     {
@@ -211,6 +227,11 @@ int main(int argc, char *argv[])
         init_vib(ionode, control_filename, vib);
         vib_main(ionode, simu, simuCell, ions, types, field, vib);
         free(vib);
+    }
+    else if (simu->lefg)
+    {
+        efg_main(ionode, simu, simuCell, ions, types, field, md, thermo, efg);
+        free(efg);
     }
     else if (simu->lopt)
     {
