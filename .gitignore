@@ -81,5 +81,5 @@ bin/*.x
 
 # ex27 run outputs
 /examples/ex27/run_*/
-/examples/ex27/silica.png
+/examples/ex27/silica*.png
 /examples/ex27/plot.gnu
