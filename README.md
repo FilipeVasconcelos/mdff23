@@ -7,6 +7,9 @@ avec OpenMP et, en option, MPI. C'est la réécriture en C de
 [mdff](https://github.com/FilipeVasconcelos/mdff) (Fortran). Les exemples sont
 communs aux deux codes, ce qui permet de comparer leurs résultats.
 
+**Documentation de mdff23 : [mots-clés, unités, valeurs par défaut et fichiers](https://filipevasconcelos.github.io/mdff23/)**
+(sources dans [docs/](docs/))
+
 ## Ce que fait le code
 
 **Potentiels**
