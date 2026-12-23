@@ -18,10 +18,12 @@ ThermoInfo* init_thermo(){
     thermo->e_nvt=0.0;
     thermo->u_lj=0.0;
     thermo->u_bmhftd=0.0;
+    thermo->u_morse=0.0;
     thermo->u_coul=0.0;
     thermo->u_pol=0.0;
     thermo->pvir_lj=0.0;
     thermo->pvir_bmhftd=0.0;
+    thermo->pvir_morse=0.0;
     thermo->pvir_coul=0.0;
     thermo->csvr_conint=0.0;
     for (int i=0;i<3;i++){
@@ -30,6 +32,8 @@ ThermoInfo* init_thermo(){
             thermo->tau_lj[j][i]=0.0;
             thermo->tau_bmhftd[i][j]=0.0;
             thermo->tau_bmhftd[j][i]=0.0;
+            thermo->tau_morse[i][j]=0.0;
+            thermo->tau_morse[j][i]=0.0;
             thermo->tau_coul[i][j]=0.0;
             thermo->tau_coul[j][i]=0.0;
         }
@@ -50,7 +54,8 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     u_lj=thermo->u_lj;
     // long range (tail) correction of the lennard-jones energy, as in mdff
     if (field->lnmlj) u_lj += field->nmlj->utail;
-    u_bmhftd=thermo->u_bmhftd;
+    /* the Morse potential is a non bonded potential : counted with bmhftd */
+    u_bmhftd=thermo->u_bmhftd + thermo->u_morse;
     u_coul=thermo->u_coul;
     u_pol=thermo->u_pol;
     e_kin=thermo->e_kin;
@@ -78,7 +83,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
 
     double pvir_lj, pvir_bmhftd, pvir_coul;
     pvir_lj     = thermo->pvir_lj;
-    pvir_bmhftd = thermo->pvir_bmhftd;
+    pvir_bmhftd = thermo->pvir_bmhftd + thermo->pvir_morse;
     pvir_coul   = thermo->pvir_coul;
     double temp_r    = calc_temp(simu->nion, e_kin); //* (double) simu->nion ;
 
@@ -102,7 +107,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     /* P = P_vir + N kB T / V  (GPa). The virial pressures stored in thermo
      * are already in GPa (tau * inveOmegaPU) and extensive quantities,
      * so use them before the lreducedN scaling. */
-    double pressure  = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_coul + ptail )
+    double pressure  = ( thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_morse + thermo->pvir_coul + ptail )
                      + (double) simu->nion * temp_r * BOLTZ_UNIT * simuCell->inveOmegaPU;
     thermo->pressure = pressure;
 
@@ -113,7 +118,7 @@ void info_thermo(bool ionode, int key, int istep, FILE* fp,
     double tau_tot[3][3];
     for (int i=0;i<3;i++){
         for (int j=0;j<3;j++){
-            tau_nb[i][j] = thermo->tau_lj[i][j] + thermo->tau_bmhftd[i][j];
+            tau_nb[i][j] = thermo->tau_lj[i][j] + thermo->tau_bmhftd[i][j] + thermo->tau_morse[i][j];
             tau_tot[i][j] = tau_nb[i][j] + thermo->tau_coul[i][j];
         }
     }

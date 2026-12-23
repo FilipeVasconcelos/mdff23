@@ -236,6 +236,7 @@ int main(int argc, char *argv[])
     free(simu);
     if (field->lnmlj) free(field->nmlj);
     if ( (field->lbmhft) || (field->lbmhftd)) free(field->bmhftd);
+    if (field->lmorse) free(field->morse);
     if (field->lcoulombic) {
         free(field->ewald->km->kptDec);
         free_ewald(field->ewald);

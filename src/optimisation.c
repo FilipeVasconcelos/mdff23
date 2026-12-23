@@ -175,7 +175,7 @@ static void strain_gradient(Data* data, const double* eps, double* g){
     double W[3][3], M[3][3], Minv[3][3];
     double utail = (data->field->lnmlj) ? data->field->nmlj->utail : 0.0;
     for (int a=0;a<3;a++) for (int b=0;b<3;b++) {
-        double tau = th->tau_lj[a][b] + th->tau_bmhftd[a][b] + th->tau_coul[a][b]; /* GPa */
+        double tau = th->tau_lj[a][b] + th->tau_bmhftd[a][b] + th->tau_morse[a][b] + th->tau_coul[a][b]; /* GPa */
         W[a][b] = - tau * PRESS_UNIT * C->Omega - (a==b ? utail : 0.0);
         M[a][b] = (a==b ? 1.0 : 0.0) + eps[3*a+b];
     }
@@ -578,7 +578,7 @@ finish:
 /* TRAJFF, as in mdff (fortran) ISTHFF                                       */
 /******************************************************************************/
 static double p_conf(FieldInfo* field, ThermoInfo* thermo){
-    double p = thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_coul;
+    double p = thermo->pvir_lj + thermo->pvir_bmhftd + thermo->pvir_morse + thermo->pvir_coul;
     if (field->lnmlj) p += field->nmlj->ptail;
     return p;
 }
