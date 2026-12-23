@@ -81,6 +81,14 @@
   defaut: "false"
   role: "Même potentiel que [[lbmhft]], avec amortissement de Tang et Toennies de la dispersion (paramètre [[BDbmhftd]])."
   exemples: [ex16, ex18, ex22]
+- id: lmorse
+  nom: lmorse
+  theme: calcul
+  groupe: interactions
+  type: booléen
+  defaut: "false"
+  role: "Potentiel de [Morse](potentiels.html#morse), coupé à [[cutshortrange]] sans décalage."
+  exemples: [ex26]
 - id: lcoulombic
   nom: lcoulombic
   theme: calcul
@@ -591,6 +599,36 @@
   unite: "Å²"
   role: "Paramètre γ² du lissage [[lsmooth_bmhft]]."
   exemples: [ex27]
+- id: epsmor
+  nom: epsmor
+  theme: potentiels
+  groupe: morse
+  type: réel
+  defaut: "0"
+  forme: "epsmor ε11 ε12 … ε22 …"
+  unite: "eV"
+  role: "Profondeur ε du puits de Morse ([[lmorse]])."
+  exemples: [ex26]
+- id: sigmamor
+  nom: sigmamor
+  theme: potentiels
+  groupe: morse
+  type: réel
+  defaut: "0"
+  forme: "sigmamor σ11 σ12 … σ22 …"
+  unite: "Å"
+  role: "Distance d'équilibre σ du potentiel de Morse."
+  exemples: [ex26]
+- id: rhomor
+  nom: rhomor
+  theme: potentiels
+  groupe: morse
+  type: réel
+  defaut: "0"
+  forme: "rhomor ρ11 ρ12 … ρ22 …"
+  unite: "Å⁻¹"
+  role: "Raideur ρ du potentiel de Morse."
+  exemples: [ex26]
 
 # ------------------------------------------------------------------ coulomb
 - id: qit
@@ -661,8 +699,9 @@
   groupe: ewald
   type: booléen
   defaut: "false"
-  role: "Ajoute le terme de surface de la somme d'Ewald, pour un échantillon entouré de vide. Sans ce terme, l'échantillon est entouré d'un conducteur parfait."
-  exemples: [ex04]
+  role: "Ajoute le [terme de surface](coulomb.html#surface) de la somme d'Ewald, pour un échantillon sphérique entouré de vide : énergie, champ, forces et contrainte. Sans ce terme, l'échantillon est entouré d'un conducteur parfait."
+  note: "Le terme dépend du dipôle total de la boîte, donc de la position des ions dans la boîte : aucun ion ne doit traverser le bord de la boîte pendant le calcul. Il convient aux cristaux, pas aux liquides."
+  exemples: [ex04, ex28]
 
 # ------------------------------------------------------------------ pim
 - id: polit

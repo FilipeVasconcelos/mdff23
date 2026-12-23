@@ -277,15 +277,30 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         musq += ions[ia].muia[0]*ions[ia].muia[0] + ions[ia].muia[1]*ions[ia].muia[1] + ions[ia].muia[2]*ions[ia].muia[2];
     }
 
-    /* surface term (as mdff with lsurf) : total dipole M = sum q r + sum mu */
-    /* u_surf = 2pi/3V |M|^2 , ef_surf = - 4pi/3V M                            */
+    /* surface term (lsurf, as in mdff) : sphere of cells in vacuum instead of */
+    /* a conducting medium. Total dipole M = sum q r + sum mu, Mq = sum q r     */
+    /* u_surf = 2pi/3V |M|^2 , ef_surf = - 4pi/3V M (same at every ion)       */
+    /* f_surf(i) = q_i ef_surf                                                */
+    /* tau_surf = ( u_surf delta_ab - 4pi/3V sym(M_a Mq_b) ) / V              */
+    /* (- dU/dstrain / V : r and V follow the strain, mu does not)            */
     double qmu[3]={0.0,0.0,0.0};
     u_surf = 0.0;
-    if (field->ewald->lsurf) {
-        for(size_t ia=0;ia<simu->nion;ia++){
-            for (int i=0;i<3;i++) qmu[i]+=ions[ia].muia[i];
+    /* k = 0 term of the reciprocal sum : only with do_rec (the direct-space
+       only calls of the PIM preconditioners must not see it) */
+    bool lsurf = field->ewald->lsurf && do_rec;
+    /* charges and dipoles follow the lqch / ldip switches (the PIM loops
+       switch the charges off to get the field of the induced dipoles) */
+    double qs[3]={0.0,0.0,0.0};
+    if (lsurf) {
+        if ( field->coul->ldip ) {
+            for(size_t ia=0;ia<simu->nion;ia++){
+                for (int i=0;i<3;i++) qmu[i]+=ions[ia].muia[i];
+            }
         }
-        for (int i=0;i<3;i++) qmu[i]+=qt[i];
+        if ( field->coul->lqch ) {
+            for (int i=0;i<3;i++) qs[i]=qt[i];
+        }
+        for (int i=0;i<3;i++) qmu[i]+=qs[i];
         u_surf = ( qmu[0]*qmu[0] + qmu[1]*qmu[1] + qmu[2]*qmu[2] ) * TPI * simuCell->inveOmega / 3.0;
     }
     alpha2 = ewald->alphaES * ewald->alphaES;
@@ -319,7 +334,7 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
         /* --------------------------*/
         for (int i=0;i<3;i++){
             ef[ia][i] = ef_self[ia][i];
-            if (field->ewald->lsurf) ef[ia][i] += - 2.0 * TPI * simuCell->inveOmega / 3.0 * qmu[i];
+            if (lsurf) ef[ia][i] += - 2.0 * TPI * simuCell->inveOmega / 3.0 * qmu[i];
 #ifdef DEBUG_EWALD
             printf("EF : %d %d self : %15.8e ",ia,i,ef_self[ia][i]);
 #endif
@@ -365,6 +380,12 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
             ions[ia].fy += fy_rec[ia] * COUL_UNIT;
             ions[ia].fz += fz_rec[ia] * COUL_UNIT;
         }
+        if ( do_forces && lsurf ) {
+            double fs = - 2.0 * TPI * simuCell->inveOmega / 3.0 * ions[ia].qia * COUL_UNIT;
+            ions[ia].fx += fs * qmu[0];
+            ions[ia].fy += fs * qmu[1];
+            ions[ia].fz += fs * qmu[2];
+        }
     }
     /* ---------------------------- */
     /*         stress tensor        */
@@ -378,6 +399,11 @@ void multipole_ES(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType*
                 }
                 if ( do_rec ) {
                     thermo->tau_coul[i][j] += tau_rec[i][j] * COUL_UNIT;
+                }
+                if ( lsurf ) {
+                    double ts = - 2.0 * TPI * simuCell->inveOmega / 3.0 * 0.5 * ( qmu[i]*qs[j] + qmu[j]*qs[i] );
+                    if ( i == j ) ts += u_surf;
+                    thermo->tau_coul[i][j] += ts * simuCell->inveOmegaPU * COUL_UNIT;
                 }
             }
         }
