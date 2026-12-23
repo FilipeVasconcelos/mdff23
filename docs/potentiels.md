@@ -2,7 +2,7 @@
 title: Potentiels à courte portée
 ---
 
-Le potentiel est choisi par [[lnmlj]], [[lbmhft]] ou [[lbmhftd]], et coupé au rayon
+Le potentiel est choisi par [[lnmlj]], [[lbmhft]], [[lbmhftd]] ou [[lmorse]], et coupé au rayon
 [[cutshortrange]]. Les charges sont décrites sur la page
 [Coulomb et Ewald](coulomb.html).
 
@@ -43,3 +43,12 @@ L'[exemple ex27](https://github.com/FilipeVasconcelos/mdff23/tree/main/examples/
 donne les paramètres CHIK de la silice.
 
 {% include mots.html theme="potentiels" groupe="bmhft" %}
+
+## Morse {#morse}
+
+<div class="formule">V(r) = ε e<sup>−2ρ (r − σ)</sup> − 2 ε e<sup>−ρ (r − σ)</sup></div>
+
+Le potentiel est coupé à [[cutshortrange]] sans décalage. L'[exemple ex26](https://github.com/FilipeVasconcelos/mdff23/tree/main/examples/ex26)
+l'applique au cuivre, avec les paramètres de Girifalco et Weizer.
+
+{% include mots.html theme="potentiels" groupe="morse" %}
