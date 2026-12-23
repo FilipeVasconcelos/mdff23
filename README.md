@@ -164,7 +164,7 @@ de résultats commenté.
 | [ex23](examples/ex23) | comparaison des intégrateurs |
 | [ex24](examples/ex24) | diffusion dans l'argon liquide (Rahman, 1964) |
 | [ex25](examples/ex25) | relaxation des positions et de la cellule |
-| [ex27](examples/ex27) | silice amorphe à 2,20 g/cm³ : trempe avec le potentiel CHIK |
+| [ex27](examples/ex27) | silice amorphe : trempe avec le potentiel CHIK, à 2,20 g/cm³ ou à pression nulle |
 
 ## Références
 
