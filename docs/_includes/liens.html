@@ -8,10 +8,8 @@
   {%- if k -%}
     <a href="{{ k.theme }}.html#{{ k.id }}"><code>
     {%- if cible[1] -%}{{ cible[1] }}
-    {%- elsif k.mdff and k.mdff23 and k.mdff.nom != k.mdff23.nom -%}{{ k.mdff.nom }}</code> / <code>{{ k.mdff23.nom }}
-    {%- elsif k.mdff and k.id != "oxydes" -%}{{ k.mdff.nom }}
-    {%- elsif k.mdff23 -%}{{ k.mdff23.nom }}
-    {%- else -%}{{ k.id }}
+    {%- elsif k.nom contains "," -%}{{ k.id }}
+    {%- else -%}{{ k.nom }}
     {%- endif -%}</code></a>
   {%- else -%}
     <strong class="lien-casse">{{ n[0] }}</strong>

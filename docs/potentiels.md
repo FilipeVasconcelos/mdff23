@@ -3,34 +3,14 @@ title: Potentiels à courte portée
 ---
 
 Le potentiel est choisi par [[lnmlj]], [[lbmhft]] ou [[lbmhftd]], et coupé au rayon
-[[cutshortrange]]. Dans mdff, les paramètres vont dans la section
-[`&non_bondedtag`](syntaxe.html#sections). Les charges sont décrites sur la page
+[[cutshortrange]]. Les charges sont décrites sur la page
 [Coulomb et Ewald](coulomb.html).
 
 Pour deux types d'ions, par exemple O et Si, un paramètre de paire s'écrit :
 
-<div class="cote" markdown="1">
-<div markdown="1">
-
-### mdff
-
-```
-Abmhftd(1,1) = 1388.773    ! O-O
-Abmhftd(1,2) = 18003.7572  ! O-Si
-Abmhftd(2,2) = 0.0         ! Si-Si
-```
-
-</div>
-<div markdown="1">
-
-### mdff23
-
 ```
 Abmhftd  1388.773  18003.7572  0.0
 ```
-
-</div>
-</div>
 
 ## Masses et troncature
 
@@ -63,12 +43,3 @@ L'[exemple ex27](https://github.com/FilipeVasconcelos/mdff23/tree/main/examples/
 donne les paramètres CHIK de la silice.
 
 {% include mots.html theme="potentiels" groupe="bmhft" %}
-
-## Morse {#morse}
-
-<div class="formule">V(r) = ε e<sup>−2ρ (r − σ)</sup> − 2 ε e<sup>−ρ (r − σ)</sup></div>
-
-Attention, les forces de Morse ne sont pas calculées dans le code actuel : voir
-[[lmorse]].
-
-{% include mots.html theme="potentiels" groupe="morse" %}

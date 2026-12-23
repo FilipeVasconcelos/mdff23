@@ -1,5 +1,5 @@
-title: Documentation de mdff et mdff23
-description: Mots-clés, unités, valeurs par défaut et fichiers des codes de dynamique moléculaire mdff (Fortran) et mdff23 (C).
+title: Documentation de mdff23
+description: Mots-clés, unités, valeurs par défaut et fichiers du code de dynamique moléculaire mdff23 (C).
 lang: fr
 url: https://filipevasconcelos.github.io
 baseurl: /mdff23

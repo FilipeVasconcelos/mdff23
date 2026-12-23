@@ -6,7 +6,7 @@
     - {id: fichiers, nom: Fichiers et formats}
 - titre: Mots-clés
   pages:
-    - {id: mots-cles, nom: Index et correspondance}
+    - {id: mots-cles, nom: Index}
     - {id: calcul, nom: Type de calcul}
     - {id: dynamique, nom: Dynamique}
     - {id: potentiels, nom: Potentiels}
@@ -16,4 +16,3 @@
     - {id: vibrations, nom: Vibrations}
     - {id: rmn, nom: Gradients de champ et RMN}
     - {id: analyse, nom: Analyse}
-    - {id: stochio, nom: Composition}

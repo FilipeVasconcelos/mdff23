@@ -7,7 +7,7 @@ L'optimisation cherche le minimum d'énergie de configurations. Elle lit
 sous le nom TRAJFF. Les configurations minimisées sont écrites dans ISCFF, que la page
 [Vibrations](vibrations.html) utilise ensuite.
 
-Elle se lance avec [[calc]] = `'opt'` dans mdff et [[lopt]] `true` dans mdff23.
+Elle se lance avec [[lopt]] `true`.
 
 ## Méthode
 

@@ -8,37 +8,10 @@ induit par le champ des autres ions :
 <div class="formule">μ<sub>i</sub> = α<sub>i</sub> · E<sub>i</sub>( charges, dipôles )</div>
 
 Comme le champ dépend des dipôles, l'équation est résolue à chaque pas de façon
-auto-cohérente. Le modèle demande [[lcoulomb]]. Dans mdff, les mots-clés vont dans la
-section [`&pimtag`](syntaxe.html#sections).
+auto-cohérente. Le modèle demande [[lcoulombic]].
 
 Exemple pour la silice, avec un oxygène (type 1) polarisable et l'amortissement entre
 oxygène et silicium :
-
-<div class="cote" markdown="1">
-<div markdown="1">
-
-### mdff
-
-```
-&pimtag
-  ldip_polar(1)       = .true.
-  poldip(1,1,1)       = 1.59150
-  poldip(1,2,2)       = 1.59150
-  poldip(1,3,3)       = 1.59150
-  ldip_damping(1,1,2) = .true.
-  pol_damp_b(1,1,2)   = 3.66480
-  pol_damp_c(1,1,2)   = 1.44589
-  pol_damp_k(1,1,2)   = 4
-  algo_moment_from_pola = 'scf_kO_precond'
-  conv_tol_ind        = 1e-6
-  extrapolate_order   = 4
-&end
-```
-
-</div>
-<div markdown="1">
-
-### mdff23
 
 ```
 polit  1.59150 0 0  0 1.59150 0  0 0 1.59150
@@ -51,9 +24,6 @@ algo_pim           scf_kO_precond
 conv_tol_ind       1e-6
 extrapolate_order  4
 ```
-
-</div>
-</div>
 
 ## Polarisabilités
 
@@ -71,12 +41,3 @@ d'un voisin est multiplié par :
 ## Auto-cohérence
 
 {% include mots.html theme="pim" groupe="autocoherence" %}
-
-## Centres de Wannier
-
-mdff peut lire les centres de Wannier d'un calcul de structure électronique comme un
-type d'ion supplémentaire de [POSFF](fichiers.html#format), et en déduire les dipôles
-des ions. Voir aussi l'[exemple ex22](https://github.com/FilipeVasconcelos/mdff23/tree/main/examples/ex22),
-qui ajuste un potentiel PIM sur des dipôles de Wannier calculés avec CP2K.
-
-{% include mots.html theme="pim" groupe="wannier" %}

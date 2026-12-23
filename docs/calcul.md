@@ -12,7 +12,7 @@ interactions et quels rayons de coupure.
 ## Interactions
 
 Plusieurs interactions peuvent être actives en même temps, par exemple [[lbmhft]] et
-[[lcoulomb]] pour un verre d'oxyde. Leurs énergies et leurs forces s'ajoutent.
+[[lcoulombic]] pour un verre d'oxyde. Leurs énergies et leurs forces s'ajoutent.
 
 {% include mots.html theme="calcul" groupe="interactions" %}
 

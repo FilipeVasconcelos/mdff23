@@ -5,7 +5,7 @@ title: Analyse
 ## Fonction de distribution radiale {#gr}
 
 Elle est calculée après coup sur [TRAJFF](fichiers.html#entrees), avec
-[[calc]] = `'gr'` dans mdff et [[lrdf]] `true` dans mdff23. Les résultats, pour
+[[lrdf]] `true`. Les résultats, pour
 toutes les paires de types, sont dans GRTFF et NRTFF.
 
 {% include mots.html theme="analyse" groupe="gr" %}
@@ -18,10 +18,3 @@ coefficient de diffusion. L'[exemple ex24](https://github.com/FilipeVasconcelos/
 les compare sur l'argon liquide.
 
 {% include mots.html theme="analyse" groupe="msd" %}
-
-## Premiers voisins (mdff) {#voisins}
-
-Calculés après coup sur TRAJFF avec [[calc]] = `'vois1'`. Le résultat est dans
-VOIS1FF, et la distribution du nombre de voisins dans DTNBFF.
-
-{% include mots.html theme="analyse" groupe="vois1" %}

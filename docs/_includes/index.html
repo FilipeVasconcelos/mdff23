@@ -5,13 +5,13 @@
 </div>
 <div class="defile">
 <table id="index">
-<thead><tr><th scope="col">mdff</th><th scope="col">mdff23</th><th scope="col">Unité</th><th scope="col">Rôle</th></tr></thead>
+<thead><tr><th scope="col">Mot-clé</th><th scope="col">Défaut</th><th scope="col">Unité</th><th scope="col">Rôle</th></tr></thead>
 <tbody>
 {%- assign tri = site.data.keywords | sort_natural: "id" -%}
 {%- for k in tri %}
 <tr>
-<td>{% if k.mdff %}<a href="{{ k.theme }}.html#{{ k.id }}"><code>{{ k.mdff.nom }}</code></a>{% endif %}</td>
-<td>{% if k.mdff23 %}<a href="{{ k.theme }}.html#{{ k.id }}"><code>{{ k.mdff23.nom }}</code></a>{% endif %}</td>
+<td><a href="{{ k.theme }}.html#{{ k.id }}"><code>{{ k.nom }}</code></a></td>
+<td>{{ k.defaut | escape }}</td>
 <td>{% if k.unite.size < 9 %}{{ k.unite }}{% endif %}</td>
 <td>{{ k.role | split: ". " | first | split: " : " | first | markdownify | remove: "<p>" | remove: "</p>" | strip }}</td>
 </tr>

@@ -1,13 +1,13 @@
 :root {
   color-scheme: light dark;
   --fond: #fbfcfc; --panneau: #f1f4f4; --encre: #1c2526; --pale: #5a6769;
-  --trait: #d6dedf; --lien: #0b6170; --f: #8a4b12; --c: #0b6170; --note: #fbf3e2;
+  --trait: #d6dedf; --lien: #0b6170; --note: #fbf3e2;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fond: #13191a; --panneau: #1b2324; --encre: #dde5e5; --pale: #9aa8a9;
-    --trait: #324042; --lien: #74c4d1; --f: #e2a56a; --c: #74c4d1; --note: #2a2417;
+    --trait: #324042; --lien: #74c4d1; --note: #2a2417;
   }
 }
 * { box-sizing: border-box; }
@@ -24,7 +24,6 @@ a:hover { text-decoration-thickness: 2px; }
 .menu { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
   padding: 1.5rem 1.25rem; background: var(--panneau); border-right: 1px solid var(--trait); font-size: .94rem; }
 .marque { font: 600 1.1rem var(--mono); color: var(--encre); text-decoration: none; }
-.marque span { font: .9rem system-ui, sans-serif; color: var(--pale); }
 .menu summary { display: none; }
 .menu-titre { margin: 1.3rem 0 .3rem; color: var(--pale); font-size: .85rem; }
 .menu ul { list-style: none; margin: 0; padding: 0; }
@@ -46,28 +45,18 @@ main > table { display: block; overflow-x: auto; }
 th, td { text-align: left; vertical-align: top; padding: .4rem .9rem .4rem 0; border-bottom: 1px solid var(--trait); font-weight: 400; }
 thead th { color: var(--pale); font-size: .9rem; }
 .formule { margin: 1rem 0; padding: .7rem 1rem; background: var(--panneau); border-radius: 6px; overflow-x: auto; font-size: 1.08rem; white-space: nowrap; }
-.cote { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 0 1.2rem; }
-.cote > div { min-width: 0; }
-.cote h3 { margin-bottom: 0; }
 
 .mot { padding: 1.1rem 0 1rem; border-top: 1px solid var(--trait); }
 .mot:target { background: var(--note); box-shadow: 0 0 0 .8rem var(--note); border-radius: 2px; }
 .mot h3 { margin: 0 0 .5rem; font-size: 1.08rem; overflow-wrap: anywhere; }
-.mot h3 .sep { color: var(--pale); font-weight: 400; }
 .ancre { margin-left: .5rem; color: var(--pale); text-decoration: none; font-weight: 400; }
-.codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem 1.5rem; margin-bottom: .5rem; font-size: .93rem; }
-.code { overflow-wrap: anywhere; }
-.code b { font: 600 .85rem var(--mono); margin-right: .4rem; }
-.code.f b { color: var(--f); } .code.c b { color: var(--c); }
-.code .det { display: block; color: var(--pale); }
-.code .val { color: var(--encre); font-family: var(--mono); font-size: .9em; }
-.code.absent, .code.absent b { color: var(--pale); }
-.unite { margin: .3rem 0; font-size: .93rem; }
+.det { margin: .15rem 0; font-size: .93rem; color: var(--pale); overflow-wrap: anywhere; }
+.det .val, .det code, .det strong { color: var(--encre); }
+.det .val { font-family: var(--mono); font-size: .9em; }
 .role p { margin: .3rem 0; }
 .valeurs { margin: .5rem 0; font-size: .95rem; }
 .valeurs th { white-space: nowrap; }
 .valeurs td, .valeurs th { padding-top: .25rem; padding-bottom: .25rem; }
-.seul { color: var(--pale); font-size: .88em; white-space: nowrap; }
 .note { margin: .6rem 0; padding: .5rem .8rem; background: var(--note); border-radius: 4px; font-size: .95rem; max-width: 44rem; }
 .note p { margin: 0; }
 .ex { margin: .4rem 0 0; font-size: .9rem; color: var(--pale); }
@@ -86,7 +75,6 @@ footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--trait)
   .menu { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--trait); padding: .8rem 1.1rem; }
   .menu summary { display: block; cursor: pointer; padding: .5rem 0 .2rem; }
   main { padding: 1.4rem 1.1rem 3rem; }
-  .codes { grid-template-columns: 1fr; gap: .6rem; }
   .valeurs th { white-space: normal; overflow-wrap: anywhere; }
 }
 @media print { .menu { display: none; } .cadre { display: block; } }

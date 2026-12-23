@@ -2,9 +2,7 @@
 title: Dynamique moléculaire
 ---
 
-Ces mots-clés servent avec [[calc]] = `'md'` dans mdff et [[lmd]] `true` dans mdff23.
-Dans mdff, ils vont dans la section [`&mdtag`](syntaxe.html#sections), sauf
-[[lcsvr]].
+Ces mots-clés servent avec [[lmd]] `true`.
 
 ## Intégration
 

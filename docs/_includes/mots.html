@@ -2,34 +2,19 @@
 <div class="mots">
 {%- for k in liste %}
 <section class="mot" id="{{ k.id }}">
-<h3>
-{%- if k.mdff and k.mdff23 and k.mdff.nom != k.mdff23.nom -%}
-<code>{{ k.mdff.nom }}</code> <span class="sep">/</span> <code>{{ k.mdff23.nom }}</code>
-{%- elsif k.mdff -%}<code>{{ k.mdff.nom }}</code>
-{%- else -%}<code>{{ k.mdff23.nom }}</code>
-{%- endif -%}
-<a class="ancre" href="#{{ k.id }}" aria-label="Lien vers ce mot-clé">#</a></h3>
-<div class="codes">
-{%- if k.mdff -%}
-<div class="code f"><b>mdff</b> <code>{{ k.mdff.forme | default: k.mdff.nom | escape }}</code><span class="det">section <a href="syntaxe.html#sections">{{ k.mdff.section | prepend: "&amp;" | replace: ", ", ", &amp;" }}</a>, {{ k.mdff.type }}</span><span class="det">défaut : <span class="val">{{ k.mdff.defaut | escape }}</span></span></div>
-{%- else -%}<div class="code absent"><b>mdff</b> n'existe pas</div>
-{%- endif -%}
-{%- if k.mdff23 -%}
-<div class="code c"><b>mdff23</b> <code>{{ k.mdff23.forme | default: k.mdff23.nom | escape }}</code><span class="det">{{ k.mdff23.type }}</span><span class="det">défaut : <span class="val">{{ k.mdff23.defaut | escape }}</span></span></div>
-{%- else -%}<div class="code absent"><b>mdff23</b> n'existe pas</div>
-{%- endif -%}
-</div>
-{%- if k.unite %}<p class="unite">Unité : <strong>{{ k.unite }}</strong></p>{% endif %}
+<h3><code>{{ k.nom }}</code><a class="ancre" href="#{{ k.id }}" aria-label="Lien vers ce mot-clé">#</a></h3>
+<p class="det">{{ k.type | capitalize }}. Défaut : <span class="val">{{ k.defaut | escape }}</span>{% if k.unite %}. Unité : <strong>{{ k.unite }}</strong>{% endif %}</p>
+{%- if k.forme %}<p class="det">Écriture : <code>{{ k.forme | escape }}</code></p>{% endif %}
 <div class="role">{{ k.role | markdownify }}</div>
 {%- if k.valeurs %}
 <table class="valeurs"><tbody>
 {%- for v in k.valeurs %}
-<tr><th scope="row"><code>{{ v.v | escape }}</code></th><td>{{ v.d | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if v.code %} <span class="seul">{{ v.code }} seulement</span>{% endif %}</td></tr>
+<tr><th scope="row"><code>{{ v.v | escape }}</code></th><td>{{ v.d | markdownify | remove: "<p>" | remove: "</p>" | strip }}</td></tr>
 {%- endfor %}
 </tbody></table>
 {%- endif -%}
 {%- if k.note %}<div class="note">{{ k.note | markdownify }}</div>{% endif %}
-{%- if k.exemples %}{% if k.mdff23 %}{% assign arbre = "mdff23/tree/main" %}{% else %}{% assign arbre = "mdff/tree/master" %}{% endif %}<p class="ex">Exemples : {% for e in k.exemples %}<a href="https://github.com/FilipeVasconcelos/{{ arbre }}/examples/{{ e }}">{{ e }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</p>{% endif %}
+{%- if k.exemples %}<p class="ex">Exemples : {% for e in k.exemples %}<a href="https://github.com/FilipeVasconcelos/mdff23/tree/main/examples/{{ e }}">{{ e }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</p>{% endif %}
 </section>
 {%- endfor %}
 </div>

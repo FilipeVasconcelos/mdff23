@@ -2,34 +2,8 @@
 title: Coulomb et somme d'Ewald
 ---
 
-Les interactions coulombiennes sont activées par [[lcoulomb]]. Le réglage courant
+Les interactions coulombiennes sont activées par [[lcoulombic]]. Le réglage courant
 tient en trois mots-clés, plus les charges :
-
-<div class="cote" markdown="1">
-<div markdown="1">
-
-### mdff
-
-```
-&controltag
-  lcoulomb     = .true.
-  cutlongrange = 8.0
-&end
-&coulombtag
-  lautoES      = .true.
-  epsw         = 1e-6
-&end
-&fieldtag
-  qch          = -2.0 4.0
-&end
-&pimtag
-&end
-```
-
-</div>
-<div markdown="1">
-
-### mdff23
 
 ```
 lcoulombic    true
@@ -39,9 +13,6 @@ epsw          1e-6
 qit           -2.0
 qit           4.0
 ```
-
-</div>
-</div>
 
 (extrait : il faut aussi les autres mots-clés du calcul)
 
@@ -60,10 +31,6 @@ alourdit l'espace direct.
 
 ## Champ électrique
 
-Le gradient du champ est décrit sur la page [Gradients de champ et RMN](rmn.html).
-
-{% include mots.html theme="coulomb" groupe="champ" %}
-
-## Fonctions de Thole
-
-{% include mots.html theme="coulomb" groupe="thole" %}
+Le champ électrique sur chaque ion est toujours calculé, et écrit dans
+[EFALL](fichiers.html#sorties). Son gradient est décrit sur la page
+[Gradients de champ et RMN](rmn.html).

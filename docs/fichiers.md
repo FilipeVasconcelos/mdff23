@@ -32,14 +32,14 @@ O    0.40   -0.44   -0.36
 6. nombre d'atomes de chaque type ;
 7. `Cartesian` (ou `C`) pour des positions en Å, `Direct` (ou `D`) pour des positions fractionnaires ;
 8. une ligne par atome : symbole, position, puis vitesse et force si elles sont
-   présentes. Les mots-clés [[posff_data]] et [[trajff_data]] disent lesquelles lire.
+   présentes. Les mots-clés [[fposff]] et [[ftrajff]] disent lesquelles lire.
 
 ## Fichiers lus {#entrees}
 
 | Fichier | Contenu | Lu par |
 |---|---|---|
 | POSFF | configuration de départ | dynamique, calcul statique |
-| TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html), [premiers voisins](analyse.html), [gradients de champ](rmn.html) de mdff |
+| TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html) |
 | ISCFF | configurations minimisées | [vibrations](vibrations.html) |
 | RESTART | état complet du calcul, en binaire | [[full_restart]] |
 
@@ -48,22 +48,18 @@ O    0.40   -0.44   -0.36
 | Fichier | Contenu | Mot-clé |
 |---|---|---|
 | OSZIFF | énergie, température, pression au cours du temps | [[fprint]] |
-| CONTFF | dernière configuration, avec vitesses et forces | [[spas]] |
-| TRAJFF | trajectoire | [[itraj_period]] |
+| CONTFF | dernière configuration, colonnes choisies par [[ftrajff]] | [[cprint]] |
+| TRAJFF | trajectoire | [[tprint]] |
 | RESTART | état complet du calcul | [[lwrite_restart]] |
 | ISCFF | configurations minimisées | [optimisation](optimisation.html) |
-| ISTHFF | énergie des configurations minimisées (mdff) | [optimisation](optimisation.html) |
 | OPTFF | chemin de minimisation | [[opt_traj]] |
-| EFALL | champ électrique sur chaque ion | [[lwrite_ef]] |
-| DIPFF | dipôles induits (mdff23) | [ions polarisables](pim.html) |
-| DIPWFC | dipôles des centres de Wannier (mdff) | [[lwrite_dip_wfc]] |
-| EFGALL | tenseurs du gradient de champ | [[doefg]], [[lwrite_efg]] |
-| NMRFF | composantes principales et asymétrie du gradient de champ | [[doefg]], [[lwrite_efg]] |
-| DTVZZFF, DTETAFF, DTIBUFF | distributions du gradient de champ (mdff) | [[lefg_stat]] |
+| EFALL | champ électrique sur chaque ion | [[lcoulombic]] |
+| DIPFF | dipôles induits | [ions polarisables](pim.html) |
+| EFGALL | tenseurs du gradient de champ | [[doefg]] |
+| NMRFF | composantes principales et asymétrie du gradient de champ | [[doefg]] |
 | GRTFF, NRTFF | g(r) et nombre de voisins intégré | [g(r)](analyse.html) |
 | MSDFF | déplacement quadratique moyen | [[lmsd]] |
 | VACFFF | autocorrélation des vitesses | [[lvacf]] |
-| VOIS1FF, DTNBFF | premiers voisins et distribution de leur nombre (mdff) | [[vois1algo]] |
 | EIGFF, VECTFF | fréquences et vecteurs propres | [vibrations](vibrations.html) |
 | DOSFF, DOSKFF | densités d'états, ou bandes pour DOSKFF | [vibrations](vibrations.html) |
 

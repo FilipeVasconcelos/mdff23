@@ -7,7 +7,7 @@ minimisées, lues dans [ISCFF](fichiers.html#entrees). Ce fichier vient d'une
 [optimisation](optimisation.html). Seul le potentiel de
 [Lennard-Jones](potentiels.html#lennard-jones) est pris en charge.
 
-Le calcul se choisit par [[calc]] dans mdff, par [[lvib]] et [[vibcalc]] dans mdff23.
+Le calcul se lance avec [[lvib]] `true` et se choisit par [[vibcalc]].
 
 <div class="note" markdown="1">
 Les fréquences écrites sont les racines carrées des valeurs propres de la matrice des
@@ -22,7 +22,3 @@ d'atome, diviser par la racine de la masse pour obtenir une pulsation.
 ## Bandes et densité d'états de phonons
 
 {% include mots.html theme="vibrations" groupe="phonons" %}
-
-## Trajectoires le long des modes
-
-{% include mots.html theme="vibrations" groupe="modes" %}

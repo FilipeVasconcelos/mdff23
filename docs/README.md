@@ -1,9 +1,9 @@
-# Documentation web de mdff et mdff23
+# Documentation web de mdff23
 
 Pages en Markdown, mises en forme par Jekyll. GitHub Pages les construit
 directement depuis ce dossier.
 
-- `_data/keywords.yml` : tous les mots-clés des deux codes. L'en-tête du fichier
+- `_data/keywords.yml` : tous les mots-clés du programme. L'en-tête du fichier
   explique les champs. **C'est le seul fichier à modifier pour ajouter ou corriger un
   mot-clé** : les pages, les liens et l'index suivent.
 - `*.md` : textes des pages. `[[temp]]` y devient un lien vers le mot-clé `temp`.
