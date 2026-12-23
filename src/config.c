@@ -251,6 +251,8 @@ B 0.5 0.5 0.5
 // ****************************************************************************
 void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, int ff, size_t step, TypeFile typefile, int coord)
 {
+    /* only the io node writes : with "a" (TRAJFF) the ranks would mix their lines */
+    if (!ionode) return;
 
     double *xxx, *yyy, *zzz;
     xxx= malloc(simu->nion*sizeof(*xxx));
