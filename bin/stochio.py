@@ -14,7 +14,7 @@ RHO_UNIT = 1.660538782   # g/cm^3 => amu/A^3 (as mdff)
 # element : (Z, valence, mass, oxidation number) as oxyde.f90 of mdff
 TABPER = {'B':(5,3,10.811,3), 'O':(8,6,15.9994,-2), 'Na':(11,7,22.9898,1),
           'Al':(13,3,26.9815,3), 'Si':(14,4,28.086,4), 'P':(15,5,30.9738,5),
-          'Ca':(20,8,40.08,2), 'Ge':(32,4,72.92,4), 'Sr':(38,2,87.62,2),
+          'Ca':(20,8,40.08,2), 'Ge':(32,4,72.630,4), 'Sr':(38,2,87.62,2),
           'Mo':(42,14,95.95,6), 'La':(57,9,138.90547,3)}
 ELEM_ORDER = sorted(TABPER, key=lambda e: TABPER[e][0])
 # oxydes in the order of oxyde.f90 : name, cation, n cation, n oxygen

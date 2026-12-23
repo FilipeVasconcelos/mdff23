@@ -34,7 +34,7 @@ static const Keyword keywords[] = {
     /* global.c */
     {"fposff",WORD,1}, {"ftrajff",WORD,1}, {"type_traj",WORD,1}, {"coordff",WORD,1},
     {"lverletList",WORD,1}, {"lstatic",WORD,1}, {"lreduced",WORD,1}, {"lreducedN",WORD,1},
-    {"lrdf",WORD,1}, {"lmd",WORD,1}, {"lopt",WORD,1}, {"lvib",WORD,1}, {"lefg",WORD,1}, {"lvois1",WORD,1}, {"lpstress",WORD,1},
+    {"lrdf",WORD,1}, {"lmd",WORD,1}, {"lopt",WORD,1}, {"lvib",WORD,1}, {"lefg",WORD,1}, {"lvois1",WORD,1}, {"ldist",WORD,1}, {"lpstress",WORD,1},
     {"skindiff",REAL,1}, {"seed",INT,1}, {"cutshortrange",REAL,1}, {"cutlongrange",REAL,1},
     /* field.c */
     {"lcoulombic",WORD,1}, {"lnmlj",WORD,1}, {"lbmhft",WORD,1}, {"lbmhftd",WORD,1},

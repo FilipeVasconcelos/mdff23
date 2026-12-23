@@ -66,6 +66,13 @@
   defaut: "false"
   role: "[Premiers voisins](analyse.html#voisins) des ions dans les configurations de TRAJFF."
   exemples: [ex30]
+- id: ldist
+  nom: ldist
+  theme: calcul
+  groupe: type
+  type: booléen
+  defaut: "false"
+  role: "Distances entre les ions de POSFF : la plus courte, et leur histogramme (pas de 0,01 Å, chaque paire comptée une fois) dans DISTFF. Le programme s'arrête si deux ions sont à moins de 0,001 Å."
 - id: lstatic
   nom: lstatic
   theme: calcul
