@@ -31,7 +31,7 @@ qit 4.0          # Si
 lbmhftd true
 #         O-O         O-Si        Si-Si
 Abmhftd   7902.1862   1311.5888   0.0
-Bbmhftd   4.54668     3.18568     0.0
+Bbmhftd   4.54668     3.1860795159     0.0
 Cbmhftd   13.145548   0.0         0.0
 Dbmhftd   71.279951   0.0         0.0
 BDbmhftd  2.64562     0.0         0.0

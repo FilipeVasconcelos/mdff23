@@ -48,7 +48,7 @@ lbmhftd true
 #         O-O             O-Si                O-Ti 
 #         (eV)            (eV)                (eV)
 Abmhftd 7902.1866      1311.5888           1170.0896             
-Bbmhftd    4.54668        3.18568             2.86431  
+Bbmhftd    4.54668        3.1860795159             2.86431  
 Cbmhftd  13.145549       0.0                  0.0 
 Dbmhftd   71.279954      0.0                  0.0
 BDbmhftd  2.64562        0.0                  0.0
