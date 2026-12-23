@@ -34,6 +34,7 @@
 #include "vib.h"
 #include "optimisation.h"
 #include "efg.h"
+#include "vois1.h"
 
 
 /******************************************************************************/
@@ -129,7 +130,7 @@ int main(int argc, char *argv[])
     {
         read_header(ionode, efg->lefg_restart ? "EFGALL" : "TRAJFF", &nion, &ntype, configname, simuCell, types);
     }
-    else if ( (simu->lopt) || (simu->lrdf) ) 
+    else if ( (simu->lopt) || (simu->lrdf) || (simu->lvois1) ) 
     {
         //from TRAJFF
         read_header(ionode, "TRAJFF", &nion, &ntype, configname, simuCell, types);
@@ -152,7 +153,7 @@ int main(int argc, char *argv[])
         //from POSFF 
         read_config(ionode, "POSFF", simu, simuCell, ions, types);
     }
-    else if ( (simu->lopt) || (simu->lrdf) || ( (simu->lefg) && (!efg->lefg_restart) ) ) 
+    else if ( (simu->lopt) || (simu->lrdf) || (simu->lvois1) || ( (simu->lefg) && (!efg->lefg_restart) ) ) 
     {
         //from TRAJFF
         read_config(ionode, "TRAJFF", simu, simuCell, ions, types);
@@ -220,6 +221,13 @@ int main(int argc, char *argv[])
         RadialInfo* rdf=malloc(sizeof(RadialInfo));
         init_rdf(ionode, control_filename, simu, simuCell, rdf, types);
         rdf_readtraj(ionode, simu, simuCell, ions, types, rdf);
+    }
+    else if (simu->lvois1)
+    {
+        VoisInfo* vois=malloc(sizeof(VoisInfo));
+        init_vois1(ionode, control_filename, simu, vois);
+        vois1_main(ionode, simu, simuCell, ions, types, vois);
+        free(vois);
     }
     else if (simu->lvib)
     {

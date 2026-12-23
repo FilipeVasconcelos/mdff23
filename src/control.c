@@ -34,7 +34,7 @@ static const Keyword keywords[] = {
     /* global.c */
     {"fposff",WORD,1}, {"ftrajff",WORD,1}, {"type_traj",WORD,1}, {"coordff",WORD,1},
     {"lverletList",WORD,1}, {"lstatic",WORD,1}, {"lreduced",WORD,1}, {"lreducedN",WORD,1},
-    {"lrdf",WORD,1}, {"lmd",WORD,1}, {"lopt",WORD,1}, {"lvib",WORD,1}, {"lefg",WORD,1}, {"lpstress",WORD,1},
+    {"lrdf",WORD,1}, {"lmd",WORD,1}, {"lopt",WORD,1}, {"lvib",WORD,1}, {"lefg",WORD,1}, {"lvois1",WORD,1}, {"lpstress",WORD,1},
     {"skindiff",REAL,1}, {"seed",INT,1}, {"cutshortrange",REAL,1}, {"cutlongrange",REAL,1},
     /* field.c */
     {"lcoulombic",WORD,1}, {"lnmlj",WORD,1}, {"lbmhft",WORD,1}, {"lbmhftd",WORD,1},
@@ -75,6 +75,8 @@ static const Keyword keywords[] = {
     /* efg.c */
     {"ncefg",INT,1}, {"lefg_restart",WORD,1}, {"lefg_stat",WORD,1}, {"vzzmin",REAL,1},
     {"umin",REAL,1}, {"reseta",REAL,1}, {"resvzz",REAL,1}, {"resu",REAL,1},
+    /* vois1.c */
+    {"vois1algo",WORD,1}, {"cutvois1",PAIR,1}, {"nbmax",INT,1},
     /* radial_distribution.c, vib.c */
     {"nconf",INT,1}, {"dr",REAL,1}, {"vibcalc",WORD,1}, {"path",WORD,1}, {"ks",REAL,3},
     {"kf",REAL,3}, {"resdos",REAL,1}, {"omegamax",REAL,1}, {"ncell",INT,1}, {"nkphon",INT,1},
