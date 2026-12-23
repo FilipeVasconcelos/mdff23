@@ -7,6 +7,7 @@
 #include "field.h"
 #include "config.h"
 #include "io.h"
+#include "control.h"
 #include "cell.h"
 #include "verlet.h"
 #include "mathff.h"
@@ -24,7 +25,7 @@ void init_morse(bool ionode, char* filename, Global* simu, IonType* types, Field
         }
     }
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double_types(ionode,fp,buffer,simu->ntype,"epsmor",morse->epsmor);
         read_double_types(ionode,fp,buffer,simu->ntype,"sigmamor",morse->sigmamor);

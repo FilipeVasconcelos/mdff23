@@ -3,6 +3,7 @@
 #include <math.h>
 #include <float.h>
 #include <lapacke.h>
+#include "control.h"
 #include "constants.h"
 #include "mathff.h"
 #include "coulombic.h"
@@ -1154,7 +1155,7 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
     pim->extrapolate_order       = 0;
     pim->algo_extrapolate_dipole = 1;    // aspc
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double(ionode,fp,buffer,"omegakO",&pim->omegakO);

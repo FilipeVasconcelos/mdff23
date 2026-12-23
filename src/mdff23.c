@@ -12,6 +12,7 @@
 #include <omp.h>
 #endif
 #include "io.h"
+#include "control.h"
 #include "cell.h"
 #include "global.h"
 #include "timing.h"
@@ -91,6 +92,8 @@ int main(int argc, char *argv[])
     size_t ntype;
     char configname[MAX_LEN+1];
 
+    // stop on an unknown keyword before anything is read
+    check_control(ionode, control_filename);
     Global* simu = init_global(ionode, control_filename);
 
     // init random number generator (velocities, csvr)

@@ -37,7 +37,8 @@ void read_string(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, in
 void read_int(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int* var);
 void read_ints(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, int var[], size_t size);
 void read_double(bool ionode,FILE* fp,char buffer[MAX_LEN+1],char* strvar, double* var);
-void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, char* strvar, double* var);
+void check_nlines(bool ionode, size_t index, size_t ntype, char* strvar);
+void read_double_index(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t* index, size_t ntype, char* strvar, double* var);
 void read_double_types(bool ionode,FILE* fp,char buffer[MAX_LEN+1],size_t ntype, char* strvar, double var[][NTYPEMAX]);
 void read_bool(bool ionode, FILE* fp, char buffer[MAX_LEN+1], char* strvar, bool* var);
 int get_int_control(bool ionode, char* control_filename, char* strvar);

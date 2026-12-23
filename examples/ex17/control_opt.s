@@ -7,7 +7,7 @@ opt_printflag 2
 fposff         rvf
 ftrajff        rvf
 cutshortrange  3.0  // lj short range cut off
-lverletL       false 
+lverletList    false 
 skindiff       0.25
 lreducedN      true
 # ======================================

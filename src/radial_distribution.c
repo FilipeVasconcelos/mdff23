@@ -5,6 +5,7 @@
 
 #include "constants.h"
 #include "io.h"
+#include "control.h"
 #include "global.h"
 #include "config.h"
 #include "mathff.h"
@@ -22,13 +23,14 @@ void init_rdf(bool ionode, char* filename, Global* simu, Cell* simuCell, RadialI
     rdf->cutgr = 0.5 * dmin3(simuCell->w[0],simuCell->w[1],simuCell->w[2]);
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double(ionode,fp,buffer,"dr",&rdf->dr);
         read_int(ionode,fp,buffer,"nconf",&rdf->nconf);
     }
     fclosep(ionode,fp);
+    if (rdf->nconf <= 0) { pError("rdf : nconf must be > 0\n"); exit(1); }
     rdf->nbins=(int) (rdf->cutgr/rdf->dr)+1;
     rdf->nr=malloc(rdf->nbins*sizeof(*rdf->nr));
     for (size_t igr=0;igr<rdf->nbins;igr++){

@@ -6,6 +6,7 @@
 #include <omp.h>
 #include "constants.h"
 #include "io.h"
+#include "control.h"
 #include "cell.h"
 #include "colors.h"
 #include "config.h"
@@ -39,6 +40,7 @@ double addtruncU(int p1 , int p2, double srp, double srq, NmljInfo* nmlj){
 
 /******************************************************************************/
 void default_nmlj(Global* simu,NmljInfo* nmlj){
+    nmlj->trunctype=0; // no
     //trunclabel 
     for (size_t k=0;k<SIZE_ALLOWED_TRUNCATION;k++){
         strcpy_allwd(k,nmlj->allwd_truncation[k],TRUNCATION);
@@ -65,7 +67,7 @@ void init_nmlj(bool ionode, char* filename, Global* simu, Cell* simuCell, IonTyp
     default_nmlj(simu,nmlj);
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_double_types(ionode,fp,buffer,simu->ntype,"qlj",nmlj->qlj);

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "io.h"
+#include "control.h"
 #include "constants.h"
 #include "config.h"
 #include "kinetic.h"
@@ -64,7 +65,7 @@ void init_md(bool ionode, char* filename, Global* simu, MDInfo* md, IonType* typ
 
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_string(ionode,fp,buffer,"integrator",&md->egrator, INTEGRATOR);

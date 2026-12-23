@@ -1,6 +1,7 @@
 #include<stdio.h>
 #include<stdlib.h>
 #include<string.h>
+#include "control.h"
 #include "constants.h"
 #include "thermo.h"
 #include "mathff.h"
@@ -90,19 +91,6 @@ void update_iontype_from_field(bool ionode, Global* simu, IonType* types, Ion* i
 
 
 /******************************************************************************/
-/* "bmhft" keywords were spelled "bhmft" before : unknown keywords are ignored, */
-/* so an old control file would run without its short-range potential          */
-static void check_old_bmhft_keyword(bool ionode, const char* word){
-    static const char* old[]={"lbhmft","lbhmftd","Abhmftd","Bbhmftd","Cbhmftd","Dbhmftd","BDbhmftd"};
-    for (size_t i=0;i<sizeof(old)/sizeof(old[0]);i++){
-        if (strcmp(word,old[i])==0) {
-            pErrorVar("old keyword %s : bhmft is now spelled bmhft (Born-Mayer-Huggins-Fumi-Tosi)\n",word);
-            exit(-1);
-        }
-    }
-}
-
-/******************************************************************************/
 // field read somes ion type info
 void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, FieldInfo* field, IonType* types, ThermoInfo* thermo){
 
@@ -117,20 +105,31 @@ void init_field(bool ionode, char* filename, Global* simu, Cell* simuCell, Field
     if (simu->lrdf) return ;
 
     char buffer[MAX_LEN+1];
-    FILE* fp=fopenp(ionode, filename,"r");
+    FILE* fp=fopen_control(ionode, filename);
     size_t kmas=0;
+    for (size_t it=0;it<simu->ntype;it++) types[it].massit=1.0;
 
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
-        check_old_bmhft_keyword(ionode,buffer);
         read_bool(ionode,fp,buffer,"lcoulombic",&field->lcoulombic);
         read_bool(ionode,fp,buffer,"lnmlj",&field->lnmlj);
         read_bool(ionode,fp,buffer,"lbmhft",&field->lbmhft);
         read_bool(ionode,fp,buffer,"lbmhftd",&field->lbmhftd);
         read_bool(ionode,fp,buffer,"lmorse",&field->lmorse);
-        read_double_index(ionode,fp,buffer,&kmas,"massit",&types[kmas].massit);
+        read_double_index(ionode,fp,buffer,&kmas,simu->ntype,"massit",&types[kmas].massit);
     }
     fclosep(ionode,fp);
-    
+    if (simu->lmd && kmas<simu->ntype) {
+        if (ionode) printf("WARNING : massit is given for %zu types out of %zu, the mass of the others is 1\n",kmas,simu->ntype);
+    }
+    if ( (field->lnmlj || field->lbmhft || field->lbmhftd || field->lmorse) && simu->cutshortrange<=0.0 ) {
+        pError("cutshortrange should be given (> 0) with a non bonded potential\n");
+        exit(1);
+    }
+    if ( field->lcoulombic && simu->cutlongrange<=0.0 ) {
+        pError("cutlongrange should be given (> 0) with lcoulombic\n");
+        exit(1);
+    }
+
     field_info(ionode,simu,field,types);
     if (simu->lverletList) field->verlet_coul=init_verletlist(ionode,simu,"verlet_coul",simu->cutlongrange+simu->skindiff);
     if (simu->lverletList) field->verlet_nb  =init_verletlist(ionode,simu,"verlet_nb",simu->cutshortrange+simu->skindiff);
