@@ -58,6 +58,14 @@
   defaut: "false"
   role: "[Gradients de champ électrique](rmn.html#trajectoire) des configurations de TRAJFF, ou de EFGALL avec [[lefg_restart]]."
   exemples: [ex29]
+- id: lvois1
+  nom: lvois1
+  theme: calcul
+  groupe: type
+  type: booléen
+  defaut: "false"
+  role: "[Premiers voisins](analyse.html#voisins) des ions dans les configurations de TRAJFF."
+  exemples: [ex30]
 - id: lstatic
   nom: lstatic
   theme: calcul
@@ -1092,8 +1100,8 @@
   groupe: gr
   type: entier
   defaut: "0, à donner"
-  role: "Nombre de configurations à lire dans TRAJFF."
-  exemples: [ex12, ex15, ex27]
+  role: "Nombre de configurations à lire dans TRAJFF, pour [[lrdf]] ou [[lvois1]]."
+  exemples: [ex12, ex15, ex27, ex30]
 - id: dr
   nom: dr
   theme: analyse
@@ -1103,6 +1111,35 @@
   unite: "Å"
   role: "Largeur des intervalles de g(r)."
   exemples: [ex12, ex15, ex27]
+- id: vois1algo
+  nom: vois1algo
+  theme: analyse
+  groupe: vois1
+  type: mot
+  defaut: "aucun, à donner"
+  role: "Définition des premiers voisins ([[lvois1]])."
+  valeurs:
+    - {v: "fixed", d: "rayon fixe [[cutvois1]] pour chaque paire de types"}
+    - {v: "sann", d: "rayon propre à chaque ion, à partir de l'angle solide (SANN), sans paramètre ; candidats à moins de 0,75 [[cutshortrange]]"}
+  exemples: [ex30]
+- id: cutvois1
+  nom: cutvois1
+  theme: analyse
+  groupe: vois1
+  type: réel
+  defaut: "0, à donner avec fixed"
+  forme: "cutvois1 r11 r12 … r22 …"
+  unite: "Å"
+  role: "Distance maximale entre voisins de chaque paire de types, avec [[vois1algo]] fixed."
+  exemples: [ex30]
+- id: nbmax
+  nom: nbmax
+  theme: analyse
+  groupe: vois1
+  type: entier
+  defaut: "20"
+  role: "Nombre maximal de voisins dans la distribution DTNBFF. Le calcul s'arrête si un ion en a davantage."
+  exemples: [ex30]
 - id: lmsd
   nom: lmsd
   theme: analyse

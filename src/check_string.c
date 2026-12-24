@@ -17,7 +17,8 @@ static size_t size_allowed[ALLWD_STR]={SIZE_ALLOWED_FT,
                                        SIZE_ALLOWED_OPTIMIZER,
                                        SIZE_ALLOWED_SETVEL,
                                        SIZE_ALLOWED_MSDALGO,
-                                       SIZE_ALLOWED_OPTVAR};
+                                       SIZE_ALLOWED_OPTVAR,
+                                       SIZE_ALLOWED_VOIS1ALGO};
 
 static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {  
     {"yes","no","y","n","Y","N", "Yes","No","True","False","true","false","t","f","T","F"}, // FT
@@ -35,6 +36,7 @@ static char all_strings_allowed[ALLWD_STR][ALLWD_MAX][MAX_LEN+1] = {
     {"MaxwBoltz","Uniform"},                                                                // SETVEL
     {"otf_frenkel","otf_multwin"},                                                          // MSDALGO
     {"pos","cel","all"},                                                                    // OPTVAR
+    {"fixed","sann"},                                                                       // VOIS1ALGO
 };
 
 void strcpy_allwd(size_t k,char* source,Strings kind){

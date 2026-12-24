@@ -47,6 +47,7 @@ Global* init_global(bool ionode, char* filename)
     simu->ldist   =false;   // distance table calculation 
     simu->lvib    =false;   // vibrational analysis 
     simu->lefg    =false;   // electric field gradient of TRAJFF configurations
+    simu->lvois1  =false;   // first neighbours of TRAJFF configurations
 
     simu->lreduced=false;
     simu->lreducedN=false;
@@ -93,6 +94,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lopt",&simu->lopt);
         read_bool(ionode,fp,buffer,"lvib",&simu->lvib);
         read_bool(ionode,fp,buffer,"lefg",&simu->lefg);
+        read_bool(ionode,fp,buffer,"lvois1",&simu->lvois1);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
         if (strcmp(buffer,"seed") == 0) simu->lseed=true;
@@ -103,9 +105,9 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     fclosep(ionode,fp);
     if (simu->lstatic) simu->lverletList=false;
 
-    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib + simu->lefg;
+    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib + simu->lefg + simu->lvois1;
     if ( ncalc != 1 ) {
-        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf, lvib or lefg\n");
+        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf, lvib, lefg or lvois1\n");
         exit(1);
     }
 }
@@ -127,6 +129,10 @@ void info_global(bool ionode, Global* simu){
             printf("configname                      : %s \n",simu->configname);
             printf("number of types  (ntype)        : %zu\n",simu->ntype);
             printf("number of ions   (nion)         : %zu\n",simu->nion);
+            printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
+        }
+        else if (simu->lvois1) {
+            printf("First neighbours of given configurations requested : \n");
             printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
         }
         else if (simu->lrdf) {
