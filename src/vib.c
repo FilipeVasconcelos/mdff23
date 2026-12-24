@@ -3,6 +3,10 @@
 /*   vib      : hessian, eigenvalues (EIGFF), dos (DOSFF), modes (VECTFF)     */
 /*   vib+dos  : dos from (nkphon+1)^3 k-points (DOSKFF)                       */
 /*   vib+band : phonon band along a path ks -> kf (DOSKFF)                    */
+/*   vib+fvib : vib, then vibrational free energy of the inherent structures  */
+/*              (EIGFF and ISTHFF) histogrammed by energy (VIBFF)             */
+/*   vib+gmod : vib, then configurations displaced along each normal mode of  */
+/*              the last configuration, quantum oscillator at tempmod (MODFF) */
 /* same methods and outputs as vib.f90 in mdff (Fortran)                      */
 /* frequencies are sqrt(eigenvalues) of the dynamical matrix, H/sqrt(mi mj)   */
 /* unit : (eV/amu)^1/2 / angstrom (massit = 1 by default)                     */
@@ -20,6 +24,7 @@
 #include "cell.h"
 #include "field.h"
 #include "nmlj.h"
+#include "mathff.h"
 #include "vib.h"
 
 /******************************************************************************/
@@ -35,6 +40,8 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
     vib->lwrite_vectff=false;
     strcpy(vib->path,"G-X");
     for (int i=0;i<3;i++) { vib->ks[i]=0.0; vib->kf[i]=0.0; }
+    vib->ngconf=0;
+    vib->tempmod=0.0;
 
     char buffer[MAX_LEN+1];
     char vibcalc[MAX_LEN+1];
@@ -45,8 +52,10 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
             if      (strcmp(vibcalc,"vib")     ==0) vib->vibcalc=0;
             else if (strcmp(vibcalc,"vib+dos") ==0) vib->vibcalc=1;
             else if (strcmp(vibcalc,"vib+band")==0) vib->vibcalc=2;
+            else if (strcmp(vibcalc,"vib+fvib")==0) vib->vibcalc=3;
+            else if (strcmp(vibcalc,"vib+gmod")==0) vib->vibcalc=4;
             else {
-                pErrorVar("vibcalc %s not allowed (vib, vib+dos, vib+band)\n",vibcalc);
+                pErrorVar("vibcalc %s not allowed (vib, vib+dos, vib+band, vib+fvib, vib+gmod)\n",vibcalc);
                 exit(1);
             }
         }
@@ -65,13 +74,19 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
         read_int(ionode,fp,buffer,"ncell",&vib->ncell);
         read_int(ionode,fp,buffer,"nkphon",&vib->nkphon);
         read_bool(ionode,fp,buffer,"lwrite_vectff",&vib->lwrite_vectff);
+        read_int(ionode,fp,buffer,"ngconf",&vib->ngconf);
+        read_double(ionode,fp,buffer,"tempmod",&vib->tempmod);
     }
     fclosep(ionode,fp);
 
     if (vib->resdos <= 0.0) { pError("vib : resdos must be > 0\n"); exit(1); }
     if (vib->nconf  <= 0  ) { pError("vib : nconf must be > 0\n"); exit(1); }
-    if (vib->vibcalc>0 && vib->ncell <= 0)  { pError("vib : ncell must be > 0 (vib+dos, vib+band)\n"); exit(1); }
-    if (vib->vibcalc>0 && vib->nkphon <= 1) { pError("vib : nkphon must be > 1 (vib+dos, vib+band)\n"); exit(1); }
+    bool lk = (vib->vibcalc==1) || (vib->vibcalc==2);
+    if (lk && vib->ncell <= 0)  { pError("vib : ncell must be > 0 (vib+dos, vib+band)\n"); exit(1); }
+    if (lk && vib->nkphon <= 1) { pError("vib : nkphon must be > 1 (vib+dos, vib+band)\n"); exit(1); }
+    if (vib->vibcalc==4 && (vib->ngconf <= 0 || vib->tempmod <= 0.0)) {
+        pError("vib : vib+gmod needs ngconf > 0 and tempmod > 0 (K)\n"); exit(1);
+    }
     vib->pandos = (int) ( vib->omegamax / vib->resdos ) + 1;
     info_vib(ionode, vib);
 }
@@ -79,7 +94,7 @@ void init_vib(bool ionode, char* filename, VibInfo* vib){
 /******************************************************************************/
 void info_vib(bool ionode, VibInfo* vib){
     if (ionode) {
-        char* label[3]={"vib","vib+dos","vib+band"};
+        char* label[5]={"vib","vib+dos","vib+band","vib+fvib","vib+gmod"};
         printlabel(true, "Vibrational analysis");
         printf("vibcalc                                 = %s\n", label[vib->vibcalc]);
         printf("number of config. in ISCFF              = %d\n", vib->nconf);
@@ -90,9 +105,17 @@ void info_vib(bool ionode, VibInfo* vib){
         printf("unit of the frequencies omega           = (eV/amu)^1/2 / angstrom\n");
         printf("omega / 2pi in THz                      = omega x %f\n", TIME_UNIT/TPI);
 #endif
-        if (vib->vibcalc>0) {
+        if ( (vib->vibcalc==1) || (vib->vibcalc==2) ) {
             printf("ncell                                   = %d\n", vib->ncell);
             printf("nkphon                                  = %d\n", vib->nkphon);
+        }
+        if (vib->vibcalc==3) {
+            printf("vibrational free energy of the inherent structures : ISTHFF, EIGFF -> VIBFF\n");
+        }
+        if (vib->vibcalc==4) {
+            printf("configurations generated for each mode  = %d\n", vib->ngconf);
+            printf("temperature of the modes (tempmod)      = %f K\n", vib->tempmod);
+            printf("save configurations in file             : MODFF\n");
         }
         if (vib->vibcalc==2) {
             printf("path %s : %f %f %f -> %f %f %f\n", vib->path,
@@ -228,6 +251,128 @@ static void dyn_matrix_k(Global* simu, Ion* ions, IonType* types, HessPair* pair
 }
 
 /******************************************************************************/
+/* vib+gmod : for each mode i >= 4 of the last configuration, ngconf          */
+/* configurations displaced along this mode only. The mass-weighted normal    */
+/* coordinate q_i is drawn from a gaussian of variance                        */
+/*   < q_i^2 > = hbar / ( 2 omega_i ) coth ( hbar omega_i / 2 kT )            */
+/* (quantum harmonic oscillator at T = tempmod, classical limit kT/omega_i^2) */
+/* Rossano et al., J. Phys. Chem. B 109, 7245 (2005), eq. 11                  */
+/* displacement of ion a : e_i(a) q_i / sqrt(m_a) ; MODFF in POSFF format     */
+/* modes with omega^2 <= 0 are not populated                                  */
+static void generate_modes(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types,
+                           VibInfo* vib, double* deig, double* hess)
+{
+    size_t nion=simu->nion, n=3*nion;
+    const double hbar = 6.582119569e-4 * TIME_UNIT; /* eV x internal time unit */
+    const double kt = BOLTZ_UNIT * vib->tempmod;
+    if (ionode) {
+        printf("\ngenerate %d configurations for each mode at temperature = %8.3f K\n",vib->ngconf,vib->tempmod);
+        printf("save configurations in file          : MODFF\n");
+        printf("Method:\ngaussian distributions of normal coordinates\n");
+        printf("equation 11 of J.Phys.Chem.B 2005, 109, 7245\n\n");
+    }
+    FILE* fp = ionode ? fopen("MODFF","w") : NULL;
+    double* d=malloc(n*sizeof(double));
+    for (size_t im=3;im<n;im++) {
+        if (deig[im] <= 0.0) continue;
+        double omeg = sqrt(deig[im]);
+        double dexpo = exp(-hbar*omeg/kt);
+        double xsq = hbar*(1.0+dexpo)/(2.0*omeg*(1.0-dexpo));
+        for (int ig=0;ig<vib->ngconf;ig++) {
+            double q = box_muller(0.0, sqrt(xsq));
+            for (size_t ia=0;ia<nion;ia++) {
+                double sqinv = 1.0/sqrt(types[ions[ia].typia].massit);
+                d[ia]        = hess[ia*n+im]          * q * sqinv;
+                d[nion+ia]   = hess[(nion+ia)*n+im]   * q * sqinv;
+                d[2*nion+ia] = hess[(2*nion+ia)*n+im] * q * sqinv;
+            }
+            if (ionode) {
+                fprintf(fp,"%6zu\n%s\n",nion,simu->configname);
+                for (int i=0;i<3;i++) fprintf(fp,"%20.12f%20.12f%20.12f\n",simuCell->A[i][0],simuCell->A[i][1],simuCell->A[i][2]);
+                fprintf(fp,"%4zu\n",simu->ntype);
+                for (size_t it=0;it<simu->ntype;it++) fprintf(fp," %s",types[it].atypit);
+                fputc('\n',fp);
+                for (size_t it=0;it<simu->ntype;it++) fprintf(fp," %zu",types[it].nionit);
+                fprintf(fp,"\nCartesian\n");
+                for (size_t ia=0;ia<nion;ia++) {
+                    fprintf(fp,"%-2s%20.12e%20.12e%20.12e",ions[ia].atypia,ions[ia].rx+d[ia],ions[ia].ry+d[nion+ia],ions[ia].rz+d[2*nion+ia]);
+                    for (int k=0;k<6;k++) fprintf(fp,"%20.12e",0.0);
+                    fputc('\n',fp);
+                }
+            }
+        }
+    }
+    free(d);
+    if (ionode) fclose(fp);
+}
+
+/******************************************************************************/
+/* vib+fvib : frequency dependent part of the vibrational free energy of the  */
+/* inherent structures (S. Sastry), per ion and in units of kT :              */
+/*   fvib = 1/(2N) sum_{i>3, w_i^2>0} ln(w_i^2) x 3N / (3N - nskip)           */
+/* (nskip : 3 translations + the negative eigenvalues). The energies eIS of   */
+/* ISTHFF (written by lopt) are histogrammed in 100 bins : VIBFF gives, for   */
+/* each bin with a structure, eIS, the mean fvib and the density P(eIS)       */
+static void fvibcalc(bool ionode, Global* simu, VibInfo* vib)
+{
+    if (!ionode) return;
+    const int nbin=100;
+    size_t n=3*simu->nion;
+    int nconf=vib->nconf;
+    double* ener=malloc(nconf*sizeof(double));
+    double* fvib=calloc(nconf,sizeof(double));
+    double* eig=malloc(n*sizeof(double));
+    char line[1024];
+    FILE* fth=fopen("ISTHFF","r");
+    if (fth==NULL) { pError("vib+fvib : ISTHFF not found (written by lopt)\n"); exit(1); }
+    for (int i=0;i<2;i++) if (fgets(line,sizeof(line),fth)==NULL) { pError("vib+fvib : reading ISTHFF header\n"); exit(1); }
+    double emin=1e300, emax=-1e300;
+    for (int ic=0;ic<nconf;ic++) {
+        int iconf; double e;
+        if (fgets(line,sizeof(line),fth)==NULL || sscanf(line,"%d %lf",&iconf,&e)!=2) {
+            pError("vib+fvib : reading ISTHFF (nconf lines expected)\n"); exit(1);
+        }
+        ener[ic]=e;
+        if (e>emax) emax=e;
+        if (e<emin) emin=e;
+    }
+    fclose(fth);
+    FILE* fe=fopen("EIGFF","r");
+    for (int ic=0;ic<nconf;ic++) {
+        for (size_t i=0;i<n;i++) if (fscanf(fe,"%lf",&eig[i])!=1) { pError("vib+fvib : reading EIGFF\n"); exit(1); }
+        int nskip=3;
+        for (size_t j=3;j<n;j++) {
+            if (eig[j] < 0.0) nskip++;
+            else fvib[ic]+=log(eig[j]);
+        }
+        if (nskip>3) printf("%d %d\n",ic+1,nskip);
+        fvib[ic] *= (double)n / ( 2.0*simu->nion * ((double)n - nskip) );
+    }
+    fclose(fe);
+    double de=fabs(emax-emin)/nbin;
+    if (de==0.0) de=1.0; /* all the energies equal : one bin of width 1 */
+    double* hn=calloc(nbin,sizeof(double));
+    double* hf=calloc(nbin,sizeof(double));
+    for (int ic=0;ic<nconf;ic++) {
+        int ind=(int)((ener[ic]-emin)/de);
+        if (ind>nbin-1) ind=nbin-1; /* emax goes into the last bin */
+        hn[ind]+=1.0;
+        hf[ind]+=fvib[ic];
+    }
+    FILE* fv=fopen("VIBFF","w");
+    double fav=0.0, pof=0.0;
+    for (int i=0;i<nbin;i++) {
+        if (hn[i]==0.0) continue;
+        fprintf(fv,"  %14.6E  %14.6E  %14.6E\n",emin+(i+0.5)*de,hf[i]/hn[i],hn[i]/(de*nconf));
+        fav+=hf[i]; pof+=hn[i];
+    }
+    fclose(fv);
+    printf("mean fvib = %f over %.0f inherent structures\n",fav/pof,pof);
+    printf("write VIBFF\n");
+    free(ener); free(fvib); free(eig); free(hn); free(hf);
+}
+
+/******************************************************************************/
 void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, VibInfo* vib){
 
     if (!field->lnmlj || field->lcoulombic || field->lbmhft || field->lbmhftd) {
@@ -240,7 +385,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     for (int it=0;it<nt;it++) {
         if (types[it].massit <= 0.0) { pError("vib : massit must be > 0\n"); exit(1); }
         /* one type for each atom of the primitive cell, even for the same species */
-        if (vib->vibcalc>0 && types[it].nionit != types[0].nionit) {
+        if ( ( (vib->vibcalc==1) || (vib->vibcalc==2) ) && types[it].nionit != types[0].nionit) {
             pError("vib : vib+dos and vib+band need one type for each atom of the primitive cell\n");
             pError("      (all the types must have the same number of ions)\n");
             exit(1);
@@ -254,8 +399,10 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
     long (*dostabk)[3*NTYPEMAX+1] = calloc(nbin,sizeof(*dostabk));
     size_t nk = 0;
 
+    /* vib+fvib and vib+gmod start with the analysis of vib */
+    bool lplain = (vib->vibcalc==0) || (vib->vibcalc>=3);
     FILE *feig=NULL, *fvect=NULL, *fdos=NULL;
-    if (ionode && vib->vibcalc==0) {
+    if (ionode && lplain) {
         feig =fopen("EIGFF","w");
         fdos =fopen("DOSFF","w");
         fvect=fopen("VECTFF","w");
@@ -270,7 +417,7 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         HessPair* pairs; size_t npairs;
         hessian(simu, simuCell, ions, field, hess, &pairs, &npairs);
 
-        if (vib->vibcalc==0) {
+        if (lplain) {
             io_node printf("start diagonalization\n");
             mass_weight(nion, ions, types, hess);
             lapack_int info = LAPACKE_dsyev(LAPACK_ROW_MAJOR,'V','U',(lapack_int) n,hess,(lapack_int) n,deig);
@@ -404,6 +551,9 @@ void vib_main(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         fclose(fk);
         printf("dos (k) ok\n");
     }
-    if (ionode && vib->vibcalc==0) { fclose(feig); fclose(fdos); fclose(fvect); }
+    if (ionode && lplain) { fclose(feig); fclose(fdos); fclose(fvect); }
+    /* modes of the last configuration */
+    if (vib->vibcalc==4) generate_modes(ionode, simu, simuCell, ions, types, vib, deig, hess);
+    if (vib->vibcalc==3) fvibcalc(ionode, simu, vib);
     free(hess); free(deig); free(dostab); free(dostabtot); free(dostabk);
 }

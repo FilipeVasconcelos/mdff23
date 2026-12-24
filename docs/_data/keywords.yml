@@ -937,7 +937,9 @@
     - {v: "vib", d: "modes au centre de la zone de Brillouin"}
     - {v: "vib+dos", d: "densité d'états sur une grille de vecteurs d'onde (déclarer un type par atome de la maille primitive)"}
     - {v: "vib+band", d: "bandes le long d'un chemin (déclarer un type par atome de la maille primitive)"}
-  exemples: [ex05]
+    - {v: "vib+fvib", d: "modes des structures inhérentes (ISCFF), puis énergie libre vibrationnelle f<sub>vib</sub> = 1/(2N) Σ ln ω², moyennée par tranche d'énergie e<sub>IS</sub> lue dans ISTHFF (VIBFF)"}
+    - {v: "vib+gmod", d: "modes de la dernière configuration, puis [[ngconf]] configurations déplacées le long de chaque mode (MODFF), coordonnée normale tirée de l'oscillateur harmonique quantique à [[tempmod]]"}
+  exemples: [ex05, ex31]
 - id: nconf_vib
   nom: nconf
   theme: vibrations
@@ -946,6 +948,23 @@
   defaut: "0, à donner"
   role: "Nombre de configurations à lire dans ISCFF."
   exemples: [ex05]
+- id: ngconf
+  nom: ngconf
+  theme: vibrations
+  groupe: general
+  type: entier
+  defaut: "0, à donner avec vib+gmod"
+  role: "Nombre de configurations engendrées le long de chaque mode ([[vibcalc]] vib+gmod)."
+  exemples: [ex31]
+- id: tempmod
+  nom: tempmod
+  theme: vibrations
+  groupe: general
+  type: réel
+  defaut: "0, à donner avec vib+gmod"
+  unite: "K"
+  role: "Température de l'oscillateur harmonique quantique qui fixe l'amplitude des déplacements ([[vibcalc]] vib+gmod) : ⟨q²⟩ = ħ/(2ω) coth(ħω/2kT), q coordonnée normale pondérée par les masses."
+  exemples: [ex31]
 - id: resdos
   nom: resdos
   theme: vibrations
