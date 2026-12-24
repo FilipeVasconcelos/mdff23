@@ -46,6 +46,7 @@ Global* init_global(bool ionode, char* filename)
     simu->lstatic =false;   // energy & forces run
     simu->ldist   =false;   // distance table calculation 
     simu->lvib    =false;   // vibrational analysis 
+    simu->lefg    =false;   // electric field gradient of TRAJFF configurations
 
     simu->lreduced=false;
     simu->lreducedN=false;
@@ -91,6 +92,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lmd",&simu->lmd);
         read_bool(ionode,fp,buffer,"lopt",&simu->lopt);
         read_bool(ionode,fp,buffer,"lvib",&simu->lvib);
+        read_bool(ionode,fp,buffer,"lefg",&simu->lefg);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
         if (strcmp(buffer,"seed") == 0) simu->lseed=true;
@@ -101,9 +103,9 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     fclosep(ionode,fp);
     if (simu->lstatic) simu->lverletList=false;
 
-    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib;
+    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib + simu->lefg;
     if ( ncalc != 1 ) {
-        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf or lvib\n");
+        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf, lvib or lefg\n");
         exit(1);
     }
 }
@@ -119,6 +121,13 @@ void info_global(bool ionode, Global* simu){
             printf("number of ions   (nion)         : %zu\n",simu->nion);
             printf("number density   (rhoN)         : %lf\n",simu->rhoN);
             printf("input configurations            : ISCFF \n");
+        }
+        else if (simu->lefg) {
+            printf("Electric field gradient of given configurations requested : \n");
+            printf("configname                      : %s \n",simu->configname);
+            printf("number of types  (ntype)        : %zu\n",simu->ntype);
+            printf("number of ions   (nion)         : %zu\n",simu->nion);
+            printf("format input  TRAJFF            : %s \n",simu->allwd_format_ff[simu->fposff]);
         }
         else if (simu->lrdf) {
             printf("Radial Distribution calculation requested : \n");

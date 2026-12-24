@@ -50,6 +50,14 @@
   defaut: "false"
   role: "[Vibrations](vibrations.html) des configurations de ISCFF. Le calcul exact est choisi par [[vibcalc]]."
   exemples: [ex05]
+- id: lefg
+  nom: lefg
+  theme: calcul
+  groupe: type
+  type: booléen
+  defaut: "false"
+  role: "[Gradients de champ électrique](rmn.html#trajectoire) des configurations de TRAJFF, ou de EFGALL avec [[lefg_restart]]."
+  exemples: [ex29]
 - id: lstatic
   nom: lstatic
   theme: calcul
@@ -1010,6 +1018,73 @@
   role: "Écrit NMRFF avec la convention de signe de VASP et de GULP, opposée à celle du code."
   exemples: [ex04]
 
+- id: ncefg
+  nom: ncefg
+  theme: rmn
+  groupe: trajectoire
+  type: entier
+  defaut: "1"
+  role: "Nombre de configurations à lire dans TRAJFF ([[lefg]])."
+  exemples: [ex29]
+- id: lefg_restart
+  nom: lefg_restart
+  theme: rmn
+  groupe: trajectoire
+  type: booléen
+  defaut: "false"
+  role: "Relit les tenseurs dans EFGALL au lieu de les recalculer, pour refaire seulement NMRFF et les distributions. Les charges ne sont alors pas nécessaires."
+- id: lefg_stat
+  nom: lefg_stat
+  theme: rmn
+  groupe: distributions
+  type: booléen
+  defaut: "false"
+  role: "Calcule les distributions de V<sub>zz</sub>, de η et des composantes U<sub>i</sub> (fichiers DTVZZFF, DTETAFF et DTIBUFF)."
+  exemples: [ex29]
+- id: vzzmin
+  nom: vzzmin
+  theme: rmn
+  groupe: distributions
+  type: réel
+  defaut: "-4.0"
+  unite: "V/Å²"
+  role: "Borne inférieure de la distribution de V<sub>zz</sub>. La borne supérieure est son opposé."
+  exemples: [ex29]
+- id: resvzz
+  nom: resvzz
+  theme: rmn
+  groupe: distributions
+  type: réel
+  defaut: "0.01"
+  unite: "V/Å²"
+  role: "Largeur des intervalles de la distribution de V<sub>zz</sub>."
+  exemples: [ex29]
+- id: umin
+  nom: umin
+  theme: rmn
+  groupe: distributions
+  type: réel
+  defaut: "-2.0"
+  unite: "V/Å²"
+  role: "Borne inférieure de la distribution des U<sub>i</sub>. La borne supérieure est son opposé."
+  exemples: [ex29]
+- id: resu
+  nom: resu
+  theme: rmn
+  groupe: distributions
+  type: réel
+  defaut: "0.01"
+  unite: "V/Å²"
+  role: "Largeur des intervalles de la distribution des U<sub>i</sub>."
+  exemples: [ex29]
+- id: reseta
+  nom: reseta
+  theme: rmn
+  groupe: distributions
+  type: réel
+  defaut: "0.01"
+  role: "Largeur des intervalles de la distribution de η, entre 0 et 1."
+  exemples: [ex29]
 # ------------------------------------------------------------------ analyse
 - id: nconf_gr
   nom: nconf

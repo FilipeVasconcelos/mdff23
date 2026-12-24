@@ -233,8 +233,8 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
                 ions[ia].efia[i]=ef[ia][i];
             }
         }
-        write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
-        if (field->coul->doefg) {
+        if (!simu->lefg) write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
+        if ( (field->coul->doefg) && (!simu->lefg) ) {
             write_efgall(ionode, "EFGALL", "w", simu, simuCell, types, ions);
             write_nmrff(ionode, "NMRFF", "w", simu, ions, field->coul->lefg_vasp_sign);
         }

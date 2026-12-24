@@ -62,6 +62,7 @@ void init_zeros_ions(size_t nion, Ion* ions);
 void info_config(bool ionode, Global simu);
 void sample_config(bool inode, Global* simu,Ion* ions, IonType* types, char* label);
 void read_header(bool ionode, char *filename, size_t* nion, size_t* ntype, char* configname, Cell* simuCell, IonType* types);
+void update_typeinfo_on_ion(Global* simu, IonType* types, Ion* ions);
 void read_config(bool ionode, char* filename, Global* simu, Cell* simuCell,Ion* ions, IonType* types) ;
 void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* simuCell, IonType* types, Ion* ions, 
                   int ff, size_t step, TypeFile format, int coord);
