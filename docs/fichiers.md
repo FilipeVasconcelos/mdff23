@@ -42,6 +42,7 @@ O    0.40   -0.44   -0.36
 | TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html), [premiers voisins](analyse.html#voisins), [gradients de champ](rmn.html#trajectoire) |
 | EFGALL | tenseurs du gradient de champ, écrits par un calcul précédent | [[lefg_restart]] |
 | ISCFF | configurations minimisées | [vibrations](vibrations.html) |
+| ISTHFF | énergie des configurations minimisées | [[vibcalc]] vib+fvib |
 | RESTART | état complet du calcul, en binaire | [[full_restart]] |
 
 ## Fichiers écrits {#sorties}
@@ -53,6 +54,7 @@ O    0.40   -0.44   -0.36
 | TRAJFF | trajectoire | [[tprint]] |
 | RESTART | état complet du calcul | [[lwrite_restart]] |
 | ISCFF | configurations minimisées | [optimisation](optimisation.html) |
+| ISTHFF | énergie, gradient et pression des configurations minimisées | [optimisation](optimisation.html) |
 | OPTFF | chemin de minimisation | [[opt_traj]] |
 | EFALL | champ électrique sur chaque ion | [[lcoulombic]] |
 | DIPFF | dipôles induits | [ions polarisables](pim.html) |
@@ -66,6 +68,8 @@ O    0.40   -0.44   -0.36
 | VACFFF | autocorrélation des vitesses | [[lvacf]] |
 | EIGFF, VECTFF | carrés des fréquences et vecteurs propres | [vibrations](vibrations.html) |
 | DOSFF, DOSKFF | densités d'états, ou bandes pour DOSKFF | [vibrations](vibrations.html) |
+| VIBFF | énergie libre vibrationnelle des structures inhérentes | [[vibcalc]] vib+fvib |
+| MODFF | configurations déplacées le long des modes | [[vibcalc]] vib+gmod |
 
 ### OSZIFF {#osziff}
 

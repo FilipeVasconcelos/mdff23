@@ -79,7 +79,7 @@ static const Keyword keywords[] = {
     {"vois1algo",WORD,1}, {"cutvois1",PAIR,1}, {"nbmax",INT,1},
     /* radial_distribution.c, vib.c */
     {"nconf",INT,1}, {"dr",REAL,1}, {"vibcalc",WORD,1}, {"path",WORD,1}, {"ks",REAL,3},
-    {"kf",REAL,3}, {"resdos",REAL,1}, {"omegamax",REAL,1}, {"ncell",INT,1}, {"nkphon",INT,1},
+    {"kf",REAL,3}, {"resdos",REAL,1}, {"omegamax",REAL,1}, {"ncell",INT,1}, {"nkphon",INT,1}, {"ngconf",INT,1}, {"tempmod",REAL,1},
     {"lwrite_vectff",WORD,1},
 };
 

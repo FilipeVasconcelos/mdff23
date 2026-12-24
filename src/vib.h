@@ -8,7 +8,7 @@
 /*      vibrational analysis (hessian, dos, phonon bands), as mdff vib.f90    */
 /* ****************************************************************************/
 typedef struct VibInfo {
-    int                 vibcalc; /* 0 : vib, 1 : vib+dos, 2 : vib+band              */
+    int                 vibcalc; /* 0 : vib, 1 : vib+dos, 2 : vib+band, 3 : vib+fvib, 4 : vib+gmod */
     int                   nconf; /* number of configurations read in ISCFF          */
     double               resdos; /* resolution of the density of states            */
     double             omegamax; /* maximum frequency of the dos                    */
@@ -19,6 +19,8 @@ typedef struct VibInfo {
     char        path[MAX_LEN+1]; /* label of the band path                          */
     double                ks[3]; /* start of the band path (reciprocal units)       */
     double                kf[3]; /* end of the band path (reciprocal units)         */
+    int                  ngconf; /* vib+gmod : configurations generated per mode    */
+    double              tempmod; /* vib+gmod : temperature of the modes (K)         */
 } VibInfo;
 /* ****************************************************************************/
 /*                                prototypes                                  */

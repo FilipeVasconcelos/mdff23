@@ -613,6 +613,13 @@ void opt_main(bool ionode, Global* simu, Cell* simuCell,
     data.var=0;
     data.r0=malloc(3*simu->nion*sizeof(double));
 
+    /* ISTHFF : energy of the inherent structures (as mdff), read by vib+fvib */
+    FILE* fth = NULL;
+    if (ionode) {
+        fth=fopen("ISTHFF","w");
+        fprintf(fth,"#neng: evaluation of force ; energies in eV, pressures (configurational) in GPa\n");
+        fprintf(fth,"%8s%20s%20s%20s%8s%8s%20s%20s\n","# config","eIS","grad","Pres","Iter","Neng","u_initial","Press_initial");
+    }
     FILE* fp=fopenp(ionode, "TRAJFF","r");
     for(size_t ic=0;ic<opt->nconf;ic++) {
         opt->kprint=1;
@@ -653,7 +660,13 @@ void opt_main(bool ionode, Global* simu, Cell* simuCell,
             printf(" U = %f  ϕ = %lf  P = %lf  V = %lf  iter = %d\n",u,phigrad(simu->nion,ions),p_conf(field, thermo),simuCell->Omega,iter);
         }
         write_config(ionode, "ISCFF", "a", simu, simuCell, types, ions, simu->ftrajff, iter, ISCFF, simu->coordff);
+        if (ionode) {
+            if (opt->ioptimizer==0) neng=iter;
+            fprintf(fth,"%8zu%20.12f%20.12f%20.12f%8d%8d%20.12f%20.12f\n",
+                    ic+1,u,phigrad(simu->nion,ions),p_conf(field, thermo),iter,neng,u0,p0);
+        }
     }
+    if (ionode) fclose(fth);
     free(data.r0);
     fclosep(ionode,fp);
     mesure_time(simu->timers,OPTIMISATION);
