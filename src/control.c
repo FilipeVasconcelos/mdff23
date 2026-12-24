@@ -52,6 +52,7 @@ static const Keyword keywords[] = {
     {"doefg",WORD,1}, {"lefg_vasp_sign",WORD,1}, {"qit",REAL,1}, {"dipit",REAL,3},
     {"quadit",REAL,9}, {"polit",REAL,9}, {"lpoldamping",DAMP_WORD,4},
     {"pol_damp_b",DAMP_REAL,4}, {"pol_damp_c",DAMP_REAL,4}, {"pol_damp_k",DAMP_INT,4},
+    {"lwfc",INT,1}, {"rcut_wfc",REAL,1}, {"ldip_wfc",WORD,1}, {"lwrite_dip_wfc",WORD,1},
     /* pim.c */
     {"omegakO",REAL,1}, {"conv_tol_ind",REAL,1}, {"extrapolate_order",INT,1},
     {"min_scf_pim_iter",INT,1}, {"max_scf_pim_iter",INT,1}, {"algo_pim",WORD,1},

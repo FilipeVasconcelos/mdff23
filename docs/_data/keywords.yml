@@ -846,6 +846,46 @@
   role: "Ordre de la prédiction [[algo_extrapolate_dipole]], de 0 à 5."
   exemples: [ex16, ex18, ex22]
 
+- id: lwfc
+  nom: lwfc
+  theme: pim
+  groupe: wannier
+  type: entier
+  defaut: "0"
+  forme: "lwfc n (une ligne par type, dans l'ordre des types)"
+  role: "Rôle de chaque type dans la lecture de centres de Wannier."
+  valeurs:
+    - {v: "0", d: "ion sans centre de Wannier"}
+    - {v: "n > 0", d: "ion entouré de n centres de Wannier"}
+    - {v: "-1", d: "ce type est celui des centres de Wannier eux-mêmes"}
+  note: "Les centres doivent avoir une charge nulle ([[qit]] 0) et n'interagissent pas ; ils n'apparaissent pas dans NMRFF."
+  exemples: [ex33]
+- id: rcut_wfc
+  nom: rcut_wfc
+  theme: pim
+  groupe: wannier
+  type: réel
+  defaut: "0.71"
+  unite: "Å"
+  role: "Rayon dans lequel un centre de Wannier est attribué à un ion."
+  note: "Le calcul s'arrête si un ion n'a pas le nombre de centres donné par [[lwfc]] dans ce rayon."
+  exemples: [ex33]
+- id: ldip_wfc
+  nom: ldip_wfc
+  theme: pim
+  groupe: wannier
+  type: booléen
+  defaut: "true"
+  role: "Ajoute les dipôles des centres de Wannier ([[lwfc]]) aux dipôles des ions pour l'énergie, les forces et les champs. Avec false, ils sont seulement calculés (et écrits si [[lwrite_dip_wfc]])."
+  exemples: [ex33]
+- id: lwrite_dip_wfc
+  nom: lwrite_dip_wfc
+  theme: pim
+  groupe: wannier
+  type: booléen
+  defaut: "false"
+  role: "Écrit les dipôles des centres de Wannier dans le fichier DIPWFC."
+  exemples: [ex33]
 # ------------------------------------------------------------------ optimisation
 - id: opt_optimizer
   nom: opt_optimizer

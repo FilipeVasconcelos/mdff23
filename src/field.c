@@ -210,6 +210,18 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
             get_dipoles_from_pola(ionode,simu, simuCell, ions, types, field, thermo, field->pim, md, &thermo->u_pol, &cata);
             mesure_time(simu->timers,DIPOLE);
         }
+        /* dipoles of the Wannier centres : total dipole = static + induced + Wannier */
+        if (field->coul->lwannier) {
+            double (*mu_wfc)[3]=malloc(simu->nion*sizeof(*mu_wfc));
+            moment_from_wfc(ionode, simu, simuCell, ions, types, field->coul, mu_wfc);
+            for (int ia=0;ia<simu->nion;ia++){
+                for (int i=0;i<3;i++){
+                    if (!field->coul->lpim) ions[ia].muia[i]=ions[ia].dipia[i];
+                    if (field->coul->ldip_wfc) ions[ia].muia[i]+=mu_wfc[ia][i];
+                }
+            }
+            free(mu_wfc);
+        }
         double dummy;
         CoulInfo save_info;
         copyCoulInfo(*field->coul, &save_info);
@@ -236,7 +248,7 @@ void engforce(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* typ
         if (!simu->lefg) write_efall(ionode, "EFALL", "w", simu, simuCell, types, ions);
         if ( (field->coul->doefg) && (!simu->lefg) ) {
             write_efgall(ionode, "EFGALL", "w", simu, simuCell, types, ions);
-            write_nmrff(ionode, "NMRFF", "w", simu, ions, field->coul->lefg_vasp_sign);
+            write_nmrff(ionode, "NMRFF", "w", simu, types, ions, field->coul->lefg_vasp_sign);
         }
         free(ef);
     }

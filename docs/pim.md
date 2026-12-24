@@ -41,3 +41,13 @@ d'un voisin est multiplié par :
 ## Auto-cohérence
 
 {% include mots.html theme="pim" groupe="autocoherence" %}
+
+## Dipôles des centres de Wannier
+
+Quand la configuration contient les centres des fonctions de Wannier maximalement
+localisées d'un calcul DFT, donnés comme un type supplémentaire, le dipôle d'un ion
+est calculé à partir de ses centres :
+
+<div class="formule">μ<sub>i</sub> = −2e Σ<sub>w</sub> (r<sub>w</sub> − r<sub>i</sub>)</div>
+
+{% include mots.html theme="pim" groupe="wannier" %}

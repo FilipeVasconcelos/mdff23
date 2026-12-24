@@ -7,6 +7,7 @@
 #include "constants.h"
 #include "mathff.h"
 #include "coulombic.h"
+#include "cell.h"
 #include "ewald.h"
 #include "field.h"
 #include "pim.h"
@@ -1328,3 +1329,53 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
 #endif
 }
 
+
+/******************************************************************************/
+/* dipoles from the centres of maximally localised Wannier functions          */
+/* (as moment_from_WFc of mdff) : the type of the centres has lwfc = -1 ; an  */
+/* ion of a type with lwfc = n > 0 must have n centres within rcut_wfc :      */
+/*      mu_i = -2 e sum_w ( r_w - r_i )   (two electrons per centre)          */
+/* mu is set for every ion (zero for the others) ; DIPWFC if lwrite_dip_wfc   */
+/******************************************************************************/
+void moment_from_wfc(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, CoulInfo* coul, double (*mu)[3])
+{
+    size_t nion=simu->nion;
+    double cutsq=coul->rcut_wfc*coul->rcut_wfc;
+    double *sx=malloc(nion*sizeof(*sx));
+    double *sy=malloc(nion*sizeof(*sy));
+    double *sz=malloc(nion*sizeof(*sz));
+    for (size_t ia=0;ia<nion;ia++){
+        sx[ia]=ions[ia].rx; sy[ia]=ions[ia].ry; sz[ia]=ions[ia].rz;
+        kardir(&sx[ia],&sy[ia],&sz[ia],simuCell->B);
+        for (int i=0;i<3;i++) mu[ia][i]=0.0;
+    }
+    for (size_t ia=0;ia<nion;ia++){
+        int nwfc=types[ions[ia].typia].lwfc;
+        if (nwfc<=0) continue;
+        int count=0;
+        for (size_t ja=0;ja<nion;ja++){
+            if (types[ions[ja].typia].lwfc>=0) continue;
+            double rxij=sx[ja]-sx[ia], ryij=sy[ja]-sy[ia], rzij=sz[ja]-sz[ia];
+            pbc(&rxij,&ryij,&rzij,simuCell->A);
+            if (rxij*rxij+ryij*ryij+rzij*rzij < cutsq) {
+                count++;
+                mu[ia][0]+=rxij; mu[ia][1]+=ryij; mu[ia][2]+=rzij;
+            }
+        }
+        if (count!=nwfc) {
+            if (ionode) printf("ERROR in moment_from_wfc : ion %zu (%s) has %d Wannier centres within rcut_wfc = %.4f A, %d expected\n",
+                               ia+1,ions[ia].atypia,count,coul->rcut_wfc,nwfc);
+            exit(-1);
+        }
+        for (int i=0;i<3;i++) mu[ia][i]*=-2.0;
+    }
+    if ( ionode && coul->lwrite_dip_wfc ) {
+        FILE* fp=fopen("DIPWFC","w");
+        for (size_t ia=0;ia<nion;ia++){
+            if (types[ions[ia].typia].lwfc<0) continue;
+            fprintf(fp,"%-3s%16.8E%16.8E%16.8E\n",ions[ia].atypia,mu[ia][0],mu[ia][1],mu[ia][2]);
+        }
+        fclose(fp);
+    }
+    free(sx); free(sy); free(sz);
+}
