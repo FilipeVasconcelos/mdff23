@@ -35,6 +35,7 @@
 #include "optimisation.h"
 #include "efg.h"
 #include "vois1.h"
+#include "distance.h"
 
 
 /******************************************************************************/
@@ -214,6 +215,12 @@ int main(int argc, char *argv[])
         else init_velocities(ionode, false, simu, md, ions, types, thermo);
         // let ions dance !
         run_md(ionode, simuCell, simu, field, md, ions, types, thermo);
+    }
+    // distances between the ions of POSFF
+    else if (simu->ldist)
+    {
+        distance_tab(ionode, simu, simuCell, ions);
+        write_config(ionode, "CONTFF", "w", simu, simuCell, types, ions,simu->ftrajff, 0, CONTFF, simu->coordff);
     }
     // radial_distribution functions calculation
     else if (simu->lrdf) 

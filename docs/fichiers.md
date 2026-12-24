@@ -38,7 +38,7 @@ O    0.40   -0.44   -0.36
 
 | Fichier | Contenu | Lu par |
 |---|---|---|
-| POSFF | configuration de départ | dynamique, calcul statique |
+| POSFF | configuration de départ | dynamique, calcul statique, [[ldist]] |
 | TRAJFF | trajectoire | [optimisation](optimisation.html), [g(r)](analyse.html), [premiers voisins](analyse.html#voisins), [gradients de champ](rmn.html#trajectoire) |
 | EFGALL | tenseurs du gradient de champ, écrits par un calcul précédent | [[lefg_restart]] |
 | ISCFF | configurations minimisées | [vibrations](vibrations.html) |
@@ -61,6 +61,7 @@ O    0.40   -0.44   -0.36
 | DTVZZFF, DTETAFF, DTIBUFF | distributions du gradient de champ | [[lefg_stat]] |
 | GRTFF, NRTFF | g(r) et nombre de voisins intégré | [g(r)](analyse.html) |
 | VOIS1FF, DTNBFF | premiers voisins et distribution de leur nombre | [[lvois1]] |
+| DISTFF | histogramme des distances entre les ions de POSFF | [[ldist]] |
 | MSDFF | déplacement quadratique moyen | [[lmsd]] |
 | VACFFF | autocorrélation des vitesses | [[lvacf]] |
 | EIGFF, VECTFF | carrés des fréquences et vecteurs propres | [vibrations](vibrations.html) |

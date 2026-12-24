@@ -27,7 +27,7 @@ $(info LDFLAGS   $(LDFLAGS))
 
 SRC=$(wildcard *.c)
 #OBJ=mdff23.o io.o timing.o check_string.o global.o mathff.o cell.o config.o mpiff.o verlet.o \
-	field.o md.o kinetic.o run_md.o thermo.o tt_damp.o nmlj.o bmhftd.o morse.o efg.o vois1.o integration.o ewald.o \
+	field.o md.o kinetic.o run_md.o thermo.o tt_damp.o nmlj.o bmhftd.o morse.o efg.o vois1.o distance.o integration.o ewald.o \
 	kspace.o coulombic.o pim.o radial_distribution.o optimisation.o
 REDOBJ  = $(SRC:%.c=obj_RED/%.o)
 PHYOBJ  = $(SRC:%.c=obj_PHY/%.o)

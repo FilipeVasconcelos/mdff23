@@ -95,6 +95,7 @@ void global_controlf(bool ionode,char* filename,Global* simu){
         read_bool(ionode,fp,buffer,"lvib",&simu->lvib);
         read_bool(ionode,fp,buffer,"lefg",&simu->lefg);
         read_bool(ionode,fp,buffer,"lvois1",&simu->lvois1);
+        read_bool(ionode,fp,buffer,"ldist",&simu->ldist);
         read_bool(ionode,fp,buffer,"lpstress",&simu->lpstress);
         read_double(ionode,fp,buffer,"skindiff",&simu->skindiff);
         if (strcmp(buffer,"seed") == 0) simu->lseed=true;
@@ -105,9 +106,9 @@ void global_controlf(bool ionode,char* filename,Global* simu){
     fclosep(ionode,fp);
     if (simu->lstatic) simu->lverletList=false;
 
-    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib + simu->lefg + simu->lvois1;
+    int ncalc = simu->lmd + simu->lstatic + simu->lopt + simu->lrdf + simu->lvib + simu->lefg + simu->lvois1 + simu->ldist;
     if ( ncalc != 1 ) {
-        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf, lvib, lefg or lvois1\n");
+        pError("choose one type of calculation : lmd, lstatic, lopt, lrdf, lvib, lefg, lvois1 or ldist\n");
         exit(1);
     }
 }
