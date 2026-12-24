@@ -791,8 +791,9 @@
     - {v: "scf_kO_precond", d: "correction calculée avec les seules interactions à courte portée (préconditionneur), amortie par [[omegakO]]"}
     - {v: "scf_kO_precond_linmin", d: "même préconditionneur, avec une longueur de pas optimale (minimisation en ligne)"}
     - {v: "scf_kO_subspace", d: "combinaison optimale de toutes les itérations précédentes (moindres carrés)"}
-  note: "Les anciens noms (`scfkO` et `scfkOv4`) sont encore lus, avec un avertissement."
-  exemples: [ex16, ex18, ex22]
+    - {v: "scf_kO_linmin", d: "itération simple suivie d'une minimisation en ligne entre les deux dernières itérations, sans préconditionnement"}
+  note: "Les anciens noms (`scfkO` et `scfkOv4`) sont encore lus, avec un avertissement. `scf_kO_precond_linmin_aspc` est lu comme `scf_kO_precond_linmin` : l'extrapolation ASPC du premier essai est faite par tous les algorithmes en dynamique ([[algo_extrapolate_dipole]])."
+  exemples: [ex16, ex18, ex22, ex32]
 - id: conv_tol_ind
   nom: conv_tol_ind
   theme: pim
