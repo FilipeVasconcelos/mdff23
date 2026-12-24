@@ -51,9 +51,11 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     size_t kdip=0;
     size_t kqua=0;
     size_t kpol=0;
+    size_t kwfc=0;
 
     for(size_t it=0;it<simu->ntype;it++){
         types[it].qit=0.0;
+        types[it].lwfc=0;
         for (size_t i=0;i<3;i++) {
             types[it].dipit[i]=0.0;
             types[it].lpolar=false;
@@ -75,8 +77,20 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
 
     coul->doefg=false;
     coul->lefg_vasp_sign=false;
+    coul->ldip_wfc=true;
+    coul->lwrite_dip_wfc=false;
+    coul->rcut_wfc=0.71;
     while (EOF != fscanf(fp, SCAN_WORD"\n", buffer)) {
         read_bool(ionode,fp,buffer,"doefg",&coul->doefg);
+        read_bool(ionode,fp,buffer,"ldip_wfc",&coul->ldip_wfc);
+        read_bool(ionode,fp,buffer,"lwrite_dip_wfc",&coul->lwrite_dip_wfc);
+        read_double(ionode,fp,buffer,"rcut_wfc",&coul->rcut_wfc);
+        // Wannier centres on type (one line per type, as qit)
+        if (strcmp(buffer,"lwfc") == 0 ) {
+            check_nlines(ionode,kwfc,simu->ntype,"lwfc");
+            check_fscanf_fp_dd_var(&types[kwfc].lwfc,"reading lwfc of type [%zu] in control file\n",kwfc);
+            kwfc+=1;
+        }
         read_bool(ionode,fp,buffer,"lefg_vasp_sign",&coul->lefg_vasp_sign);
         read_double_index(ionode,fp,buffer,&kchg,simu->ntype,"qit",&types[kchg].qit);
         // dipole on type
@@ -149,7 +163,9 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     fclosep(ionode,fp);
 
     coul->lqch = false; coul->ldip= false; coul->lqua = false; coul->lpim=false; coul->ldmp = false;
+    coul->lwannier = false;
     for(int it=0; it< simu->ntype ; it++){
+        if (types[it].lwfc > 0) coul->lwannier = true;
         if (types[it].qit != 0.0 ) coul->lqch = true;
         for (int j=0;j<3;j++){
             if ( types[it].dipit[j] != 0.0 ) coul->ldip = true;
@@ -173,6 +189,8 @@ void init_coulombic(bool ionode, char* filename, Global* simu, Cell* simuCell, I
     }
 
     if (coul->ldmp)  get_TT_damp();
+    /* dipoles of the Wannier centres (computed in engforce, as mdff moment_from_WFc) */
+    if ( coul->lwannier && coul->ldip_wfc ) coul->ldip = true;
 
     if (  ! ( ( coul->lqch)  || ( coul->ldip ) || ( coul->lqua ) ) ) {
         pError("with lcoulombic :  charges, dipoles or quadrupoles need to be set\n");
@@ -220,6 +238,15 @@ void info_coulombic(bool ionode, Global* simu, IonType* types, CoulInfo* coul){
                 printf("          qi muj . rij   \n");
                 printf(" Vij =  ---------------- \n");
                 printf("             rij^3       \n");
+                putchar('\n');
+            }
+            if ( coul->lwannier ) {
+                printf("dipoles from Wannier centres (radius rcut_wfc = %.4f A) : %s\n",coul->rcut_wfc,
+                       coul->ldip_wfc ? "added to the dipoles" : "computed only (ldip_wfc false)");
+                for (size_t it=0;it<simu->ntype;it++){
+                    if (types[it].lwfc > 0) printf("  %d centres per ion of type %s\n",types[it].lwfc,types[it].atypit);
+                    if (types[it].lwfc < 0) printf("  type %s : Wannier centres\n",types[it].atypit);
+                }
                 putchar('\n');
             }
             if ( coul->lpim) {

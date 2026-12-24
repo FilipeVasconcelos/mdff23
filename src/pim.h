@@ -2,6 +2,8 @@
 #define PIM_H
 #include <stdbool.h>
 #include "md.h"
+#include "cell.h"
+#include "coulombic.h"
 
 #define MAX_EXTRAPOLATE_ORDER 5
 typedef struct PIMInfo{
@@ -35,4 +37,5 @@ void momentpola_scf_kO_precond(bool ionode, Global* simu, Cell* simuCell, Ion* i
                    PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol);
 void momentpola_scf_kO_precond_linmin(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo, 
                    PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol);
+void moment_from_wfc(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, CoulInfo* coul, double (*mu)[3]);
 #endif

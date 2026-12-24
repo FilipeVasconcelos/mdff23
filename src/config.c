@@ -348,13 +348,14 @@ void write_efgall(bool ionode, char* filename, char* opt, Global* simu, Cell* si
 /* principal components of the EFG at ions (NMR), as NMRFF of mdff:          */
 /* eigenvalues sorted as |vxx| <= |vyy| <= |vzz|, eta = (vxx - vyy) / vzz     */
 /* vasp_sign : sign convention of VASP / GULP (- efg)                         */
-void write_nmrff(bool ionode, char* filename, char* opt, Global* simu, Ion* ions, bool vasp_sign)
+void write_nmrff(bool ionode, char* filename, char* opt, Global* simu, IonType* types, Ion* ions, bool vasp_sign)
 {
     if (!ionode) return;
     double sgn = vasp_sign ? -1.0 : 1.0;
     FILE * fp=fopen(filename,opt);
     fprintf(fp,"#     ia type              vxx              vyy              vzz              eta\n");
     for(int ia=0;ia<simu->nion;ia++){
+        if (types[ions[ia].typia].lwfc < 0) continue; /* Wannier centres (as mdff) */
         double v[9], w[3];
         for(int i=0;i<3;i++) for(int j=0;j<3;j++) v[3*i+j]=sgn*ions[ia].efgia[i][j]*COUL_UNIT;
         if (LAPACKE_dsyev(LAPACK_ROW_MAJOR,'N','U',3,v,3,w)!=0) {

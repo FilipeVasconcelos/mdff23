@@ -12,6 +12,10 @@ typedef struct CoulInfo {
     bool lpim; // polarizable ion model 
     bool lefg_vasp_sign; // NMRFF with the sign convention of VASP / GULP (as mdff)
     bool doefg; // electric field gradient at ions (EFGALL) as doefg in mdff
+    bool lwannier; // some types carry Wannier centres (types[it].lwfc > 0)
+    bool ldip_wfc; // the dipoles of the Wannier centres enter the electrostatics
+    bool lwrite_dip_wfc; // write the dipoles of the Wannier centres in DIPWFC
+    double rcut_wfc; // radius around an ion where its Wannier centres are searched
 } CoulInfo;
 
 /* ****************************************************************************/
