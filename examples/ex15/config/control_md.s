@@ -21,7 +21,7 @@ tstart         0
 tprint         10
 nequil         10000
 nequil_period   1
-temp           2500.0
+temp           3500.0
 lcsvr true 
 taucsvr        0.1     # ps (CP2K CSVR TIMECON 100 fs, DL_POLY Nose-Hoover 0.1 ps)
 # -------------------
