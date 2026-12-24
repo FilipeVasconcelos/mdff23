@@ -382,6 +382,8 @@ void momentpola_scf_kO_precond_linmin(bool ionode, Global* simu, Cell* simuCell,
 #endif
     }
     write_dipff(ionode, "DIPFF", "w", simu, simuCell, types, ions);
+    /* u_pol of the final dipoles (mu_ind is changed by the minimisation) */
+    uupol=get_upol(simu,ions,mu_ind);
     *upol=uupol*COUL_UNIT;
     free(ef);
     free(ef_stat);
@@ -443,8 +445,26 @@ static void find_min_ex(size_t nion, double (*f_ind)[3], double (*mu_ind)[3],
     free(A); free(b); free(ipiv);
 }
 
+/* scf_kO_linmin (mdff : old scf_kO_v4_2) : fixed point step, then line          */
+/* minimisation of the residual F = mu/alpha - E(mu) between the last two         */
+/* iterates (find_min). Both share the loop of moment_from_pola_scf_kO_history.   */
+static void momentpola_scf_kO_history(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
+                       PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol, bool linmin);
+
 void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
                        PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol)
+{
+    momentpola_scf_kO_history(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, upol, false);
+}
+
+void momentpola_scf_kO_linmin(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
+                       PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol)
+{
+    momentpola_scf_kO_history(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, upol, true);
+}
+
+static void momentpola_scf_kO_history(bool ionode, Global* simu, Cell* simuCell, Ion* ions, IonType* types, FieldInfo* field, ThermoInfo* thermo,
+                       PIMInfo* pim, MDInfo* md, double (*mu_ind)[3],double *upol, bool linmin)
 {
     size_t nion=simu->nion;
     int it, iscf;
@@ -454,8 +474,12 @@ void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* 
     double (*ef_ind)[3]=calloc(nion,sizeof(*ef_ind));
     double (*f_ind)[3]=calloc(nion,sizeof(*f_ind));
     int nh = (pim->max_scf_pim_iter > pim->min_scf_pim_iter) ? pim->max_scf_pim_iter : pim->min_scf_pim_iter;
-    double (*f_h)[3]=calloc(nh*nion,sizeof(*f_h));
-    double (*mu_h)[3]=calloc(nh*nion,sizeof(*mu_h));
+    /* subspace : all the iterates ; linmin : the previous one only */
+    size_t nslot = linmin ? 1 : (size_t) nh;
+    double (*f_h)[3]=calloc(nslot*nion,sizeof(*f_h));
+    double (*mu_h)[3]=calloc(nslot*nion,sizeof(*mu_h));
+    double (*g)[3]=calloc(nion,sizeof(*g));
+    double (*d)[3]=calloc(nion,sizeof(*d));
     double u_coul_stat,u_coul_ind,u_coul_pol;
 
     /* static electric field from charges+dipoles+quadrupoles and damping */
@@ -469,7 +493,7 @@ void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* 
     rmsd=DBL_MAX;
     if ( ( ionode) && ( iopnode(md->istep,md->npas,md->nprint) ) ) {
         printf("  -----------------------------------------------------------\n");
-        printf("                 PIM :     self consistent (kOv4_1)          \n");
+        printf("                 PIM :     self consistent (%s)          \n", linmin ? "kO_linmin" : "kO_subspace");
         printf("  -----------------------------------------------------------\n");
         printf("        iter          u_pol          u_coul            rmsd  \n");
         printf("  -----------------------------------------------------------\n");
@@ -514,14 +538,27 @@ void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* 
         }
         u_coul_pol = u_coul_stat - u_coul_ind;
 
-        /* F = mu/alpha - E_ind (polarizable ions only) */
+        /* subspace : F = mu/alpha - E_ind ; linmin : F = mu/alpha - E (polarizable ions only) */
         for (size_t ia=0;ia<nion;ia++){
             it = ions[ia].typia;
             for (int i=0;i<3;i++){
-                f_ind[ia][i] = types[it].lpolar ? mu_ind[ia][i]*ions[ia].invepolia[i][i] - ef_ind[ia][i] : 0.0;
+                double e = linmin ? ef[ia][i] : ef_ind[ia][i];
+                f_ind[ia][i] = types[it].lpolar ? mu_ind[ia][i]*ions[ia].invepolia[i][i] - e : 0.0;
             }
         }
-        find_min_ex(nion, f_ind, mu_ind, f_h, mu_h, iscf+1, ef_stat);
+        if (linmin) {
+            /* line minimisation between the previous iterate (f_h, mu_h) and the current one */
+            if (iscf > 0) {
+                for (size_t ia=0;ia<nion;ia++) for (int i=0;i<3;i++) { g[ia][i]=f_h[ia][i]; d[ia][i]=mu_h[ia][i]; }
+                find_min(simu, ions, types, g, f_ind, d, mu_ind);   /* g -> F at the minimum, d -> step */
+                for (size_t ia=0;ia<nion;ia++) for (int i=0;i<3;i++) {
+                    f_ind[ia][i]  = g[ia][i];
+                    mu_ind[ia][i] = mu_h[ia][i] + d[ia][i];
+                }
+            }
+            for (size_t ia=0;ia<nion;ia++) for (int i=0;i<3;i++) { f_h[ia][i]=f_ind[ia][i]; mu_h[ia][i]=mu_ind[ia][i]; }
+        }
+        else find_min_ex(nion, f_ind, mu_ind, f_h, mu_h, iscf+1, ef_stat);
         for (size_t ia=0;ia<nion;ia++){
             it = ions[ia].typia;
             if (!types[it].lpolar) continue;
@@ -552,8 +589,10 @@ void momentpola_scf_kO_subspace(bool ionode, Global* simu, Cell* simuCell, Ion* 
         putchar('\n');
     }
     write_dipff(ionode, "DIPFF", "w", simu, simuCell, types, ions);
+    /* u_pol of the final dipoles (mu_ind is changed by the minimisation) */
+    uupol=get_upol(simu,ions,mu_ind);
     *upol=uupol*COUL_UNIT;
-    free(ef); free(ef_stat); free(ef_ind); free(f_ind); free(f_h); free(mu_h);
+    free(ef); free(ef_stat); free(ef_ind); free(f_ind); free(f_h); free(mu_h); free(g); free(d);
 }
 /******************************************************************************/
 /* get induced electric dipole from real part sum only                        */
@@ -1112,6 +1151,12 @@ void info_pim(bool ionode, PIMInfo* pim){
                 printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
                 printf("omegakO               : %e\n",pim->omegakO);
                 break;
+            case 6 :
+                printf("scf_kO_linmin : fixed point step + line minimisation of the residual\n");
+                printf("                between the last two iterates (Kirill Okhotnikov, 2014), as mdff\n");
+                printf("minimum nb iterations : %d\n",pim->min_scf_pim_iter);
+                printf("maximum nb iterations : %d\n",pim->max_scf_pim_iter);
+                break;
             case 2 :
                 printf("scf_kO_subspace : minimal residual in the subspace of all previous\n");
                 printf("                  iterates (Kirill Okhotnikov, 2014), as mdff\n");
@@ -1181,6 +1226,12 @@ void init_pim(bool ionode, char* filename, PIMInfo* pim){
         if ( ionode ) printf("WARNING : algo_pim %s is an old name, use %s\n",oldn[pim->algo-3],newn[pim->algo-3]);
         pim->algo -= 2;
     }
+    /* scf_kO_precond_linmin_aspc (mdff, removed there) : same as scf_kO_precond_linmin,
+       the ASPC extrapolation is set by algo_extrapolate_dipole */
+    if (pim->algo == 7) {
+        if ( ionode ) printf("WARNING : algo_pim scf_kO_precond_linmin_aspc is an old name, use scf_kO_precond_linmin\n");
+        pim->algo = 5;
+    }
     if (pim->extrapolate_order>MAX_EXTRAPOLATE_ORDER) {
         if ( ionode ) printf("WARNING : extrapolate_order (PIM) will be changed according to MAX_EXTRAPOLATE_ORDER value\n");
         if ( ionode ) printf("extapolate_order %d -> %d \n",pim->extrapolate_order,MAX_EXTRAPOLATE_ORDER);
@@ -1233,6 +1284,9 @@ void get_dipoles_from_pola(bool ionode, Global* simu, Cell* simuCell, Ion* ions,
             break;
         case 5 :
             momentpola_scf_kO_precond_linmin(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
+            break;
+        case 6 :
+            momentpola_scf_kO_linmin(ionode, simu, simuCell, ions, types, field, thermo, pim, md, mu_ind, &thermo->u_pol);
             break;
     }
     // induced dipoles + static dipoles 
