@@ -20,9 +20,9 @@ __pycache__**
 examples/ex17/POSFF
 examples/ex17/temp.s
 examples/ex*/cp2k
-examples/ex**/mdff
-examples/ex**/dl_poly
-examples/ex**/dlpoly
+examples/ex*/mdff
+examples/ex*/dl_poly
+examples/ex*/dlpoly
 examples/ex**/plot
 examples/ex**/tmp
 examples/ex**/log*
