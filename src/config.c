@@ -278,9 +278,12 @@ void write_config(bool ionode, char* filename, char* opt, Global* simu, Cell* si
     }
 
     FILE * fp=fopenp(ionode,filename,opt);
-    if ( (! typefile ) || (!step)) { 
+    /* XDATCAR : header once, before the first configuration written
+       (not only at step 0 : the trajectory may start later, see tstart) */
+    static bool xdatcar_header = false;
+    if ( (! typefile ) || (! xdatcar_header) ) {
         printheader(fp, simu, simuCell, types, typefile);
-
+        if ( typefile == XDATCAR ) xdatcar_header = true;
     }
     if (typefile == XDATCAR) {
         fprintf(fp,"Direct configuration= %zu \n",step+1);
